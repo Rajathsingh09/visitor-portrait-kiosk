@@ -150,10 +150,12 @@ def estimate_svg(svg):
 
 
 def draw_svg(svg, drawing_style="line_art"):
-    if drawing_style not in ("line_art", "floyd_steinberg", "vector_art"):
+    if drawing_style not in ("line_art", "floyd_steinberg", "vector_art", "ascii", "word_portrait"):
         raise ValueError("Unknown drawing style. No drawing was started.")
     estimate = estimate_svg(svg)
-    if estimate["seconds"] > LIMIT_SECONDS:
+    if not math.isfinite(estimate["seconds"]) or estimate["seconds"] <= 0:
+        raise ValueError("The driver could not estimate this drawing. No drawing was started.")
+    if drawing_style not in ("ascii", "word_portrait") and estimate["seconds"] > LIMIT_SECONDS:
         raise ValueError("This portrait exceeds the drawing time budget. Capture again or reduce size.")
     if drawing_style == "line_art" and estimate["pen_lifts"] != 1:
         raise ValueError("This SVG is no longer one continuous stroke. No drawing was started.")
@@ -312,6 +314,24 @@ class PortraitEngine:
         if not contours:
             add([127,162,21,54,103,67,109,10,338,297,332,284,251,389,356])
         return features
+
+    def generate_text(self, bgr, report=print, subject_mode="single", scope="Face only", **options):
+        from text_portrait import generate_text
+        if scope not in ("Face only", "Whole image"):
+            raise ValueError("Choose Face only or Whole image.")
+        metadata = {"subject_mode": subject_mode, "text_scope": scope, "background_removed": False}
+        crop = bgr.copy()
+        if scope == "Face only":
+            report("Finding the visitor crop for text art...")
+            points = self.detect_face_points(bgr, subject_mode)
+            crop, offset = head_crop(bgr, points)
+            image = self.mp.Image(image_format=self.mp.ImageFormat.SRGB,
+                                  data=np.ascontiguousarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)))
+            mask = self.hair.segment(image).category_mask.numpy_view().copy()
+            mask = cv2.resize(mask, (crop.shape[1], crop.shape[0]), interpolation=cv2.INTER_NEAREST)
+            crop[mask == 0] = 255
+            metadata.update(face_count=len(points), crop_offset=list(map(int, offset)), background_removed=True)
+        return generate_text(bgr, crop, report, metadata=metadata, **options)
 
     def generate_dither(self, bgr, report=print, height_mm=110, subject_mode="single", reference=None):
         from dither_portrait import generate_dither

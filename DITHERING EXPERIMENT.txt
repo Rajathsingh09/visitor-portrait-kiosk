@@ -1,0 +1,88 @@
+FLOYD–STEINBERG DITHERING VS CONTINUOUS LINE ART
+
+PURPOSE
+Compare physical drawing time and recognizable portrait quality under the same
+practical limits. No winner is assumed. Image processing time is recorded separately
+from the NextDraw simulator estimate and the actual physical drawing time.
+
+HOW TO TRY IT
+At the top of Portrait Studio, choose Style -> Dithering. Capture & Draw keeps the
+same fresh-paper confirmation and five-second countdown. Dithering runs locally;
+it makes no image-generation API request and has zero API generation cost.
+
+For the same saved photo: first prepare a line-art portrait. In Settings & tools,
+click Dither saved photo. This prepares a dithered preview using that saved photo,
+its Single/Group choice and its height as the requested target. It does not start
+the arm. Inspect the preview, then use Draw saved portrait with fresh paper later.
+Line-art and dither SVGs remain saved separately. Inkscape can open either SVG.
+
+ALGORITHM AND PRACTICAL PATH OPTIMIZATION
+1. Detect the selected visitor(s) using the existing face detector and head crop.
+2. Whiten the background using the existing person/hair segmentation model.
+3. Convert sRGB to linear-light luminance. Stretch the foreground's 2nd-to-98th
+   percentile range when it has enough contrast, excluding the white background.
+   This makes underexposed webcam faces more readable. The range is saved in JSON.
+4. Use Floyd–Steinberg error weights 7/16, 3/16, 5/16 and 1/16, mirrored on alternate
+   rows (serpentine scanning). No AI prompt or invented dithering effect is used.
+5. Each black pixel becomes a tiny 0.35 mm horizontal mark. Consecutive black cells
+   in the same row are merged into one horizontal stroke. Alternate row direction
+   reduces empty travel. The pen is raised across white gaps.
+6. Simulate using the SAME NextDraw speed, acceleration, pen positions, raise/lower
+   rates, homing, paper position and 110-second limit as line art.
+
+A dithered plot is many separate tiny strokes, rather than one continuous line.
+Joining all the dots with visible ink would change the image and invalidate this
+comparison. Pen-lift time is included in the NextDraw estimate. The plot preview
+shows actual pen paths; the separate .dither.png is the binary raster reference.
+The sparse physical marks do not fill every square raster pixel. The real pen's
+width, ink and paper therefore affect the tone; use the same pen for both styles.
+
+TIME BUDGET AND DETAIL
+The first grid is 96 rows high, with columns chosen from the crop aspect ratio.
+If it exceeds 110 seconds, reduce grid resolution and simulate again. Keep the
+physical canvas size fixed during this search: do not shrink the portrait to
+make the dithering appear faster. Stop at 24 rows; reject if still over budget.
+Every grid, stroke count and time estimate is kept in resolution_trials in JSON.
+The first, finer grid is also saved as .reference.svg and .reference.png for later
+inspection. It can exceed the time limit and cannot be drawn through the app while
+over budget. The normal .svg and .png refer to the accepted timed candidate.
+This means a faster accepted dither may have visibly less detail. Compare quality
+as well as time; a coarse two-face portrait is not equivalent to detailed line art.
+Line art retains its existing size-reduction behavior, initially 110 mm high.
+Both styles use a maximum width of 170 mm, centered on A4 landscape. Wide groups
+can be width-limited, so requested height, physical canvas and actual ink bounds
+are all recorded. Check the bounds before calling a result a matched-size test.
+
+METRICS FOR LATER
+Each portrait has its own JSON and SVG. comparison-metrics.csv in the portraits
+folder records separate prepared and drawn events, including:
+  style; source-image hash; plot-settings hash; requested and actual dimensions;
+  dither grid size; black-pixel count; stroke/pen-lift count; pen-down, pen-up and
+  total travel; simulated drawing seconds; preparation/API seconds; API cost;
+  actual completed drawing seconds (only after a physical run).
+Completed physical runs also save .drawing.json with measured driver statistics.
+Do not add preparation time to API time again: preparation already includes it.
+Multiple physical prints create separate drawn rows; prepared rows are estimates.
+
+New source photos are saved as lossless .photo.png so both modes can reuse exactly
+the same pixels. Older line-art jobs used JPEG and lack a source hash. Their saved
+photo is useful for a practical test, but comparison_exact_source stays false when
+exact correspondence cannot be established. comparison_same_settings reports
+whether the saved line-art settings match the current settings. Neither old photos
+nor keys are included in the Mac/Pi deployment ZIP.
+
+LATER BENCHMARK
+Use the same source photo, requested size, pen, paper, machine and power supply.
+Keep API/preparation time separate from plot time. Print each style on fresh paper,
+record actual seconds, and judge likeness and detail at the same viewing distance.
+Check resolution_trials to see the speed cost of the initial, finer dither grid.
+Do not infer that dithering is faster merely because a coarser version meets the
+same time cap. Hardware timing remains to be measured on the final Mac or Pi.
+
+REFERENCES
+User's reference and algorithm description:
+https://en.wikipedia.org/wiki/Floyd%E2%80%93Steinberg_dithering
+Technical report linked by that reference:
+https://steveomohundro.com/wp-content/uploads/2009/03/omohundro90_floyd_steinberg_dithering.pdf
+NextDraw time, distance and pen-lift variables:
+https://bantam.tools/nd_py/#report_time

@@ -2,4 +2,6 @@ opencv-contrib-python==5.1.0.95
 mediapipe==1.2.3
 pillow==13.0.0
 requests>=2.32
+uharfbuzz==0.57.0
+fonttools>=4.60,<5
 https://software-download.bantamtools.com/nd/api/nextdraw_api.zip

@@ -16,3 +16,5 @@ release/
 *key*.json
 source-self-check.json
 timing-check.svg
+text-style-self-check.json
+make_*.py

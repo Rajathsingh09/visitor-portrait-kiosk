@@ -1,0 +1,46 @@
+ASCII AND CUSTOM-WORD PORTRAITS
+
+Choose ASCII or Words in the main Style menu. ASCII is the default character-grid
+experiment; Words replaces the character pattern with your own repeated words.
+Existing Line art and Dithering keep their original behaviour and 110-second cap.
+
+1. Select a single visitor or group. For uploaded artwork, choose Whole image.
+2. In Words, choose English, Hindi or Kannada and enter up to 160 characters.
+   Examples: Jai Shri Ram / जय श्री राम / ಜೈ ಶ್ರೀ ರಾಮ.
+3. Choose Tone fill (word spacing/density) or Follow contours (words along edges).
+   One pen width is used throughout. Dark areas have more letters; light areas
+   leave more gaps. Letter size is fixed within each Tone fill portrait.
+4. Choose Coarse, Standard or Fine detail. Finer lettering is smaller and denser.
+5. Capture & Preview, Load photo in Settings, or Preview saved photo.
+6. Inspect the result and drawing estimate, then Draw preview. Confirm paper and
+   pen readiness when connected. Generation and estimates work disconnected.
+
+Text portraits are not capped at two minutes. Thousands of letter strokes and
+pen lifts can take tens of minutes. The SDK estimate includes motion and pen
+lifts using the tested speed/pen settings; actual physical time can differ.
+Letters use separate strokes: these text styles are not one continuous pen line.
+
+HOW IT WORKS
+All text styles run locally and cost zero API calls. ASCII selects a character
+by local photo brightness. Word fill uses ordered density sampling to leave
+more spaces in light areas. Contour words follow detected image edges.
+HarfBuzz shapes the complete word, including Indic ligatures and vowel marks.
+Bundled Noto fonts supply outlines; local skeleton tracing turns them into
+centre-line pen strokes. The final SVG contains paths, never unconverted text.
+The NextDraw Python SDK estimates and sends those paths directly over USB.
+The NextDraw website is documentation only. Inkscape is optional for inspection;
+saved extension values can supply the pen/speed profile, without running Inkscape.
+
+A Rama image must be captured/uploaded as the source if Rama is the subject.
+Typing a phrase alone does not generate a new image or identify its subject.
+Face only uses local face/hair models to crop people and remove the background.
+Whole image supports artwork and keeps its background; face detection is skipped.
+Readability and likeness still need physical pen tests, especially small Hindi
+and Kannada letters. Missing font characters cause an error instead of boxes.
+
+DEVELOPMENT
+Portrait work: portrait/text-art branch in this folder, saved baseline on main.
+Culture Test: a separate repository under Desktop/Raga Drawing Studio, paused.
+Visitor images, generated output, keys and logs are excluded from Git/releases.
+Mac/Pi source releases include fonts and dependencies. On-device checks remain
+necessary before deployment; this feature was developed on the Windows laptop.

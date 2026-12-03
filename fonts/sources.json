@@ -1,0 +1,23 @@
+[
+  {
+    "file": "notosans.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf",
+    "upstream_name": "NotoSans[wdth,wght].ttf",
+    "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
+    "license": "notosans-OFL.txt"
+  },
+  {
+    "file": "notosansdevanagari.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
+    "upstream_name": "NotoSansDevanagari[wdth,wght].ttf",
+    "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+    "license": "notosansdevanagari-OFL.txt"
+  },
+  {
+    "file": "notosanskannada.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskannada/NotoSansKannada%5Bwdth%2Cwght%5D.ttf",
+    "upstream_name": "NotoSansKannada[wdth,wght].ttf",
+    "sha256": "cca4f3b3a8cb12fb261f1b43baf5d2f7f59d90fe123d41f0065ed3a183997ec9",
+    "license": "notosanskannada-OFL.txt"
+  }
+]
