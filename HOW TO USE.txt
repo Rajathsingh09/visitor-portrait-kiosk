@@ -1,0 +1,129 @@
+NEXTDRAW PORTRAIT STUDIO
+
+Deployment targets are Apple Silicon Mac Mini and Raspberry Pi 5 (64-bit OS).
+For the deployed app, use the application shortcut created by setup-device.sh.
+For development, double-click "Start Portrait Studio.bat" in this folder.
+The window opens maximized. See DEPLOYMENT.txt for installation and daily operation.
+
+Choose Style -> Line art or Dithering on the main screen. Line art keeps the existing
+continuous contour workflow. Dithering uses local Floyd–Steinberg error diffusion
+and separate tiny strokes under the same plotter settings and 110-second estimate.
+Settings -> Dither saved photo prepares a preview from the last source photo, so
+the styles can be compared later. It never starts the arm. See DITHERING EXPERIMENT.txt
+for the resolution tradeoff, pen-lift handling and saved comparison metrics.
+
+1. In Settings & tools, keep "AI photo to one-line art" and choose the AI provider.
+2. Choose Subjects: "Single visitor" or "Group portrait (up to 4)".
+   Single selects the main centred face even if somebody is in the background.
+   Group includes all detected faces in their left-to-right order.
+3. In Settings & tools, use "Set API key…" if it is not set for this session.
+4. Place and secure fresh paper. Use landscape orientation for group portraits.
+5. Press "Capture & Draw", then OK in the fresh-paper popup. Look at the camera
+   during the five-second countdown. The app captures, generates the AI artwork,
+   converts and checks the SVG, and draws automatically. There is no checkbox or
+   second Draw click in this flow.
+6. Wait for Done, replace the paper, and repeat for the next visitor.
+
+The manual tools are under Settings & tools. "Regenerate preview" and "Load photo" generate a preview without automatically
+drawing. "Draw saved portrait" asks once about fresh paper and draws that saved SVG.
+The NextDraw hardware pause button pauses the arm during drawing.
+
+For the following visitor, replace the sheet and repeat.
+
+The app creates one continuous vector stroke, with some retracing and visible
+connections between facial features. This is a stylized portrait. AI mode generates
+the actual line-art drawing from the photo. Face detection is used only to frame
+the head crop before upload. Lighting, glasses, facial hair and head angle can
+affect likeness. "Local quick portrait" remains available without an API key; that
+mode uses face landmarks, hair segmentation and a simple dark-beard detector.
+
+Portraits are initially 110 mm high. The app uses NextDraw's offline simulation
+and reduces size if the estimated plotting time exceeds 110 seconds. Actual
+hardware time includes connection and homing, so the estimate is not a guarantee.
+The art is centered at X=148.5 mm, Y=105 mm relative to the plotter's home corner.
+
+"Open SVG in Inkscape" opens the same drawing for the existing NextDraw extension.
+Do not start a second drawing from Inkscape while the app is drawing.
+
+AI DRAWING PROMPT AND REGENERATION
+
+The selected head crop is uploaded to Gemini (gemini-3.1-flash-image) or OpenAI
+(gpt-image-2) to create a sparse likeness-focused drawing. This uses the selected
+provider's API billing and requires internet.
+Gemini API keys: https://aistudio.google.com/apikey
+OpenAI API keys: https://platform.openai.com/api-keys
+Enter the matching key in the app's masked "API key..." dialog, or configure
+GEMINI_API_KEY / OPENAI_API_KEY locally for the matching provider. The dialog keeps
+the key only in memory for the current app session and never writes it to a file.
+
+The fixed drawing instructions are in portrait_prompt.txt. Edit that file to tune
+the requested style; the next AI request reads the updated instructions. Gemini
+receives them as systemInstruction; OpenAI's Image API receives them in its prompt
+field. The captured image accompanies the instructions. A separate text-model call
+is not needed. The selected art reference and actionable examples are documented
+in contour-drawing-guide.txt.
+"Regenerate AI" sends the saved photo again without taking a new photo.
+
+The AI image is thinned into pen centerlines, connected into one continuous stroke,
+and checked using the NextDraw simulator. Overly shaded or complex results are
+rejected; your previous portrait remains available. An accepted AI portrait must
+be at least 80 mm high and estimated under 110 seconds. Generated likeness still
+needs visual inspection. AI generation time is additional to physical drawing time.
+Capture & Draw automatically starts the physical drawing after the initial paper
+confirmation and a successful SVG check. Preview-only actions never start the arm.
+
+All captured photos, preview PNGs, SVGs and timing records are saved in "portraits"
+under the app's data folder. See DEPLOYMENT.txt for the Mac/Pi locations.
+The latest generated portrait is restored when the app reopens.
+Models are downloaded once into "models". The original local mode requires no
+API key or cloud image processing. The webcam preview is mirrored; saved photos and
+drawings retain the camera's original orientation.
+
+On this development laptop, plot settings are read from the installed Inkscape
+NextDraw extension defaults and saved preferences. The Mac/Pi release includes
+those verified values as plot_settings.json. Overrides in the data folder take
+precedence. The verified settings were pen up 60, pen down 30, technical
+handling, pen-down speed 50, acceleration 50, and automatic homing enabled.
+
+Developer commands (run from this folder):
+  .venv\Scripts\python.exe verify_portrait.py
+  .venv\Scripts\python.exe portrait_core.py --photo "path-to-photo.jpg"
+
+verify_portrait.py performs an offline check and never moves the plotter.
+Python environment: Python 3.11; NextDraw API 1.7.5.
+
+GEMINI PRESET CHECK
+
+No dedicated one-line-art preset was found in the documented Gemini API. Google's
+image guide describes style prompting and image-to-image style transfer instead:
+https://aistudio.google.com/docs/image-generation
+Our saved style is "Continuous contour portrait" and is defined in the prompt file.
+
+VERIFIED PHYSICAL TESTS
+
+Local landmark portrait: 110 mm high, completed in 41.67 seconds.
+Gemini 3.1 Flash Image contour portrait: 110 mm high, completed in 111.15 seconds.
+The Gemini run's preparation took 9.59 seconds, including 8.67 seconds at the API.
+These are measurements of the tested portraits, not a guarantee for every visitor.
+The app checks each new SVG's own drawing-time estimate before enabling a plot.
+Illustrated examples: contour-reference-examples.svg / contour-reference-examples.png.
+
+COST DISPLAY
+
+Gemini 3.1 Flash Image at 1K: 1120 image-output tokens at $60 per million = $0.0672
+for the image. Input tokens are $0.50 per million and text/thinking output tokens
+are $3 per million. The app estimates each successful image request from the usage
+returned by Gemini, and displays last-generation and session totals. An image that
+is generated but later rejected by the SVG checks still contributes to the estimate.
+These are estimates before tax, credits and card conversion charges, not invoices.
+The INR estimate uses RBI/FBIL USD/INR 92.5699, checked 30 November 2026.
+Pricing reference: https://aistudio.google.com/docs/models/gemini-3.1-flash-image#pricing
+Exchange-rate reference: https://www.rbi.org.in/
+
+STOP DIAGNOSIS
+
+The large status line shows the active stage, and elapsed time while drawing.
+Generation or plot errors open an error popup with the actual reason. Persistent
+events are recorded in portrait-events.jsonl. Interrupted physical runs also save
+an .interrupted.svg / .json next to the input SVG when driver state is available.
+No automatic retry starts after an error; it could otherwise duplicate a drawing.

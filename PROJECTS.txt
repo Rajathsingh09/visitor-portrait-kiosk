@@ -1,0 +1,15 @@
+SEPARATE DEVELOPMENT TRACKS
+
+Portrait Studio: this folder. Commercial visitor portraits and merchandise.
+Existing line art and dithering are the baseline. New ASCII and custom-word
+portraits are developed on the portrait/text-art Git branch.
+
+Culture Test: C:\Users\Admin\Desktop\Raga Drawing Studio
+Music, raga, tala and gamaka experiments for the 18 December 2026 showcase.
+Paused at the user's request on 3 December 2026 until the user resumes it.
+Its source and Git history are separate. Do not edit it for portrait features.
+
+Both projects share one physical NextDraw 8511: run one drawing job at a time.
+There is no automatic code merge, publication, or physical drawing on startup.
+Visitor photos, generated portraits, credentials, logs and virtual environments
+are excluded from Git. Mac/Pi releases are built from an explicit source list.

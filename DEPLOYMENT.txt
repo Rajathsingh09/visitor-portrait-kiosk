@@ -1,0 +1,118 @@
+NEXTDRAW PORTRAIT STUDIO — MAC MINI AND RASPBERRY PI
+
+RECOMMENDED FIRST DEVICE
+Apple Silicon Mac Mini (M1 or newer), macOS 15 or newer, and a USB webcam.
+The current OpenCV ARM Mac wheel requires macOS 15+. This release does not target
+Intel Macs. Mac Mini provides more processing headroom; actual target timing still
+needs measurement. A Pi 5 is a viable dedicated booth device after on-device tests.
+
+RASPBERRY PI TARGET
+Raspberry Pi 5, 64-bit Raspberry Pi OS with desktop, Python 3.11 through 3.14.
+A 1080p monitor, mouse or touchscreen, USB webcam, reliable power supply and cooling
+are recommended. Pi CSI camera modules are not implemented in this release. Use a
+USB UVC webcam. The current MediaPipe setup guide supports Pi 5 or newer on arm64.
+
+ARCHITECTURE
+USB webcam -> local head crop -> Gemini image API -> sparse contour image -> local
+centerline tracing -> one continuous SVG -> NextDraw's Python API over USB.
+The app and its window run on the chosen device. Internet is required for AI calls.
+Inkscape is optional; direct drawing does not require it. No web server is needed.
+The capture and API upload happen only after the operator starts a portrait.
+
+INSTALL ON MAC MINI
+1. Extract NextDraw-Portrait-Studio-Mac-and-Pi.zip into a permanent folder, such as
+   ~/Applications/NextDraw-Portrait-Studio. Keep that folder after installation.
+2. Install native ARM Python 3.11-3.14 with Tk support. The universal2 installer
+   from https://www.python.org/downloads/macos/ includes Tk. Use an arm64 terminal,
+   rather than Rosetta. This app's current OpenCV package needs macOS 15 or later.
+3. In Terminal, enter the extracted folder, then run:
+     bash setup-device.sh
+   Or double-click Setup Mac.command. Setup creates a local virtual environment,
+   installs libraries, checks the models and simulator, and makes a launcher in
+   ~/Applications/NextDraw Portrait Studio.app. No API key is requested by setup.
+4. Open that application. Allow the camera prompt yourself when macOS requests it.
+   If camera access is denied, enable the app/Python in macOS camera permissions.
+5. Connect the webcam, NextDraw USB and NextDraw power. Enter your Gemini key in
+   Settings & tools -> Set API key. The key is masked and kept for this session.
+
+INSTALL ON RASPBERRY PI
+1. Install 64-bit Raspberry Pi OS with its desktop. Extract the same ZIP into a
+   permanent folder, such as ~/NextDraw-Portrait-Studio.
+2. In a desktop terminal, install the system dependencies:
+     sudo apt update
+     sudo apt install python3-venv python3-tk libgl1 libglib2.0-0 libportaudio2
+3. Ensure your account can access the serial port. If it is not in dialout:
+     sudo usermod -aG dialout "$USER"
+   Log out and back in after changing that group. Do not run the whole studio as root.
+4. Enter the extracted folder and run:
+     bash setup-device.sh
+   Setup makes an application-menu shortcut. Open NextDraw Portrait Studio there.
+5. Connect the USB webcam, NextDraw USB and power. Enter the key in Settings.
+
+The setup needs internet to install Python packages. Models and the official
+NextDraw API source archive are included. Visitor photos and API keys are excluded.
+If setup needs another Python executable, use for example:
+  PYTHON_BIN=python3.11 bash setup-device.sh
+
+OPERATOR SCREEN
+The window opens maximized, with Single/Group, Line art/Dithering, Capture & Draw, and Settings at
+the top. The live webcam and enlarged line-art preview occupy the main area. Status,
+drawing estimate and per-generation cost appear below. Manual tools stay in Settings.
+Single selects the main centred visitor. Group includes up to four detected faces.
+Floyd–Steinberg dithering uses local processing and multiple small strokes. Its
+speed/size settings and time budget match line art; grid detail can reduce to fit.
+Read DITHERING EXPERIMENT.txt before comparing speed or portrait quality.
+
+DAILY USE
+1. Secure fresh A4 landscape paper; mount the pen at the tested height.
+2. Choose Single visitor or Group portrait and click Capture & Draw.
+3. Confirm fresh paper in the popup, then face the camera during the 5-second timer.
+4. Capture, AI generation, vector conversion, timing checks and drawing run in order.
+5. Wait for Done, replace the sheet, then repeat. There is no per-portrait checkbox.
+Use the machine's hardware pause button to pause the arm. Failed drawings are never
+retried automatically. Reopening the app restores the last portrait without drawing.
+
+OUTPUTS AND UPDATES
+Mac data: ~/Library/Application Support/NextDrawPortraitStudio
+Pi data: ~/.local/share/nextdraw-portrait-studio
+This includes photos, AI images, SVGs, timings, launcher.log and portrait-events.jsonl.
+Settings -> Open saved portraits folder opens these files. Provider keys are not
+included in updates. To update, close the app after its current operation finishes,
+replace application files, and rerun setup-device.sh. Preserve the data folder.
+The source development app on this laptop continues to use its existing portraits.
+
+ON-DEVICE ACCEPTANCE CHECKS — REQUIRED BEFORE AN EVENT
+The new target hardware has not been available in this Windows development session.
+1. Setup's installation-check.json must report ok: true. This is an offline model,
+   GUI-library, HTTPS-certificate and plot-simulator test; it never moves the arm.
+2. Run .venv/bin/python check_hardware.py to check camera frames and enumerate USB
+   serial ports. This does not save a photo, call the AI or command the drawing arm.
+3. Enter the API key and make a preview with Settings -> Load photo. Check likeness,
+   group ordering if needed, the one-line path, and the drawing-time estimate.
+4. With fresh paper and correct pen height, run one Capture & Draw. Measure its
+   actual draw time and check paper placement. Test single and group separately.
+5. Close and reopen: no automatic reprint should occur. Inspect any stop reason in
+   the event log. Confirm the hardware pause button works with the new setup.
+The last successful automatic laptop test drew in 85.13 seconds. That measurement
+applies to that SVG and setup. Mac/Pi preparation latency has not been benchmarked.
+
+TIMING AND COST
+Each drawing must have one physical stroke and a NextDraw simulation of at most
+110 seconds. Connection and homing can add time. AI generation is additional to the
+physical drawing time. Busy controls prevent overlapping jobs; one app instance is
+allowed per user/data folder. Windows development also uses a named instance lock.
+Recent Gemini images cost about $0.068 / INR 6.3 before tax. UI costs are estimates
+from usage tokens, not invoices. Group mode still uses one image request. A4 drawing
+scale may reduce to stay within the time budget. Likeness and group speed still need
+visual inspection on your actual installation.
+
+REFERENCES CHECKED 30 NOVEMBER 2026
+MediaPipe platform support:
+https://developers.google.com/edge/mediapipe/solutions/setup_python
+OpenCV wheel platform tags (including macOS 15 ARM64):
+https://pypi.org/project/opencv-contrib-python/5.1.0.95/#files
+NextDraw API and installation:
+https://bantam.tools/nd_py/
+Python Mac installers:
+https://www.python.org/downloads/macos/
+Gemini pricing and style guidance are in HOW TO USE.txt.
