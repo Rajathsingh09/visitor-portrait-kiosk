@@ -71,6 +71,8 @@ class PortraitApp:
         self.text_scope = tk.StringVar(value="Face only")
         self.text_layout = tk.StringVar(value="Tone fill")
         self.text_detail = tk.StringVar(value="Standard")
+        self.text_art_engine = tk.StringVar(value="AI finished artwork")
+        self.text_hint = tk.StringVar(value="AI composes the lettering · Preview the image and estimate before drawing")
         self.preview_source = None
         self.camera_status = "Starting camera..."
         self.status = tk.StringVar(value="Loading local face models and starting webcam...")
@@ -84,7 +86,7 @@ class PortraitApp:
         self.change_style()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.report_callback_exception = self.callback_error
-        record_event("app_started", pid=os.getpid(), provider=provider, version="studio-1.2-text-art")
+        record_event("app_started", pid=os.getpid(), provider=provider, version="studio-1.3-ai-text-art")
         threading.Thread(target=self.camera_loop, daemon=True).start()
         threading.Thread(target=self.load_engine, daemon=True).start()
         latest = OUTPUT / "latest.json"
@@ -180,16 +182,20 @@ class PortraitApp:
             ttk.Label(self.text_panel, text=label, style="Muted.TLabel").grid(row=0, column=col, sticky="w")
             picker = ttk.Combobox(self.text_panel, textvariable=variable, values=values, state="readonly", width=15)
             picker.grid(row=1, column=col, padx=(0, 12), pady=(4, 8)); setattr(self, attr, picker)
-        actions = ttk.Frame(self.text_panel); actions.grid(row=2, column=0, columnspan=5, sticky="ew")
+        ttk.Label(self.text_panel, text="Generate with", style="Muted.TLabel").grid(row=2, column=0, sticky="w")
+        self.text_engine_picker = ttk.Combobox(self.text_panel, textvariable=self.text_art_engine,
+                                               values=("AI finished artwork", "Local letters"), state="readonly", width=24)
+        self.text_engine_picker.grid(row=2, column=1, sticky="w", pady=(0, 10))
+        actions = ttk.Frame(self.text_panel); actions.grid(row=3, column=0, columnspan=5, sticky="ew")
         self.text_preview_button = ttk.Button(actions, text="Preview saved photo", command=self.improve_ai)
         self.text_preview_button.pack(side="left")
         self.text_draw_button = ttk.Button(actions, text="Draw preview", command=self.draw)
         self.text_draw_button.pack(side="left", padx=8)
-        ttk.Label(actions, text="Local · ₹0 API cost · Preview the estimate before drawing",
-                  style="Muted.TLabel").pack(side="left", padx=8)
+        ttk.Label(actions, textvariable=self.text_hint, style="Muted.TLabel", wraplength=420).pack(side="left", padx=8)
         self.text_panel.pack_forget()
         for variable in (self.text_language, self.text_words, self.text_scope, self.text_layout, self.text_detail):
             variable.trace_add("write", lambda *_: self.update_controls())
+        self.text_art_engine.trace_add("write", lambda *_: self.change_style())
 
         previews = ttk.Frame(outer)
         previews.pack(fill="both", expand=True)
@@ -250,7 +256,7 @@ class PortraitApp:
         self.provider_picker.bind("<<ComboboxSelected>>", self.change_provider)
         self.key_button = ttk.Button(content, text="Set API key…", command=lambda: self.run_tool(self.api_key_dialog))
         self.key_button.pack(anchor="w", pady=(8, 4))
-        ttk.Label(content, text="Line art uses the selected method and provider.\nDithering, ASCII and words run locally, without API calls.\nText styles show an estimate and are not limited to two minutes.",
+        ttk.Label(content, text="Line art and AI finished artwork use the selected AI provider.\nDithering and Local letters run without API calls.\nText styles show an estimate and are not limited to two minutes.",
                   style="Muted.TLabel").pack(anchor="w", pady=(5, 18))
         ttk.Separator(content).pack(fill="x", pady=(0, 16))
         ttk.Label(content, text="Saved portrait & preview tools", style="Stage.TLabel").pack(anchor="w")
@@ -329,6 +335,8 @@ class PortraitApp:
         text_job = saved and (self.result or {}).get("drawing_style") in ("ascii", "word_portrait")
         timing = (f"\n\nText portrait estimate: {self.result['seconds']/60:.1f} minutes. Lettering uses multiple pen strokes."
                   if text_job else "")
+        if text_job and self.result.get("text_engine") == "AI finished artwork":
+            timing += "\nThis is AI-composed lettering. Check the preview for misspelled or unreadable small words."
         action = "Click OK to draw the displayed preview." if saved else "Click OK to continue. Capture & Draw will capture, generate and draw automatically."
         return messagebox.askokcancel("Fresh paper placed?",
             "Is a fresh sheet placed and secured, with the pen mounted and drawing area clear?"
@@ -440,8 +448,8 @@ class PortraitApp:
 
     def update_controls(self):
         dither = self.selected_dither()
-        text = self.selected_text(); local = dither or text
-        self.mode_picker.configure(state="disabled" if self.busy or local else "readonly")
+        text = self.selected_text(); local = dither or (text and not self.selected_text_ai())
+        self.mode_picker.configure(state="disabled" if self.busy or dither or text else "readonly")
         self.provider_picker.configure(state="disabled" if self.busy or local else "readonly")
         self.subject_picker.configure(state="disabled" if self.busy else "readonly")
         self.style_picker.configure(state="disabled" if self.busy else "readonly")
@@ -455,6 +463,7 @@ class PortraitApp:
         self.settings_button.configure(state="disabled" if self.busy else "normal")
         self.dither_saved_button.configure(state="normal" if self.engine and self.result and not self.busy else "disabled")
         if hasattr(self, "text_panel"):
+            self.text_engine_picker.configure(state="disabled" if self.busy else "readonly")
             words = self.drawing_style.get() == "Words"
             for widget in (self.language_picker, self.layout_picker):
                 widget.configure(state="readonly" if words and not self.busy else "disabled")
@@ -468,6 +477,7 @@ class PortraitApp:
                 ready = all(self.result.get(key) == options[source] for key,source in
                             (("language","language"),("text_scope","scope"),("text_layout","layout"),("text_detail","detail")))
                 if words: ready = ready and self.result.get("words") == unicodedata.normalize("NFC", " ".join(self.text_words.get().split()))
+                ready = ready and self.result.get("text_engine", "Local letters") == self.text_art_engine.get()
             self.text_draw_button.configure(state="normal" if ready and not self.busy else "disabled")
 
     def selected_dither(self):
@@ -475,7 +485,11 @@ class PortraitApp:
         return variable is not None and variable.get() == "Dithering"
 
     def needs_api(self):
-        return not self.selected_dither() and not self.selected_text() and self.generation_mode.get() == "AI photo to one-line art"
+        return self.selected_text_ai() or (not self.selected_dither() and not self.selected_text() and self.generation_mode.get() == "AI photo to one-line art")
+
+    def selected_text_ai(self):
+        variable = getattr(self, "text_art_engine", None)
+        return self.selected_text() and variable is not None and variable.get() == "AI finished artwork"
 
     def selected_text(self):
         variable = getattr(self, "drawing_style", None)
@@ -497,11 +511,16 @@ class PortraitApp:
     def change_style(self, event=None):
         if self.selected_text():
             self.text_panel.pack(fill="x", pady=(0, 14), after=self.style_picker.master)
-            self.cost_text.set(f"Text art: ₹0 API cost  ·  AI session estimate: ₹{self.session_cost_inr:.2f}")
+            ai = self.selected_text_ai()
+            self.text_hint.set("AI composes all lettering · Inspect words and estimate before drawing" if ai
+                               else "Local · ₹0 API cost · Letter spacing controls light and dark")
+            self.cost_text.set(f"AI artwork uses {self.ai_provider.get()} billing · Cost shown when available" if ai
+                               else f"Text art: ₹0 API cost  ·  AI session estimate: ₹{self.session_cost_inr:.2f}")
         else:
             self.text_panel.pack_forget()
         self.update_controls()
-        self.status.set("Text art is local. Capture or load a photo, inspect the estimate, then Draw preview. Use Whole image for uploaded artwork."
+        self.status.set("AI will compose the finished lettering. Review the image for spelling and likeness before drawing."
+                        if self.selected_text_ai() else "Text art is local. Capture or load a photo, inspect the estimate, then Draw preview. Use Whole image for uploaded artwork."
                         if self.selected_text() else "Floyd–Steinberg dithering: local processing, separate tiny strokes, same drawing-time limit."
                         if self.selected_dither() else "Continuous line art selected. Capture & Draw starts a new portrait.")
 
@@ -526,7 +545,7 @@ class PortraitApp:
         content = ttk.Frame(dialog, padding=20)
         content.pack()
         ttk.Label(content, text=f"Enter your {provider} API key below. It is masked and kept in memory only.").pack(anchor="w")
-        ttk.Label(content, text=f"AI requests upload the selected head crop to {provider} and use your API billing.").pack(anchor="w", pady=(4, 12))
+        ttk.Label(content, text=f"AI requests upload the selected photo or crop to {provider} and use your API billing.").pack(anchor="w", pady=(4, 12))
         entry = ttk.Entry(content, show="*", width=70)
         entry.pack(fill="x")
         def use_key():
@@ -605,9 +624,10 @@ class PortraitApp:
         text_options = self.text_options() if text else None
         if use_ai is None:
             use_ai = self.needs_api()
-        if dither or text:
+        if dither:
             use_ai = False
         if text:
+            use_ai = self.selected_text_ai()
             auto_draw = False  # Review an uncapped lettering estimate before moving the arm.
         if use_ai and not self.require_api_key():
             self.busy = False
@@ -633,7 +653,9 @@ class PortraitApp:
                     dither_options["height_mm"] = height_mm
                 if reference is not None:
                     dither_options["reference"] = reference
-                result = (self.engine.generate_text(frame, self.report, subject_mode=subjects, **text_options) if text else
+                result = (self.engine.generate_ai_text(frame, self.api_key, self.report, provider=provider,
+                                                      subject_mode=subjects, report_usage=self.report_usage, **text_options) if text and use_ai else
+                          self.engine.generate_text(frame, self.report, subject_mode=subjects, **text_options) if text else
                           self.engine.generate_dither(frame, self.report, **dither_options) if dither else
                           self.engine.generate_ai(frame, self.api_key, self.report, provider=provider,
                                                  subject_mode=subjects, report_usage=self.report_usage) if use_ai
@@ -727,6 +749,15 @@ class PortraitApp:
             auto_draw = self.auto_draw_pending if kind == "result" else False
             self.auto_draw_pending = False
             self.result = value
+            if kind == "restore" and value.get("drawing_style") in ("ascii", "word_portrait"):
+                self.drawing_style.set("ASCII" if value["drawing_style"] == "ascii" else "Words")
+                self.text_language.set(value.get("language", "English"))
+                self.text_words.set(value.get("words", "Jai Shri Ram"))
+                self.text_scope.set(value.get("text_scope", "Face only"))
+                self.text_layout.set(value.get("text_layout", "Tone fill"))
+                self.text_detail.set(value.get("text_detail", "Standard"))
+                self.text_art_engine.set(value.get("text_engine", "Local letters"))
+                self.change_style()
             self.preview_source = Image.open(value["preview"]).convert("RGB")
             self.show_art()
             self.busy = False
@@ -735,13 +766,17 @@ class PortraitApp:
             mode = value.get("provider", "AI") + " portrait" if value.get("mode") == "ai" else "Local portrait"
             detail = f"Floyd–Steinberg  ·  {value['grid_columns']}×{value['grid_rows']} grid  ·  {value['pen_lifts']} strokes" if dither else "One continuous line"
             if text:
-                detail = (f"ASCII · {value['grid_columns']}×{value['grid_rows']} characters" if value['drawing_style']=="ascii"
+                detail = (("AI-composed ASCII" if value.get("text_engine")=="AI finished artwork" else f"ASCII · {value['grid_columns']}×{value['grid_rows']} characters") if value['drawing_style']=="ascii"
                           else f"Words · {value['language']} · {value['text_layout']}") + f" · {value['pen_lifts']:,} strokes"
             if value.get("subject_mode") == "group" and value.get("face_count"):
                 detail = f"{value['face_count']} people detected  ·  " + detail
             timing = f"{value['seconds']/60:.1f} min" if text else f"{value['seconds']:.0f}s"
             self.metrics.set(f"{detail}  ·  Drawing estimate: {timing}  ·  {value['height_mm']:.0f} mm high")
-            if dither or text:
+            if text and value.get("text_engine") == "AI finished artwork":
+                cost = value.get("cost_estimate", {})
+                self.cost_text.set(f"AI text artwork: ₹{cost['estimated_inr']:.2f} estimated · Before tax"
+                                   if "estimated_inr" in cost else "AI-generated artwork · Generation cost unavailable for this imported preview")
+            elif dither or text:
                 self.cost_text.set(f"{'Text art' if text else 'Dithering'}: ₹0 API cost  ·  AI session estimate: ₹{self.session_cost_inr:.2f}")
             record_event("generation_completed" if kind == "result" else "portrait_restored",
                          svg=value["svg"], estimated_seconds=value["seconds"], auto_draw=auto_draw)
@@ -752,7 +787,8 @@ class PortraitApp:
                 self.draw(confirmed=True)
             else:
                 self.set_phase("idle", "Ready to create a portrait")
-                self.status.set("Preview ready. Check the drawing estimate, then Draw preview when paper is ready."
+                self.status.set("AI preview ready. Inspect spelling, likeness and small letters, then check the drawing estimate."
+                                if text and value.get("text_engine") == "AI finished artwork" else "Preview ready. Check the drawing estimate, then Draw preview when paper is ready."
                                 if text else "Face the camera and press Capture & Draw. Saved portrait tools are in Settings.")
         elif kind == "drawn":
             self.busy = False

@@ -85,18 +85,19 @@ def configured_key(provider="OpenAI"):
     return ""
 
 
-def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode="single", face_count=1, usage=None):
+def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode="single", face_count=1, usage=None, prompt_override=None):
     if not api_key.strip():
         raise ValueError(f"Enter a {provider} API key in the app's private API key field first.")
     if provider == "Gemini":
-        return request_gemini_line_art(bgr, api_key, report, subject_mode, face_count, usage)
+        return request_gemini_line_art(bgr, api_key, report, subject_mode, face_count, usage, prompt_override=prompt_override)
     if provider != "OpenAI":
         raise ValueError("Unknown AI provider; no photo was uploaded.")
-    prompt = subject_prompt(subject_mode, face_count)
+    prompt = prompt_override or subject_prompt(subject_mode, face_count)
     ok, photo = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
     if not ok:
         raise ValueError("Could not encode the portrait photo.")
-    report("Sending the selected head crop to OpenAI for a likeness-focused line drawing...")
+    report("Sending the reference photo to OpenAI for finished text artwork..." if prompt_override
+           else "Sending the selected head crop to OpenAI for a likeness-focused line drawing...")
     started = time.perf_counter()
     # One request, no automatic retries or automatic model changes.
     try:
@@ -134,19 +135,21 @@ def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode
     return image, round(time.perf_counter()-started, 2)
 
 
-def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", face_count=1, usage=None):
-    prompt = subject_prompt(subject_mode, face_count)
+def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", face_count=1, usage=None, prompt_override=None):
+    prompt = prompt_override or subject_prompt(subject_mode, face_count)
     ok, photo = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
     if not ok:
         raise ValueError("Could not encode the portrait photo.")
-    report("Sending the full group photograph to Gemini for a continuous contour portrait..."
+    report("Sending the reference photo to Gemini for finished text artwork..." if prompt_override else
+           "Sending the full group photograph to Gemini for a continuous contour portrait..."
            if subject_mode == "group" else "Sending the selected head crop to Gemini for a continuous contour portrait...")
     started = time.perf_counter()
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_IMAGE_MODEL}:generateContent"
     body = {
         "systemInstruction": {"parts": [{"text": prompt}]},
         "contents": [{"role": "user", "parts": [
-            {"text": "Create the continuous contour portrait of this person following the drawing instructions."},
+            {"text": "Create the finished artwork from this photograph, following all supplied drawing instructions."
+                      if prompt_override else "Create the continuous contour portrait of this person following the drawing instructions."},
             {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(photo).decode("ascii")}}
         ]}],
         "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],

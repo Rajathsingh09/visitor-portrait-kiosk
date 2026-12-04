@@ -1,5 +1,20 @@
 ASCII AND CUSTOM-WORD PORTRAITS
 
+AI FINISHED ARTWORK
+Choose ASCII or Words, then Generate with: AI finished artwork. The selected
+Gemini/OpenAI provider receives the reference photo and the exact phrase. AI
+composes the finished lettering. Local code then traces that artwork's existing
+ink directly to SVG; it does not replace it with the local character grid.
+Use the private API-key field for the selected provider. Each generation has
+provider API costs; Gemini's returned usage supplies the existing cost estimate.
+Imported ChatGPT-generated previews have no available API cost figure here.
+Hindi, English and Kannada are requested verbatim, but AI can still invent or
+misspell tiny letters. The image must be reviewed before a physical drawing.
+No text generation automatically starts the arm. There is no two-minute cap.
+
+LOCAL LETTERS (ALTERNATIVE)
+Select Generate with: Local letters for the zero-API-cost workflow below.
+
 Choose ASCII or Words in the main Style menu. ASCII is the default character-grid
 experiment; Words replaces the character pattern with your own repeated words.
 Existing Line art and Dithering keep their original behaviour and 110-second cap.

@@ -315,6 +315,24 @@ class PortraitEngine:
             add([127,162,21,54,103,67,109,10,338,297,332,284,251,389,356])
         return features
 
+    def generate_ai_text(self, bgr, api_key, report=print, provider="Gemini", subject_mode="single",
+                         scope="Face only", report_usage=None, **options):
+        from ai_portrait import request_line_art
+        from ai_text_portrait import text_art_prompt, prepare_ai_art
+        started = time.perf_counter()
+        points = self.detect_face_points(bgr, subject_mode) if scope == "Face only" else []
+        crop = head_crop(bgr, points)[0] if points and subject_mode == "single" else bgr.copy()
+        prompt = text_art_prompt(subject_mode=subject_mode, face_count=len(points), scope=scope,
+                                 **{k:v for k,v in options.items() if k in ("style","words","language","layout","detail")})
+        usage = {}
+        report(f"Sending the photo to {provider} to compose the finished text portrait...")
+        artwork, seconds = request_line_art(crop, api_key, report, provider=provider,
+                                            subject_mode=subject_mode, face_count=len(points), usage=usage,
+                                            prompt_override=prompt)
+        if usage and report_usage: report_usage(usage)
+        return prepare_ai_art(bgr, artwork, report, provider=provider, subject_mode=subject_mode,
+                              scope=scope, usage=usage, ai_seconds=seconds, prompt=prompt, started=started, **options)
+
     def generate_text(self, bgr, report=print, subject_mode="single", scope="Face only", **options):
         from text_portrait import generate_text
         if scope not in ("Face only", "Whole image"):
