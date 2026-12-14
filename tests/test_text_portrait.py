@@ -10,9 +10,9 @@ import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
 
-import portrait_core
-from portrait_app import PortraitApp
-from text_portrait import DEFAULT_WORDS, clean_words, word_paths, generate_text, paths_svg, fill_words
+from backend.svg import portrait as portrait_core
+from backend.desktop.app import PortraitApp
+from backend.svg.text import DEFAULT_WORDS, clean_words, word_paths, generate_text, paths_svg, fill_words
 
 
 class TextPortraitTests(unittest.TestCase):
@@ -85,7 +85,7 @@ class TextPortraitTests(unittest.TestCase):
         engine=portrait_core.PortraitEngine.__new__(portrait_core.PortraitEngine)
         engine.detect_face_points=Mock(side_effect=AssertionError('No face detection for uploaded artwork'))
         photo=np.full((10,10,3),200,np.uint8)
-        with patch('text_portrait.generate_text',return_value={'ok':True}) as generate:
+        with patch('backend.svg.text.generate_text',return_value={'ok':True}) as generate:
             self.assertEqual(engine.generate_text(photo,scope='Whole image'),{'ok':True})
             np.testing.assert_array_equal(generate.call_args.args[1],photo)
         engine.detect_face_points.assert_not_called()
@@ -101,7 +101,7 @@ class TextPortraitTests(unittest.TestCase):
         app.set_phase=Mock(); app.update_controls=Mock(); app.status=Mock(); app.events=queue.Queue(); app.engine=Mock()
         app.engine.generate_text.return_value={'mode':'local'}
         photo=np.zeros((10,10,3),np.uint8)
-        with patch('portrait_app.threading.Thread') as worker, patch('portrait_app.record_event'):
+        with patch('backend.desktop.app.threading.Thread') as worker, patch('backend.desktop.app.record_event'):
             worker.return_value.start.side_effect=lambda:worker.call_args.kwargs['target']()
             app.start_generation(photo,auto_draw=True)
         self.assertFalse(app.auto_draw_pending)

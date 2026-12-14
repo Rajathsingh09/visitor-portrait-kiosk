@@ -3,7 +3,7 @@ import json
 import os
 import cv2
 from serial.tools import list_ports
-from desktop_platform import camera_backends
+from backend.desktop.platform import camera_backends
 
 report = {"serial_ports": [{"device": p.device, "description": p.description,
                             "vid": p.vid, "pid": p.pid} for p in list_ports.comports()],

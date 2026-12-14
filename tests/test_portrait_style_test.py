@@ -15,7 +15,8 @@ from urllib.error import HTTPError
 import cv2
 import numpy as np
 
-import portrait_style_test as lab
+from backend.svg import preparation as lab
+from backend.config.paths import resource
 from backend.prompts.registry import read_json
 from backend.prompts.words import word_prompt
 
@@ -32,7 +33,7 @@ def fixture():
 class StyleSoftwareTests(unittest.TestCase):
     def test_approved_crosshatching_prompt_is_preserved(self):
         import hashlib
-        approval=json.loads(__import__('app_paths').resource('approved-crosshatching.json').read_text(encoding='utf-8'))
+        approval=json.loads(resource('approved-crosshatching.json').read_text(encoding='utf-8'))
         prompt=lab.comparison_prompts({})['hatching']
         self.assertEqual(hashlib.sha256(prompt.encode()).hexdigest(),approval['prompt_sha256'])
         catalog=lab.style_catalog(lab.comparison_prompts({}))
@@ -59,7 +60,7 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_word_reference_is_preserved_and_runtime_prompt_uses_visitor_inputs(self):
         import hashlib
-        record = json.loads(__import__('app_paths').resource('approved-word-portrait.json').read_text(encoding='utf-8'))
+        record = json.loads(resource('approved-word-portrait.json').read_text(encoding='utf-8'))
         self.assertEqual(hashlib.sha256(record['prompt'].encode()).hexdigest(), record['prompt_sha256'])
         prompt = lab.comparison_prompts({'language': 'English', 'words': 'Epic', 'word_size': 'Standard'})['words']
         self.assertIn('"Epic"', prompt)
@@ -74,14 +75,14 @@ class StyleSoftwareTests(unittest.TestCase):
         large = lab.comparison_prompts({'words': 'CR7', 'word_size': 'Large'})
         for style in normal.keys() - {'words'}:
             self.assertEqual(normal[style], large[style])
-        with patch('portrait_style_test.request_line_art') as request, \
+        with patch('backend.svg.preparation.request_line_art') as request, \
              tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValueError, 'Standard or Large'):
                 lab.run_comparison(fixture(), {'word_size': 'invalid'}, Path(directory))
             request.assert_not_called()
 
     def test_word_input_over_twenty_characters_is_rejected_before_api(self):
-        with patch('portrait_style_test.request_line_art') as request, \
+        with patch('backend.svg.preparation.request_line_art') as request, \
              tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValueError, '20 characters'):
                 lab.run_comparison(fixture(), {'words': 'A' * 21, 'styles': ['words'],
@@ -90,7 +91,7 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_comparison_uses_the_locked_kiosk_profile_for_multistroke_styles(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.estimate_svg', return_value={'seconds': 12, 'pen_lifts': 1}) as simulator:
+             patch('backend.svg.preparation.estimate_svg', return_value={'seconds': 12, 'pen_lifts': 1}) as simulator:
             lab.save_variant(Path(directory), 'ai-hatching', 'Crosshatching',
                              [np.array([[0., 0.], [10., 20.]])], lab.layout_options({}), style='hatching')
             settings = simulator.call_args.kwargs['settings']
@@ -98,9 +99,9 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_photo_qr_is_available_offline_and_cannot_spend_an_api_request(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.configured_key',return_value=''), \
-             patch('portrait_style_test.request_line_art') as request, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.configured_key',return_value=''), \
+             patch('backend.svg.preparation.request_line_art') as request, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             folder=Path(directory)/('f'*20)
             result=lab.run_comparison(fixture(),{'categories':['offline'],'styles':['photo_qr']},folder)
             self.assertEqual([v['name'] for v in result['variants']],['offline-photo_qr'])
@@ -117,8 +118,8 @@ class StyleSoftwareTests(unittest.TestCase):
         guide = np.full((160, 130, 3), 255, np.uint8)
         cv2.ellipse(guide, (65, 70), (40, 55), 0, 0, 360, (50, 95, 145), -1)
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',return_value=(guide,.1)) as request, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.request_line_art',return_value=(guide,.1)) as request, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             folder = Path(directory)
             result = lab.run_comparison(fixture(), {
                 'categories': ['ai','offline'], 'styles': ['spiral','halftone','photo_qr'], 'api_key': 'local-test',
@@ -187,8 +188,8 @@ class StyleSoftwareTests(unittest.TestCase):
         self.assertIn('pen lifts are allowed', prompts['hatching'])
         self.assertIn('single continuous, unbroken black line', prompts['continuous'])
 
-    @patch('portrait_style_test.configured_key', return_value='')
-    @patch('portrait_style_test.request_line_art')
+    @patch('backend.svg.preparation.configured_key', return_value='')
+    @patch('backend.svg.preparation.request_line_art')
     def test_missing_key_causes_no_api_calls(self,request,key):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):
             lab.run_comparison(fixture(),{},Path(folder))
@@ -203,9 +204,9 @@ class StyleSoftwareTests(unittest.TestCase):
         estimate={'seconds':10.,'pen_lifts':1,'distance_m':1.,'penup_distance_m':0.,'total_distance_m':1.}
         data=dict(api_key='private-test-secret',hybrid=True)
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',side_effect=request), \
+             patch('backend.svg.preparation.request_line_art',side_effect=request), \
              patch.dict('sys.modules',{'nextdraw':SimpleNamespace(NextDraw=object)}), \
-             patch('portrait_style_test.estimate_svg',return_value=estimate) as simulator:
+             patch('backend.svg.preparation.estimate_svg',return_value=estimate) as simulator:
             folder=Path(directory)/('a'*20)
             result=lab.run_comparison(fixture(),data,folder)
             self.assertEqual(len(calls),12)
@@ -247,7 +248,7 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_driver_error_keeps_preview_and_does_not_invent_a_time(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.estimate_svg',side_effect=ImportError('Application Control blocked lxml')):
+             patch('backend.svg.preparation.estimate_svg',side_effect=ImportError('Application Control blocked lxml')):
             folder=Path(directory)
             result=lab.save_variant(folder,'test','Test',[np.array([[0.,0.],[10.,20.]])],lab.layout_options({}))
             self.assertIsNone(result['seconds'])
@@ -265,10 +266,10 @@ class StyleSoftwareTests(unittest.TestCase):
                 raise ValueError('Too much detail')
             return traced
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',return_value=(fixture(),.1)), \
-             patch('portrait_style_test.trace_art',side_effect=trace), \
+             patch('backend.svg.preparation.request_line_art',return_value=(fixture(),.1)), \
+             patch('backend.svg.preparation.trace_art',side_effect=trace), \
              patch.dict('sys.modules',{'nextdraw':SimpleNamespace(NextDraw=object)}), \
-             patch('portrait_style_test.estimate_svg',return_value={'seconds':20.,'pen_lifts':1}):
+             patch('backend.svg.preparation.estimate_svg',return_value={'seconds':20.,'pen_lifts':1}):
             result=lab.run_comparison(fixture(),{'api_key':'secret','hybrid':False},Path(directory)/('b'*20))
             self.assertEqual(len(result['variants']),5)
             self.assertEqual(result['errors'][0]['style'],'continuous')
@@ -276,9 +277,9 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_pure_offline_has_six_styles_without_a_key_or_api_request(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.configured_key',return_value=''), \
-             patch('portrait_style_test.request_line_art') as request, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.configured_key',return_value=''), \
+             patch('backend.svg.preparation.request_line_art') as request, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             result=lab.run_comparison(fixture(),{'categories':['offline']},Path(directory)/('c'*20))
         request.assert_not_called()
         self.assertEqual(len(result['variants']),6)
@@ -289,8 +290,8 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_hybrid_sends_six_offline_sketches_to_gemini_then_vectorizes_the_results(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',return_value=(fixture(),.1)) as request, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.request_line_art',return_value=(fixture(),.1)) as request, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             result=lab.run_comparison(fixture(),{'api_key':'private','categories':['hybrid']},Path(directory)/('d'*20))
         self.assertEqual(request.call_count,6)
         self.assertTrue(all('OFFLINE SKETCH' in call.kwargs['prompt_override'] for call in request.call_args_list))
@@ -303,8 +304,8 @@ class StyleSoftwareTests(unittest.TestCase):
     def test_missing_ai_dithering_ascii_and_words_are_generated_individually(self):
         for style in ('dithering','ascii','words'):
             with self.subTest(style=style),tempfile.TemporaryDirectory() as directory, \
-                 patch('portrait_style_test.request_line_art',return_value=(fixture(),.1)) as request, \
-                 patch('portrait_style_test.driver_available',return_value=False):
+                 patch('backend.svg.preparation.request_line_art',return_value=(fixture(),.1)) as request, \
+                 patch('backend.svg.preparation.driver_available',return_value=False):
                 result=lab.run_comparison(fixture(),{'api_key':'private','categories':['ai'],'styles':[style]},Path(directory)/('e'*20))
                 request.assert_called_once()
                 self.assertEqual(result['variants'][0]['name'],'ai-'+style)
@@ -315,8 +316,8 @@ class StyleSoftwareTests(unittest.TestCase):
             kwargs['usage']['estimated_usd']=.01
             return fixture(),.1
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',side_effect=request) as client, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.request_line_art',side_effect=request) as client, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             first=Path(directory)/('a'*20)
             previous=lab.run_comparison(fixture(),{'api_key':'private','categories':['ai'],'styles':['continuous','contour','hatching']},first)
             client.reset_mock()
@@ -337,8 +338,8 @@ class StyleSoftwareTests(unittest.TestCase):
 
     def test_changed_photo_prompt_regenerates_only_stale_ai_and_keeps_matching_hybrid(self):
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art',return_value=(fixture(),.1)) as request, \
-             patch('portrait_style_test.driver_available',return_value=False):
+             patch('backend.svg.preparation.request_line_art',return_value=(fixture(),.1)) as request, \
+             patch('backend.svg.preparation.driver_available',return_value=False):
             first=Path(directory)/('a'*20)
             options={'api_key':'private','categories':['ai','hybrid'],'styles':['words'],'words':'CR7'}
             original=lab.run_comparison(fixture(),dict(options),first)
@@ -358,9 +359,9 @@ class StyleSoftwareTests(unittest.TestCase):
     def test_group_word_trial_cannot_reuse_a_solo_preview_and_keeps_the_full_photo(self):
         photo = fixture()
         with tempfile.TemporaryDirectory() as directory, \
-             patch('portrait_style_test.request_line_art', return_value=(photo, .1)) as request, \
-             patch('portrait_style_test.driver_available', return_value=False), \
-             patch('portrait_style_test.outline_paths', return_value=[np.array([[20., 20.], [30., 35.]])]):
+             patch('backend.svg.preparation.request_line_art', return_value=(photo, .1)) as request, \
+             patch('backend.svg.preparation.driver_available', return_value=False), \
+             patch('backend.svg.preparation.outline_paths', return_value=[np.array([[20., 20.], [30., 35.]])]):
             options = {'api_key': 'private', 'categories': ['ai'], 'styles': ['words'], 'words': 'Epic'}
             first = Path(directory) / ('a' * 20)
             lab.run_comparison(photo, dict(options), first)
@@ -381,9 +382,9 @@ class StyleSoftwareTests(unittest.TestCase):
         photo = fixture()
         for style in ('continuous', 'contour', 'hatching'):
             with self.subTest(style=style), tempfile.TemporaryDirectory() as directory, \
-                 patch('portrait_style_test.request_line_art', return_value=(photo, .1)) as request, \
-                 patch('portrait_style_test.driver_available', return_value=False), \
-                 patch('portrait_style_test.trace_art', return_value=[np.array([[20., 20.], [30., 35.]])]):
+                 patch('backend.svg.preparation.request_line_art', return_value=(photo, .1)) as request, \
+                 patch('backend.svg.preparation.driver_available', return_value=False), \
+                 patch('backend.svg.preparation.trace_art', return_value=[np.array([[20., 20.], [30., 35.]])]):
                 options = {'api_key': 'private', 'categories': ['ai'], 'styles': [style]}
                 first = Path(directory) / ('a' * 20)
                 lab.run_comparison(photo, dict(options), first)
@@ -408,10 +409,10 @@ class StyleSoftwareTests(unittest.TestCase):
         original = artwork.copy()
         for style in ('continuous', 'contour', 'hatching', 'words'):
             with self.subTest(style=style), tempfile.TemporaryDirectory() as directory, \
-                 patch('portrait_style_test.request_line_art', return_value=(artwork, .1)) as request, \
-                 patch('portrait_style_test.driver_available', return_value=False), \
-                 patch('portrait_style_test.trace_art', return_value=[np.array([[20., 20.], [30., 35.]])]) as trace, \
-                 patch('portrait_style_test.outline_paths', return_value=[np.array([[20., 20.], [30., 35.]])]) as outline:
+                 patch('backend.svg.preparation.request_line_art', return_value=(artwork, .1)) as request, \
+                 patch('backend.svg.preparation.driver_available', return_value=False), \
+                 patch('backend.svg.preparation.trace_art', return_value=[np.array([[20., 20.], [30., 35.]])]) as trace, \
+                 patch('backend.svg.preparation.outline_paths', return_value=[np.array([[20., 20.], [30., 35.]])]) as outline:
                 folder = Path(directory) / ('a' * 20)
                 result = lab.run_comparison(fixture(), {'api_key': 'private', 'categories': ['ai'],
                                             'styles': [style], 'words': 'Epic'}, folder)
@@ -425,12 +426,12 @@ class StyleSoftwareTests(unittest.TestCase):
                 self.assertFalse(result['physical_drawing_started'])
 
     def test_gemini_transport_sends_lossless_sketch_and_identity_photo_as_two_images(self):
-        from ai_portrait import request_line_art
+        from backend.generation.gemini import request_line_art
         _,png=cv2.imencode('.png',fixture())
         response=Mock(status_code=200)
         response.json.return_value={'candidates':[{'content':{'parts':[{'inlineData':{'data':base64.b64encode(png).decode()}}]}}]}
         sketch=np.full((210,148,3),255,np.uint8);sketch[50:80,60]=0
-        with patch('ai_portrait.requests.post',return_value=response) as post:
+        with patch('backend.generation.gemini.requests.post',return_value=response) as post:
             request_line_art(sketch,'private',lambda message:None,provider='Gemini',prompt_override='Enhance',reference_bgr=fixture())
         parts=post.call_args.kwargs['json']['contents'][0]['parts']
         self.assertEqual(parts[1]['inlineData']['mimeType'],'image/png')
@@ -485,7 +486,7 @@ class StyleSoftwareTests(unittest.TestCase):
                 self.assertTrue(lab.offline_strokes('words',np.full((80,80,3),40,np.uint8),data))
 
     def test_invalid_categories_or_words_are_rejected_before_provider_calls(self):
-        with patch('portrait_style_test.request_line_art') as request:
+        with patch('backend.svg.preparation.request_line_art') as request:
             for data in ({'categories':[]},{'categories':['unknown']},{'categories':'ai'},
                          {'language':'French'},{'words':''}):
                 with self.subTest(data=data),tempfile.TemporaryDirectory() as directory,self.assertRaises(ValueError):
@@ -495,7 +496,7 @@ class StyleSoftwareTests(unittest.TestCase):
 
 class StyleHTTPTests(unittest.TestCase):
     def setUp(self):
-        import local_studio
+        from backend.lab import server as local_studio
         self.studio=local_studio
         self.server=ThreadingHTTPServer(('127.0.0.1',0),local_studio.Handler)
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
@@ -533,7 +534,7 @@ class StyleHTTPTests(unittest.TestCase):
                 self.studio.PREPARE.release()
 
     def test_missing_key_and_foreign_origin_make_no_jobs_or_api_calls(self):
-        with patch('ai_portrait.configured_key',return_value=''),patch.object(self.studio.POOL,'submit') as worker:
+        with patch('backend.generation.gemini.configured_key',return_value=''),patch.object(self.studio.POOL,'submit') as worker:
             self.assertEqual(self.post({})[0],400)
             self.assertEqual(self.post({'api_key':'example'},'https://example.com')[0],403)
             worker.assert_not_called()
@@ -552,8 +553,8 @@ class StyleHTTPTests(unittest.TestCase):
                     self.studio.STYLE_JOBS.pop(data['id'],None)
 
     def test_test_artifacts_cannot_read_project_files(self):
-        for path in ('/style-test-output/../portrait_app.py',
-                     '/style-test-output/'+('a'*20)+'/../../portrait_app.py'):
+        for path in ('/style-test-output/../backend/desktop/app.py',
+                     '/style-test-output/'+('a'*20)+'/../../backend/desktop/app.py'):
             with self.subTest(path=path),self.assertRaises(HTTPError) as error:
                 urllib.request.urlopen(self.url+path)
             self.assertEqual(error.exception.code,404)
@@ -565,7 +566,7 @@ class StyleHTTPTests(unittest.TestCase):
         self.assertIn('Floyd',next(s for s in value['styles'] if s['id']=='dithering')['ai_prompt'])
 
     def test_pure_offline_http_request_does_not_require_gemini_credentials(self):
-        with patch('ai_portrait.configured_key',return_value=''),patch.object(self.studio.POOL,'submit') as worker:
+        with patch('backend.generation.gemini.configured_key',return_value=''),patch.object(self.studio.POOL,'submit') as worker:
             status,data=self.post({'categories':['offline'],'image':'example'})
             try:
                 self.assertEqual(status,200)
@@ -587,7 +588,7 @@ class StyleHTTPTests(unittest.TestCase):
 
     def test_desktop_key_is_session_only_and_never_returned_by_status_or_clear(self):
         with patch.object(self.studio,'STYLE_SESSION_KEY',''), \
-             patch('ai_portrait.configured_key',return_value=''), \
+             patch('backend.generation.gemini.configured_key',return_value=''), \
              patch('tkinter.Tk') as root, \
              patch('tkinter.simpledialog.askstring',return_value='private-native-test-key') as dialog, \
              patch('pathlib.Path.write_text',side_effect=AssertionError('Credentials must not be written')):

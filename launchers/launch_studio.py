@@ -1,15 +1,13 @@
 """Quiet desktop launcher: preserve startup errors, never restart a drawing."""
 import os
-from pathlib import Path
 import subprocess
 import sys
 
 os.environ["NEXTDRAW_DEPLOYED"] = "1"
-from app_paths import DATA_ROOT
+from backend.config.paths import DATA_ROOT, PROJECT_ROOT
 
-project = Path(__file__).resolve().parent
 with (DATA_ROOT / "launcher.log").open("a", encoding="utf-8") as log:
-    process = subprocess.run([sys.executable, str(project / "portrait_app.py")], cwd=project,
+    process = subprocess.run([sys.executable, "-m", "launchers.portrait_app"], cwd=PROJECT_ROOT,
                              env=os.environ.copy(), stdout=log, stderr=log)
 if process.returncode:
     import tkinter as tk

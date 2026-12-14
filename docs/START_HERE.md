@@ -47,4 +47,4 @@ All 13 saved style examples are packaged under `assets/styles/`. Six existing st
 
 The artist can edit `frontend/app/` without editing Python. Keep the API contract in [API-CONTRACT.md](API-CONTRACT.md). The app exposes IDs, labels, images and timing/status data, never credentials or prompt text. The separate developer Style Lab intentionally shows instructions for local development and is not launched by the visitor kiosk.
 
-See [HLD](HLD.md), [LLD](LLD.md), [confirmed decisions](KIOSK-DECISIONS.md) and [deployment](DEPLOYMENT.md). Small root/kiosk Python entry points preserve existing launch commands and imports. Use canonical modules for new development.
+See [HLD](HLD.md), [LLD](LLD.md), [confirmed decisions](KIOSK-DECISIONS.md) and [deployment](DEPLOYMENT.md). Desktop and Style Lab launchers live in `launchers/`. Run developer tools from the project root with `python -m tools.<name>`. Older Python aliases are under `tools/compat/`. The kiosk still starts with `python -m backend.server.run`.

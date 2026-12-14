@@ -847,7 +847,7 @@ if __name__ == "__main__":
     parser.add_argument("--self-check-report", help="Run offline deployment checks and write a JSON report; never moves the arm")
     args = parser.parse_args()
     if args.self_check_report:
-        from deployment_check import check_installation
+        from backend.desktop.deployment_check import check_installation
         check = check_installation()
         Path(args.self_check_report).write_text(json.dumps(check, indent=2), encoding="utf-8")
         sys.exit(0 if check["ok"] else 1)

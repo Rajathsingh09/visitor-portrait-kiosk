@@ -26,8 +26,8 @@ INSTALL ON MAC MINI
    from https://www.python.org/downloads/macos/ includes Tk. Use an arm64 terminal,
    rather than Rosetta. This app's current OpenCV package needs macOS 15 or later.
 3. In Terminal, enter the extracted folder, then run:
-     bash setup-device.sh
-   Or double-click Setup Mac.command. Setup creates a local virtual environment,
+     bash launchers/setup-device.sh
+   Or double-click launchers/Setup Mac.command. Setup creates a local virtual environment,
    installs libraries, checks the models and simulator, and makes a launcher in
    ~/Applications/NextDraw Portrait Studio.app. No API key is requested by setup.
 4. Open that application. Allow the camera prompt yourself when macOS requests it.
@@ -45,14 +45,14 @@ INSTALL ON RASPBERRY PI
      sudo usermod -aG dialout "$USER"
    Log out and back in after changing that group. Do not run the whole studio as root.
 4. Enter the extracted folder and run:
-     bash setup-device.sh
+     bash launchers/setup-device.sh
    Setup makes an application-menu shortcut. Open NextDraw Portrait Studio there.
 5. Connect the USB webcam, NextDraw USB and power. Enter the key in Settings.
 
 The setup needs internet to install Python packages. Models and the official
 NextDraw API source archive are included. Visitor photos and API keys are excluded.
 If setup needs another Python executable, use for example:
-  PYTHON_BIN=python3.11 bash setup-device.sh
+  PYTHON_BIN=python3.11 bash launchers/setup-device.sh
 
 OPERATOR SCREEN
 The window opens maximized, with Single/Group, Line art/Dithering, Capture & Draw, and Settings at
@@ -78,14 +78,15 @@ Pi data: ~/.local/share/nextdraw-portrait-studio
 This includes photos, AI images, SVGs, timings, launcher.log and portrait-events.jsonl.
 Settings -> Open saved portraits folder opens these files. Provider keys are not
 included in updates. To update, close the app after its current operation finishes,
-replace application files, and rerun setup-device.sh. Preserve the data folder.
+replace application files, and rerun launchers/setup-device.sh to refresh its shortcut.
+Preserve the data folder.
 The source development app on this laptop continues to use its existing portraits.
 
 ON-DEVICE ACCEPTANCE CHECKS — REQUIRED BEFORE AN EVENT
 The new target hardware has not been available in this Windows development session.
 1. Setup's installation-check.json must report ok: true. This is an offline model,
    GUI-library, HTTPS-certificate and plot-simulator test; it never moves the arm.
-2. Run .venv/bin/python check_hardware.py to check camera frames and enumerate USB
+2. Run .venv/bin/python -m tools.check_hardware to check camera frames and enumerate USB
    serial ports. This does not save a photo, call the AI or command the drawing arm.
 3. Enter the API key and make a preview with Settings -> Load photo. Check likeness,
    group ordering if needed, the one-line path, and the drawing-time estimate.

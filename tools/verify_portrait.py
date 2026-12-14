@@ -2,7 +2,7 @@
 import json
 import re
 import xml.etree.ElementTree as ET
-from portrait_core import OUTPUT, estimate_svg
+from backend.svg.portrait import OUTPUT, estimate_svg
 
 portrait = json.loads((OUTPUT / "latest.json").read_text())
 root = ET.parse(portrait["svg"]).getroot()

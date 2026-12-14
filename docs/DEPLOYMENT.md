@@ -12,6 +12,6 @@ The project is designed to run locally with Python, Node.js, a webcam and the Ne
 
 Relative paths in the backend configuration resolve against this checkout. `data/` is the default runtime root; use a writable durable directory for deployment. Keep the SQLite database and each job's files together. The visitor kiosk does not launch the separate developer Style Lab or expose its prompt-inspection endpoints.
 
-The existing setup launchers and `python -m kiosk.run` remain compatibility entry points. Canonical modules are under `backend/`; frontend dependencies are under `frontend/`. The source-release builder uses an allowlist, includes the prompt/assets directories and excludes credentials, runtime data and development build output. Building a new release does not modify Sajal's previously supplied ZIP.
+Desktop setup and launch scripts are under `launchers/`. Refresh existing Mac or Pi desktop shortcuts by rerunning `bash launchers/setup-device.sh` from the new checkout. The kiosk command `python -m kiosk.run` remains available. Run `python -m tools.release` to build a source ZIP. The archive includes the launchers, prompts and assets, and excludes credentials, visitor data and development build output. It is separate from Sajal's previously supplied ZIP.
 
 No production-readiness claim is based solely on a folder refactor. Device installation, repeated camera/API trials, paper alignment, USB interruption and power-loss recovery require acceptance testing on the chosen hardware.

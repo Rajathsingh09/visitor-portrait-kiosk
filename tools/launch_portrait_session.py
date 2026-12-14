@@ -9,7 +9,7 @@ root=Path(__file__).resolve().parent.parent
 parser=argparse.ArgumentParser();parser.add_argument('--group',action='store_true');args=parser.parse_args()
 key=getpass.getpass('Gemini session key (hidden): ')
 with (root/'app-output.log').open('a',encoding='utf-8') as out, (root/'app-errors.log').open('a',encoding='utf-8') as err:
-    child=subprocess.Popen([str(root/'.venv/Scripts/python.exe'),str(root/'portrait_app.py'),'--session-stdin'],
+    child=subprocess.Popen([str(root/'.venv/Scripts/python.exe'),'-m','launchers.portrait_app','--session-stdin'],
         cwd=root,stdin=subprocess.PIPE,stdout=out,stderr=err,text=True,
         creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     child.stdin.write(json.dumps({'provider':'Gemini','api_key':key,'subject_mode':'Group portrait (up to 4)' if args.group else 'Single visitor','drawing_style':'Line art'})+'\n')

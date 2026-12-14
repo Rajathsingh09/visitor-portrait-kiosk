@@ -1,7 +1,7 @@
 PORTRAIT STUDIO LOCAL
 
-Launch Start Local Portrait Studio.cmd on Windows, or Start Local Portrait
-Studio.command on Mac/Pi. The local browser app opens at 127.0.0.1:8781.
+In launchers/, open Start Local Portrait Studio.cmd on Windows or Start Local
+Portrait Studio.command on Mac/Pi. The local browser app opens at 127.0.0.1:8781.
 The supplied Downloads/portrait-studio.html is the rendering reference. Its
 photo contrast/detail processing and per-letter canvas renderers are retained.
 The original file is untouched. Fonts are bundled for offline use.

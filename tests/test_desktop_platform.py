@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 import cv2
-import desktop_platform as desktop
+from backend.desktop import platform as desktop
 
 
 class DesktopPlatformTests(unittest.TestCase):

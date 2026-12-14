@@ -4,7 +4,7 @@ import unittest
 import cv2
 import numpy as np
 
-from photo_qr import (DEMO_TEXT,qr_structure,photo_qr_bitmap,filled_cell_strokes,decode_art)
+from experiments.generators.photo_qr import (DEMO_TEXT,qr_structure,photo_qr_bitmap,filled_cell_strokes,decode_art)
 
 
 class PhotoQRTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class PhotoQRTests(unittest.TestCase):
         self.assertEqual(metadata['api_cost_usd'],0)
 
     def test_filled_pen_cells_preserve_page_fit_and_quiet_zone(self):
-        from portrait_style_test import layout_options
+        from backend.svg.preparation import layout_options
         black,_=photo_qr_bitmap(self.photo())
         options=layout_options({'paper':'A5','orientation':'portrait','coverage':.7})
         paths,metadata=filled_cell_strokes(black,options)

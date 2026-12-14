@@ -12,11 +12,11 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-import ai_portrait
-from ai_portrait import request_line_art, trace_centerlines
-import portrait_core
-from portrait_core import PortraitEngine, continuous_route, estimate_svg, fit_to_page, svg_text, select_face_points
-from portrait_app import PortraitApp
+from backend.generation import gemini as ai_portrait
+from backend.generation.gemini import request_line_art, trace_centerlines
+from backend.svg import portrait as portrait_core
+from backend.svg.portrait import PortraitEngine, continuous_route, estimate_svg, fit_to_page, svg_text, select_face_points
+from backend.desktop.app import PortraitApp
 
 
 def sample_drawing():
@@ -32,7 +32,7 @@ def sample_drawing():
 
 class AIPortraitTests(unittest.TestCase):
     def setUp(self):
-        patcher = patch("portrait_app.record_event")
+        patcher = patch("backend.desktop.app.record_event")
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -62,7 +62,7 @@ class AIPortraitTests(unittest.TestCase):
         app = self.app_without_devices("AI photo to one-line art")
         frame = sample_drawing()
         app.engine.generate_ai.return_value = {"mode": "ai"}
-        with patch("portrait_app.threading.Thread") as worker, patch("portrait_app.draw_svg") as draw:
+        with patch("backend.desktop.app.threading.Thread") as worker, patch("backend.desktop.app.draw_svg") as draw:
             worker.return_value.start.side_effect = lambda: worker.call_args.kwargs["target"]()
             app.start_generation(frame)
         app.engine.generate_ai.assert_called_once_with(frame, "example-key", app.report, provider="OpenAI",
@@ -74,7 +74,7 @@ class AIPortraitTests(unittest.TestCase):
     def test_explicit_local_capture_does_not_call_ai_or_require_key(self):
         app = self.app_without_devices("Local quick portrait")
         app.engine.generate.return_value = {"mode": "local"}
-        with patch("portrait_app.threading.Thread") as worker:
+        with patch("backend.desktop.app.threading.Thread") as worker:
             worker.return_value.start.side_effect = lambda: worker.call_args.kwargs["target"]()
             app.start_generation(sample_drawing())
         app.engine.generate.assert_called_once()
@@ -84,7 +84,7 @@ class AIPortraitTests(unittest.TestCase):
     def test_ai_capture_with_missing_key_does_not_silently_use_local_mode(self):
         app = self.app_without_devices("AI photo to one-line art")
         app.require_api_key.return_value = False
-        with patch("portrait_app.threading.Thread") as worker:
+        with patch("backend.desktop.app.threading.Thread") as worker:
             app.start_generation(sample_drawing())
         worker.assert_not_called()
         app.engine.generate.assert_not_called()
@@ -118,7 +118,7 @@ class AIPortraitTests(unittest.TestCase):
         app.draw = Mock()
         result = {"preview": "preview.png", "svg": "portrait.svg", "seconds": 60,
                   "height_mm": 110, "processing_seconds": 3, "mode": "ai", "provider": "Gemini"}
-        with patch("portrait_app.Image.open"):
+        with patch("backend.desktop.app.Image.open"):
             app.handle_event("result", result)
             app.handle_event("result", result)
         app.draw.assert_called_once_with(confirmed=True)
@@ -129,7 +129,7 @@ class AIPortraitTests(unittest.TestCase):
         app.auto_draw_pending = True
         app.phase = "generating"
         app.draw = Mock()
-        with patch("portrait_app.messagebox.showerror") as error_box:
+        with patch("backend.desktop.app.messagebox.showerror") as error_box:
             app.handle_event("error", "Gemini quota exceeded")
         self.assertFalse(app.auto_draw_pending)
         self.assertFalse(app.busy)
@@ -174,8 +174,8 @@ class AIPortraitTests(unittest.TestCase):
         engine=PortraitEngine.__new__(PortraitEngine)
         engine.detect_face_points=Mock(return_value=[face]);engine.finish=Mock(return_value={})
         with tempfile.TemporaryDirectory() as folder,patch.object(portrait_core,'OUTPUT',Path(folder)), \
-             patch('ai_portrait.request_line_art',return_value=(sample_drawing(),1)) as request, \
-             patch('ai_portrait.trace_centerlines',return_value=[np.array([[1.,1.],[2.,2.]])]):
+             patch('backend.generation.gemini.request_line_art',return_value=(sample_drawing(),1)) as request, \
+             patch('backend.generation.gemini.trace_centerlines',return_value=[np.array([[1.,1.],[2.,2.]])]):
             engine.generate_ai(source,'example-key',lambda _:None,subject_mode='group')
         np.testing.assert_array_equal(request.call_args.args[0],source)
         self.assertEqual(engine.finish.call_args.kwargs['metadata']['reference_scope'],'full_photo')
@@ -187,8 +187,8 @@ class AIPortraitTests(unittest.TestCase):
         engine.detect_face_points=Mock(return_value=[face]);engine.finish=Mock(return_value={})
         expected=portrait_core.head_crop(source,[face])[0]
         with tempfile.TemporaryDirectory() as folder,patch.object(portrait_core,'OUTPUT',Path(folder)), \
-             patch('ai_portrait.request_line_art',return_value=(sample_drawing(),1)) as request, \
-             patch('ai_portrait.trace_centerlines',return_value=[np.array([[1.,1.],[2.,2.]])]):
+             patch('backend.generation.gemini.request_line_art',return_value=(sample_drawing(),1)) as request, \
+             patch('backend.generation.gemini.trace_centerlines',return_value=[np.array([[1.,1.],[2.,2.]])]):
             engine.generate_ai(source,'example-key',lambda _:None,subject_mode='single')
         np.testing.assert_array_equal(request.call_args.args[0],expected)
         self.assertLess(expected.shape[1],source.shape[1])
@@ -202,7 +202,7 @@ class AIPortraitTests(unittest.TestCase):
         self.assertAlmostEqual(cost["estimated_inr"], 6.295, places=3)
 
     def test_missing_key_never_uploads(self):
-        with patch("ai_portrait.requests.post") as post:
+        with patch("backend.generation.gemini.requests.post") as post:
             with self.assertRaisesRegex(ValueError, "API key"):
                 request_line_art(sample_drawing(), "", lambda message: None)
             post.assert_not_called()
@@ -213,7 +213,7 @@ class AIPortraitTests(unittest.TestCase):
         self.assertTrue(ok)
         response = Mock(status_code=200)
         response.json.return_value = {"data": [{"b64_json": base64.b64encode(png).decode()}]}
-        with patch("ai_portrait.requests.post", return_value=response) as post:
+        with patch("backend.generation.gemini.requests.post", return_value=response) as post:
             image, elapsed = request_line_art(drawing, "example-key", lambda message: None)
         np.testing.assert_array_equal(image, drawing)
         args, options = post.call_args
@@ -226,7 +226,7 @@ class AIPortraitTests(unittest.TestCase):
     def test_api_error_redacts_key(self):
         response = Mock(status_code=401)
         response.json.return_value = {"error": {"message": "Invalid example-key"}}
-        with patch("ai_portrait.requests.post", return_value=response):
+        with patch("backend.generation.gemini.requests.post", return_value=response):
             with self.assertRaises(ValueError) as raised:
                 request_line_art(sample_drawing(), "example-key", lambda message: None)
         self.assertNotIn("example-key", str(raised.exception))
@@ -238,7 +238,7 @@ class AIPortraitTests(unittest.TestCase):
         response.json.return_value = {"candidates": [{"content": {"parts": [
             {"inlineData": {"mimeType": "image/png", "data": base64.b64encode(png).decode()}}
         ]}, "finishReason": "STOP"}]}
-        with patch("ai_portrait.requests.post", return_value=response) as post:
+        with patch("backend.generation.gemini.requests.post", return_value=response) as post:
             result, _ = request_line_art(image, "example-google-key", lambda message: None, provider="Gemini")
         np.testing.assert_array_equal(result, image)
         args, options = post.call_args
@@ -254,7 +254,7 @@ class AIPortraitTests(unittest.TestCase):
         response = Mock(status_code=200)
         response.json.return_value = {"candidates": [{"content": {"parts": [
             {"inlineData": {"data": base64.b64encode(png).decode()}}]}}]}
-        with patch("ai_portrait.requests.post", return_value=response) as post:
+        with patch("backend.generation.gemini.requests.post", return_value=response) as post:
             request_line_art(image, "example-google-key", lambda message: None, provider="Gemini", seed=1102)
             self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["seed"], 1102)
             request_line_art(image, "example-google-key", lambda message: None, provider="Gemini")
@@ -263,7 +263,7 @@ class AIPortraitTests(unittest.TestCase):
     def test_gemini_no_image_does_not_fall_back_to_another_provider(self):
         response = Mock(status_code=200)
         response.json.return_value = {"candidates": [{"content": {"parts": [{"text": "No image"}]}, "finishReason": "STOP"}]}
-        with patch("ai_portrait.requests.post", return_value=response) as post:
+        with patch("backend.generation.gemini.requests.post", return_value=response) as post:
             with self.assertRaisesRegex(ValueError, "no image"):
                 request_line_art(sample_drawing(), "example-google-key", lambda message: None, provider="Gemini")
         self.assertEqual(post.call_count, 1)
@@ -275,7 +275,7 @@ class AIPortraitTests(unittest.TestCase):
         response.json.return_value = {"candidates": [{"content": {"parts": [
             {"inlineData": {"data": base64.b64encode(png).decode()}}
         ]}}]}
-        with patch("ai_portrait.requests.post", return_value=response) as post:
+        with patch("backend.generation.gemini.requests.post", return_value=response) as post:
             request_line_art(image, "example-google-key", lambda message: None,
                              provider="Gemini", subject_mode="group", face_count=2)
         instructions = post.call_args.kwargs["json"]["systemInstruction"]["parts"][0]["text"]

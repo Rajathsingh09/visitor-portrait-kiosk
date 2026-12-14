@@ -10,11 +10,11 @@ import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
 
-import ai_portrait
-import portrait_core
-from ai_text_portrait import text_art_prompt,prepare_ai_art
-from portrait_app import PortraitApp
-from text_portrait import DEFAULT_WORDS
+from backend.generation import gemini as ai_portrait
+from backend.svg import portrait as portrait_core
+from backend.generation.text_art import text_art_prompt,prepare_ai_art
+from backend.desktop.app import PortraitApp
+from backend.svg.text import DEFAULT_WORDS
 
 
 def artwork():
@@ -84,7 +84,7 @@ class AITextTests(unittest.TestCase):
     def test_ai_engine_never_silently_falls_back_to_local_letters(self):
         engine=portrait_core.PortraitEngine.__new__(portrait_core.PortraitEngine)
         engine.generate_text=Mock()
-        with patch('ai_portrait.request_line_art',side_effect=ValueError('API unavailable')):
+        with patch('backend.generation.gemini.request_line_art',side_effect=ValueError('API unavailable')):
             with self.assertRaisesRegex(ValueError,'API unavailable'):
                 engine.generate_ai_text(artwork(),'private-test-key',lambda _:None,scope='Whole image',words='Ram')
         engine.generate_text.assert_not_called()

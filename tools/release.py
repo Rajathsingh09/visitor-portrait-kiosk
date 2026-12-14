@@ -10,7 +10,7 @@ OUTPUT = ROOT / "release"
 
 
 def source_files():
-    roots = ["backend", "frontend", "assets", "docs", "experiments/generators", "tests"]
+    roots = ["backend", "frontend", "assets", "docs", "experiments/generators", "launchers", "tests", "tools"]
     selected = []
     for folder in roots:
         for path in (ROOT / folder).rglob("*"):
@@ -22,10 +22,9 @@ def source_files():
             if path.name.startswith(".env") or path.suffix in (".pyc", ".log", ".sqlite3"):
                 continue
             selected.append(path)
-    selected += list(ROOT.glob("*.py")) + list((ROOT / "kiosk").glob("*.py"))
-    selected += [p for pattern in ("*.cmd", "*.bat", "*.ps1", "*.command", "*.sh", "*.spec", "*.code-workspace") for p in ROOT.glob(pattern)]
-    selected += [ROOT / ".env.example", ROOT / "README.md", ROOT / "requirements.txt", ROOT / "tools/release.py", ROOT / "experiments/__init__.py"]
-    selected += [ROOT / "tools/install_launchers.py"] if (ROOT / "tools/install_launchers.py").is_file() else []
+    selected += list((ROOT / "kiosk").glob("*.py"))
+    selected += [ROOT / name for name in (".env.example", "README.md", "requirements.txt",
+                                          "VisitorPortrait.code-workspace", "experiments/__init__.py")]
     return sorted(set(p for p in selected if p.is_file()))
 
 

@@ -14,10 +14,10 @@ def check_installation():
         import numpy as np
         import certifi
         from PIL import ImageTk
-        from portrait_core import PortraitEngine, estimate_svg, svg_text
-        from ai_portrait import drawing_prompt, trace_centerlines
-        from dither_portrait import floyd_steinberg
-        from text_portrait import DEFAULT_WORDS, word_paths
+        from backend.svg.portrait import PortraitEngine, estimate_svg, svg_text
+        from backend.generation.gemini import drawing_prompt, trace_centerlines
+        from experiments.generators.dithering import floyd_steinberg
+        from backend.svg.text import DEFAULT_WORDS, word_paths
         drawing_prompt()
         ssl.create_default_context(cafile=certifi.where())
         root = tk.Tk()

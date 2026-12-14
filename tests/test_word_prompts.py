@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from word_prompts import word_prompt
+from backend.prompts.words import word_prompt
 
 
 class WordPromptTests(unittest.TestCase):

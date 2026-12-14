@@ -13,7 +13,7 @@ from unittest.mock import Mock,patch
 import cv2
 import numpy as np
 
-import local_studio as studio
+from backend.lab import server as studio
 
 
 def sample():
@@ -73,7 +73,7 @@ class LocalBridgeTests(unittest.TestCase):
             self.assertEqual(self.post(path,{'confirmed':True},'https://example.com')[0],403)
 
     def test_visitor_and_project_paths_are_not_served(self):
-        for path in ('/portrait_app.py','/output/../../portrait_app.py','/fonts/../portrait_app.py'):
+        for path in ('/backend/desktop/app.py','/output/../../backend/desktop/app.py','/fonts/../backend/desktop/app.py'):
             with self.assertRaises(HTTPError) as error:urllib.request.urlopen(self.url+path)
             self.assertEqual(error.exception.code,404)
 

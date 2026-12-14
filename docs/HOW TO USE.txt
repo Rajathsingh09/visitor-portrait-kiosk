@@ -1,8 +1,8 @@
 NEXTDRAW PORTRAIT STUDIO
 
 Deployment targets are Apple Silicon Mac Mini and Raspberry Pi 5 (64-bit OS).
-For the deployed app, use the application shortcut created by setup-device.sh.
-For development, double-click "Start Portrait Studio.bat" in this folder.
+For the deployed app, use the application shortcut created by launchers/setup-device.sh.
+For development, double-click "launchers/Start Portrait Studio.bat" in the project.
 The window opens maximized. See DEPLOYMENT.txt for installation and daily operation.
 
 Choose Style -> Line art or Dithering on the main screen. Line art keeps the existing
@@ -86,10 +86,10 @@ precedence. The verified settings were pen up 60, pen down 30, technical
 handling, pen-down speed 50, acceleration 50, and automatic homing enabled.
 
 Developer commands (run from this folder):
-  .venv\Scripts\python.exe verify_portrait.py
+  .venv\Scripts\python.exe -m tools.verify_portrait
   .venv\Scripts\python.exe portrait_core.py --photo "path-to-photo.jpg"
 
-verify_portrait.py performs an offline check and never moves the plotter.
+The verification tool performs an offline check and never moves the plotter.
 Python environment: Python 3.11; NextDraw API 1.7.5.
 
 GEMINI PRESET CHECK

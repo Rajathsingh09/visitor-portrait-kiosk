@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import MagicMock,patch
 
 import numpy as np
-from portrait_app import PortraitApp,usable_camera_frame
+from backend.desktop.app import PortraitApp,usable_camera_frame
 
 
 class CameraRecoveryTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class CameraRecoveryTests(unittest.TestCase):
         def factory(index,backend):
             if backend==2:black.release.assert_called_once()
             return black if backend==1 else good
-        with patch('portrait_app.camera_backends',return_value=(1,2)),patch('portrait_app.cv2.VideoCapture',side_effect=factory),patch('portrait_app.time.sleep'):
+        with patch('backend.desktop.app.camera_backends',return_value=(1,2)),patch('backend.desktop.app.cv2.VideoCapture',side_effect=factory),patch('backend.desktop.app.time.sleep'):
             self.app.camera_loop()
         good.release.assert_called_once()
         self.assertIn(('camera','Camera ready'),list(self.app.events.queue))
@@ -49,7 +49,7 @@ class CameraRecoveryTests(unittest.TestCase):
             if count>1:self.app.running=False
             return True,self.frame.copy()
         second.read.side_effect=read
-        with patch('portrait_app.camera_backends',return_value=(1,)),patch('portrait_app.cv2.VideoCapture',side_effect=[first,second]),patch('portrait_app.time.sleep'),patch.object(self.app.camera_reconnect,'wait'):
+        with patch('backend.desktop.app.camera_backends',return_value=(1,)),patch('backend.desktop.app.cv2.VideoCapture',side_effect=[first,second]),patch('backend.desktop.app.time.sleep'),patch.object(self.app.camera_reconnect,'wait'):
             self.app.camera_loop()
         first.release.assert_called_once();second.release.assert_called_once()
         self.assertEqual(list(self.app.events.queue).count(('camera','Camera ready')),2)

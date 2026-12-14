@@ -13,13 +13,15 @@ Start with [the project guide](docs/START_HERE.md). Open **VisitorPortrait.code-
 | `backend/styles/` | Public gallery metadata and saved examples |
 | `backend/lab/` | Developer Style Lab server and experiment entry points |
 | `frontend/` | Next.js kiosk; `style-lab/` contains the existing developer UI |
+| `launchers/` | Desktop Studio and Style Lab shortcuts, device setup and Windows packaging |
 | `assets/` | Fonts, saved style examples, reference SVGs and icons |
 | `tests/` | Software checks using fixtures, mocks and the simulator |
 | `docs/` | Decisions, HLD, LLD, API contract and deployment guide |
+| `tools/` | Developer utilities, source release builder and relocated compatibility scripts |
 | `experiments/` | Historical prompts and mathematical style generators; retained without deleting trials |
 | `data/` | Ignored runtime jobs and generated files, separate from application assets |
 
-The small Python files at the project root and under `kiosk/` are **compatibility entry points**. Edit the implementations in `backend/`.
+Edit the application implementations in `backend/`. The older kiosk command remains available under `kiosk/`.
 
 ## Run locally
 
@@ -38,6 +40,8 @@ The developer Style Lab is separate:
 ```sh
 python -m backend.lab.server --port 8783
 ```
+
+On Windows, open `launchers/Start Portrait Studio.bat` for the desktop app or `launchers/Start Local Portrait Studio.cmd` for the Style Lab. Mac and Pi setup instructions are in [the desktop deployment guide](docs/DEPLOYMENT.txt).
 
 Run checks with `python -m unittest discover -s tests -p 'test_*.py'`. Build the frontend with `npm run build` in `frontend/`.
 

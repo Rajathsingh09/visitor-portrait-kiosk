@@ -44,7 +44,7 @@ def style_backend():
     global STYLE_RELOAD_STAMP
     with STYLE_RELOAD_LOCK:
         modules=[importlib.import_module(name) for name in
-                 ('ai_text_portrait','portrait_style_catalog','portrait_style_test')]
+                 ('backend.generation.text_art','backend.styles.catalog','backend.svg.preparation')]
         if STYLE_RELOAD and not PREPARE.locked():
             stamp=tuple(Path(module.__file__).stat().st_mtime_ns for module in modules)
             if STYLE_RELOAD_STAMP is not None and stamp!=STYLE_RELOAD_STAMP:

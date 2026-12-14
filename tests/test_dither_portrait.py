@@ -10,10 +10,10 @@ import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
 
-from dither_portrait import floyd_steinberg, linear_luminance, black_run_strokes, strokes_svg, generate_dither
-from drawing_metrics import source_digest
-from portrait_app import PortraitApp
-import portrait_core
+from experiments.generators.dithering import floyd_steinberg, linear_luminance, black_run_strokes, strokes_svg, generate_dither
+from backend.plotter.metrics import source_digest
+from backend.desktop.app import PortraitApp
+from backend.svg import portrait as portrait_core
 
 
 class DitherTests(unittest.TestCase):
@@ -95,7 +95,7 @@ class DitherTests(unittest.TestCase):
         app.engine = Mock()
         app.engine.generate_dither.return_value = {"mode": "dither"}
         frame = np.zeros((10, 10, 3), np.uint8)
-        with patch("portrait_app.threading.Thread") as worker, patch("portrait_app.record_event"):
+        with patch("backend.desktop.app.threading.Thread") as worker, patch("backend.desktop.app.record_event"):
             worker.return_value.start.side_effect = lambda: worker.call_args.kwargs["target"]()
             app.start_generation(frame)
         app.require_api_key.assert_not_called()

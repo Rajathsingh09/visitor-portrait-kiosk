@@ -7,8 +7,8 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import cv2
 from PIL import Image, ImageDraw, ImageChops
-import portrait_core
-from text_portrait import DEFAULT_WORDS
+from backend.svg import portrait as portrait_core
+from backend.svg.text import DEFAULT_WORDS
 
 folder=Path(__file__).resolve().parents[1]/'output'/'text-art-examples'
 folder.mkdir(parents=True,exist_ok=True)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 device_os="$(uname -s)"
 device_arch="$(uname -m)"
@@ -27,8 +27,8 @@ studio_python="${PYTHON_BIN:-python3}"
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -r requirements.txt
 export NEXTDRAW_DEPLOYED=1
-.venv/bin/python portrait_app.py --self-check-report installation-check.json
-.venv/bin/python install_launchers.py
+.venv/bin/python -m launchers.portrait_app --self-check-report installation-check.json
+.venv/bin/python -m launchers.install_launchers
 echo 'Installed. Open NextDraw Portrait Studio from Applications or the application menu.'
 echo 'Connect a USB webcam and the NextDraw, then enter the API key in Settings & tools.'
 echo 'The installation check used no API calls and did not move the drawing arm.'
