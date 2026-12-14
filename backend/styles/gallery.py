@@ -16,7 +16,7 @@ MARGIN = 8
 COVERAGE = 0.70
 PEN_MM = 0.35
 SINGLE_STROKE_STYLES = frozenset(("continuous", "tsp", "spiral"))
-MOTION_PROFILE = "80-75-home-warmup"
+MOTION_PROFILE = "80-75-home-warmup-fixed-paper"
 
 
 def layout(paper, orientation):

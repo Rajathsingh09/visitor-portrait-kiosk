@@ -219,9 +219,9 @@ def prepare(folder, payload, style, demo):
     write_json(folder / "profile.json", settings)
     passes = []
     for index, (name, color, paths) in enumerate(artwork):
-        # A4 portrait is rendered upright to the visitor. On the 8511 the long
-        # side of the sheet lies on the machine X axis.
-        if height == 297:
+        # The sheet's long edge stays along machine X for every paper size.
+        # Rotate portrait artwork before adding the machine-home warm-up.
+        if config["orientation"] == "portrait":
             paths = [np.column_stack((height - path[:, 1], path[:, 0])) for path in paths]
             w, h = height, width
         else:

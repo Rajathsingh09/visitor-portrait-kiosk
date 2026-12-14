@@ -244,7 +244,7 @@ export default function VisitorKiosk() {
   const startCapture = () => { setError(""); setCountdown(5); };
   const actions = {
     resume: ["Resume drawing?", "Confirm the same sheet is still aligned and the pen is ready."],
-    restart: ["Start again on fresh paper?", "Replace the sheet and secure the scrap tab at the plotter’s home corner."],
+    restart: ["Start again on fresh paper?", "Load the same paper size in the same position and secure the home-corner scrap tab."],
     next_pen: ["Continue with the next pen?", `Mount the ${job?.passes?.[job.pass_index]?.name || "next"} pen. Keep the sheet and home-corner scrap tab secured.`],
     cancel: ["Cancel this drawing?", "The plot will be removed from the queue."],
     retry: ["Retry this sketch?", "If no generated image was saved, retrying sends a new Gemini request."],
@@ -267,7 +267,7 @@ export default function VisitorKiosk() {
 
     {activeScreen === 2 && <section className="stack">
       <h1>Set up your photo</h1>
-      <p>Match the size and orientation of the sheet on the plotter.</p>
+      <p>Load the sheet with its long edge parallel to the plotter base. Choose the paper size and how the drawing should face.</p>
       <div className="capture-layout">
         <div className={`camera-box ${options.orientation}`}>
           {sample ? <img src={`${API}/sample-photo?subjects=${options.subjects}`} alt="Saved sample photo" /> : cameraVideo}
@@ -277,7 +277,7 @@ export default function VisitorKiosk() {
         <div className="form" inert={countdown !== null}>
           <Choice title="Paper size" value={options.paper_size} onChange={(v) => change("paper_size", v)}
             options={Object.keys(paperDimensions).map((paper) => [paper, paper])} />
-          <Choice title="Orientation" value={options.orientation} onChange={(v) => change("orientation", v)}
+          <Choice title="Drawing orientation" value={options.orientation} onChange={(v) => change("orientation", v)}
             options={[["portrait","Portrait"],["landscape","Landscape"]]} />
           <Choice title="Who’s in the photo?" value={options.subjects} onChange={(v) => change("subjects", v)}
             options={[["single","Single"],["group","Group"]]} />
@@ -377,7 +377,7 @@ export default function VisitorKiosk() {
         <h2 id="question">Generate this portrait?</h2>
         <p>{style?.title} · {options.paper_size} {options.orientation}</p>
         <p>Approximate drawing time <strong>{range(style?.approximate)}</strong></p>
-        <p>{config?.plotting === "live" ? "Confirm the matching sheet, pen, and home-corner scrap tab are ready." : "This walkthrough uses simulated plotting."}</p>
+        <p>{config?.plotting === "live" ? "Confirm the selected sheet size is loaded with its long edge along the plotter base, and the pen and home-corner scrap tab are ready." : "This walkthrough uses simulated plotting."}</p>
       </> : <><h2 id="question">{actions[dialog]?.[0]}</h2><p>{actions[dialog]?.[1]}</p></>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row"><button disabled={busy} onClick={() => { setDialog(null); setError(""); }}>Back</button>

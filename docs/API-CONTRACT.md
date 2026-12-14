@@ -17,6 +17,8 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 
 Unknown fields are rejected. The client cannot submit prompt text, API keys, filesystem paths or a model override. Use the same UUID for an accidental identical resubmission. A changed payload with that UUID returns 409.
 
+The `orientation` field controls how the portrait faces on the sheet. Load A4, A5, and A6 with the long edge parallel to the plotter base for either orientation.
+
 Job responses expose the original capture as `photo_url`, the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
 
 `estimate_seconds` is predicted drawing duration. The `timing` object distinguishes `gemini_seconds`, `svg_prepare_seconds`, time spent calculating the estimate (`svg_estimate_seconds`), actual plot time (`plot_seconds`) and elapsed visitor experience. Before generation, gallery ranges are approximate; afterwards use the actual job's SVG estimate.
