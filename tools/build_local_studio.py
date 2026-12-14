@@ -12,7 +12,7 @@ families={'archivoblack':'Archivo Black','bebasneue':'Bebas Neue','caveat':'Cave
           'dmserifdisplay':'DM Serif Display','hankengrotesk':'Hanken Grotesk','ibmplexmono':'IBM Plex Mono',
           'oswald':'Oswald','playfairdisplay':'Playfair Display','spacegrotesk':'Space Grotesk','spacemono':'Space Mono'}
 css=[]; records=[]
-catalog_path=ROOT/'fonts'/'web-catalog.json'
+catalog_path=ROOT/'assets'/'fonts'/'web-catalog.json'
 catalog=json.loads(catalog_path.read_text()) if catalog_path.exists() else {}
 def download(url,target):
     for attempt in range(3):
@@ -32,18 +32,18 @@ for family,name in families.items():
     chosen=variable[:1] if variable else [i for i in fonts if any(s in i['name'] for s in ('-Regular.','-SemiBold.','-Bold.'))]
     for item in chosen:
         filename='web-'+family+'-'+re.sub('[^a-zA-Z0-9.-]','_',item['name'])
-        target=ROOT/'fonts'/filename
+        target=ROOT/'assets'/'fonts'/filename
         if not target.exists() or target.stat().st_size==0:download(item['download_url'],target)
         weight='100 900' if '[' in item['name'] else '600' if 'SemiBold' in item['name'] else '700' if '-Bold' in item['name'] else '400'
         css.append(f"@font-face{{font-family:'{name}';font-style:normal;font-weight:{weight};font-display:swap;src:url('/fonts/{filename}') format('truetype');}}")
         records.append({'file':filename,'source':item['download_url']})
     license_item=next(i for i in items if i['name']=='OFL.txt')
-    target=ROOT/'fonts'/('web-'+family+'-OFL.txt')
+    target=ROOT/'assets'/'fonts'/('web-'+family+'-OFL.txt')
     if not target.exists() or target.stat().st_size==0:download(license_item['download_url'],target)
 for family,name in [('notosansdevanagari','Noto Sans Devanagari'),('notosanskannada','Noto Sans Kannada')]:
     css.append(f"@font-face{{font-family:'{name}';font-weight:100 900;src:url('/fonts/{family}.ttf') format('truetype');}}")
-(ROOT/'fonts'/'web-fonts.css').write_text('\n'.join(css),encoding='utf-8')
-(ROOT/'fonts'/'web-sources.json').write_text(json.dumps(records,indent=2),encoding='utf-8')
+(ROOT/'assets'/'fonts'/'web-fonts.css').write_text('\n'.join(css),encoding='utf-8')
+(ROOT/'assets'/'fonts'/'web-sources.json').write_text(json.dumps(records,indent=2),encoding='utf-8')
 html=re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com/[^>]+>', '<link rel="stylesheet" href="/fonts/web-fonts.css">', html)
 html=html.replace('<title>Portrait Studio</title>','<title>Portrait Studio Local</title>')
 html=html.replace('id="bSave" disabled>Save image</button>', 'id="bSave" disabled>Save image</button><button class="btn" id="bPlot" disabled>Prepare pen drawing</button>')
@@ -71,8 +71,8 @@ html=html.replace("const change = v => { p[d.key] = v; invalidate({ thumbs: true
                   "const change = v => { p[d.key] = v; if(st.id==='words' && d.key==='language'){const defaults=['Jai Shri Ram ','जय श्री राम ','ಜೈ ಶ್ರೀ ರಾಮ ']; if(defaults.includes(p.words))p.words=({English:defaults[0],Hindi:defaults[1],Kannada:defaults[2]})[v];} invalidate({ thumbs: true }); }; ")
 html=re.sub(r"if \(window.claude && typeof window.claude.use === 'function'\) \{.*?\n\}", '',html,flags=re.S)
 html=html.replace("Promise.allSettled([...FONTS.map(loadFont),", "Promise.allSettled([document.fonts.load(\"400 32px 'Noto Sans Devanagari'\",'जय श्री राम'),document.fonts.load(\"400 32px 'Noto Sans Kannada'\",'ಜೈ ಶ್ರೀ ರಾಮ'),...FONTS.map(loadFont),")
-bridge=(ROOT/'web'/'plotter-bridge.js').read_text(encoding='utf-8')
+bridge=(ROOT/'frontend'/'style-lab'/'plotter-bridge.js').read_text(encoding='utf-8')
 html=html.replace('/* ───────────────────────── init ───────────────────────── */',bridge+'\n/* ───────────────────────── init ───────────────────────── */')
 html=html.replace('requestAnimationFrame(loop);','requestAnimationFrame(loop);\ninitLocalStudio();')
-(ROOT/'web'/'portrait-studio.html').write_text(html,encoding='utf-8')
+(ROOT/'frontend'/'style-lab'/'portrait-studio.html').write_text(html,encoding='utf-8')
 print('Local reference renderers, fonts, Indic graphemes and plotter bridge installed.')

@@ -1,0 +1,29 @@
+[
+  {
+    "style_id": "continuous",
+    "source_chat": "Style Refiner",
+    "source_batch": "mothers-day-four-styles",
+    "prompt_sha256": "3fe0fc344a4379936d4f8d0647594cdaecfa4b410ac47b7e4e41f85ca59ae35b",
+    "paper": "A5",
+    "orientation": "portrait",
+    "coverage": 0.7
+  },
+  {
+    "style_id": "contour",
+    "source_chat": "Style Refiner",
+    "source_batch": "mothers-day-four-styles",
+    "prompt_sha256": "9fde8d2cc4745d38ada7726c6201be8e064bbe6d468abd61ba472167db5959d9",
+    "paper": "A5",
+    "orientation": "portrait",
+    "coverage": 0.7
+  },
+  {
+    "style_id": "hatching",
+    "source_chat": "Style Refiner",
+    "source_batch": "mothers-day-four-styles",
+    "prompt_sha256": "3af7a9ae11617216e818307499dc660f2eba74f4ebff8093a38600de7243802b",
+    "paper": "A5",
+    "orientation": "portrait",
+    "coverage": 0.7
+  }
+]

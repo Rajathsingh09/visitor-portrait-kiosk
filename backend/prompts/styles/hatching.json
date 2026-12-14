@@ -1,0 +1,24 @@
+{
+  "id": "hatching",
+  "version": "economical-solo-contours-v2",
+  "common_parts": [
+    "portrait_base"
+  ],
+  "instructions": "Create a LIGHT, low-density crosshatched portrait with abundant white space. Use a few accurate contour lines and short, widely spaced parallel hatch strokes. Leave the forehead, cheeks and highlights mostly unmarked. Keep gaps at least four pen-stroke widths between neighbouring hatch lines. Use a second crossing direction only in a few small deepest-shadow patches, never across whole facial surfaces. Describe hair with a few separated flowing locks and the beard with its boundary and a small number of directional strokes; do not shade every strand. Keep the hair and beard interiors mostly white. No dense mesh, repeated overlapping hatches, broad outlines, solid black fill or grey shading. Preserve recognisable eyes, nose, lips, hair silhouette and beard shape. Separate pen lifts are allowed.",
+  "single_suffix": "",
+  "group_context": true,
+  "solo_prompt_sha256": "e37565ad3212aeacf9759cf61f21bc6fbaf8070192cc7a25e6103a762b1394bf",
+  "group_prompt_sha256": "3af7a9ae11617216e818307499dc660f2eba74f4ebff8093a38600de7243802b",
+  "generation_pipeline": "direct_gemini",
+  "seed": 1103,
+  "locked": true,
+  "source": {
+    "chat": "Style Refiner",
+    "batch": "mothers-day-four-styles",
+    "model": "gemini-3.1-flash-image",
+    "tested_group_prompt_sha256": "3af7a9ae11617216e818307499dc660f2eba74f4ebff8093a38600de7243802b"
+  },
+  "enhancement_uses_portrait_base": true,
+  "enhancement_instructions": "Create a restrained crosshatched pen portrait. Use sparse clean contours and thin separated parallel strokes to describe facial volumes and hair. Add a second hatch direction only in darker shadows. White paper must remain clearly visible between all strokes, even in hair and beard. No grey washes, filled shadows or dense scribbles. Independent strokes and pen lifts are allowed. Prioritise likeness and economical ink.",
+  "density_profile": "Light"
+}

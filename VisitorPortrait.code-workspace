@@ -1,0 +1,14 @@
+{
+  "folders": [
+    { "name": "Backend", "path": "backend" },
+    { "name": "Frontend", "path": "frontend" },
+    { "name": "Assets", "path": "assets" },
+    { "name": "Tests", "path": "tests" },
+    { "name": "Guides and decisions", "path": "docs" },
+    { "name": "Experiments and history", "path": "experiments" },
+    { "name": "Developer tools", "path": "tools" }
+  ],
+  "settings": {
+    "files.exclude": { "**/__pycache__": true, "**/node_modules": true, "**/.next*": true }
+  }
+}

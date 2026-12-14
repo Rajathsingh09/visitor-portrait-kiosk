@@ -1,0 +1,26 @@
+# Frontend API contract
+
+Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwards it to the configured loopback Python API. The complete schema is available at `/api/kiosk/schema.json` while the backend is running.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /config` | Generation and plotting modes |
+| `GET /styles?paper_size=A5&orientation=portrait&subjects=single` | IDs, titles, example URLs, word-input requirement, approximate time ranges and pen-pass count |
+| `GET /styles/{id}/preview` | Saved example image; no generation |
+| `GET /sample-photo` | Software-demo photo only |
+| `POST /jobs` | Confirm and queue one job |
+| `GET /jobs/{uuid}` | Current state, image URLs, timing and available progress |
+| `POST /jobs/{uuid}/action` | Resume, restart, next pen, retry or cancel |
+| `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
+
+`POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), `paper_size` (`A4`, `A5`, `A6`), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
+
+Unknown fields are rejected. The client cannot submit prompt text, API keys, filesystem paths or a model override. Use the same UUID for an accidental identical resubmission. A changed payload with that UUID returns 409.
+
+Job responses expose the original capture as `photo_url`, the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
+
+`estimate_seconds` is predicted drawing duration. The `timing` object distinguishes `gemini_seconds`, `svg_prepare_seconds`, time spent calculating the estimate (`svg_estimate_seconds`), actual plot time (`plot_seconds`) and elapsed visitor experience. Before generation, gallery ranges are approximate; afterwards use the actual job's SVG estimate.
+
+Actions have the body `{ "action": "resume|restart|next_pen|cancel|retry", "paper_ready": true }`. Paper readiness is required for resume, restart and next pen. A resume without a usable checkpoint returns a conflict. Restart and resume reuse saved artwork/SVGs; retry after a failed generation can request a new paid image and must be intentional.
+
+The visual artist can replace the components and animations in `frontend/app/`. Preserve these fields, state handling and confirmation requirements. No Rust middleware is required.

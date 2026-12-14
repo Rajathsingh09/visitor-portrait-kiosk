@@ -1,0 +1,23 @@
+{
+  "id": "contour",
+  "version": "clean-contour-shared-photo-v3",
+  "common_parts": [
+    "portrait_base"
+  ],
+  "instructions": "Keep the photographed head angle and viewing direction. Create a clean contour portrait. Separate strokes and pen lifts are allowed. Use accurate outlines of eyes, brows, nose, lips, jaw, hair locks and beard. No artificial lines joining separate features. No shading, grey, hatching or stippling. Use moderate sparse detail, prioritising likeness.\nUse the economical stencil-like treatment of a small pen portrait. Keep the complete head silhouette and essential eye, nose, mouth and beard boundaries. Describe hair with a small number of long flowing locks, roughly eight to sixteen main curves across the whole hairstyle. Describe the beard with its boundary and only a few directional curves. Use simple eyebrow shapes. Omit individual eyebrow hairs, eyelashes, pores, wrinkles, tiny beard hairs, short scratch marks and secondary parallel contours. Leave the forehead, cheeks and the interiors of hair and beard white. Preserve the distinctive proportions and expression through placement of the essential contours.",
+  "single_suffix": "",
+  "group_context": true,
+  "solo_prompt_sha256": "f7b02a10131b80981fcfe73ff495fcfc1adf6bf6c981061ff2dc1d305319e728",
+  "group_prompt_sha256": "8c863214c0addb018362cfb44de202e3fa18742b4a3a3bd4cfbabc807e2ab6d1",
+  "generation_pipeline": "direct_gemini",
+  "seed": 1102,
+  "locked": true,
+  "source": {
+    "chat": "Style Refiner",
+    "batch": "mothers-day-four-styles",
+    "model": "gemini-3.1-flash-image",
+    "tested_group_prompt_sha256": "9fde8d2cc4745d38ada7726c6201be8e064bbe6d468abd61ba472167db5959d9"
+  },
+  "enhancement_uses_portrait_base": true,
+  "enhancement_instructions": "Create a clean contour portrait. Separate strokes and pen lifts are allowed. Use accurate outlines of eyes, brows, nose, lips, jaw, hair locks and beard. No artificial lines joining separate features. No shading, grey, hatching or stippling. Use moderate sparse detail, prioritising likeness."
+}

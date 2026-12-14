@@ -1,0 +1,18 @@
+{
+  "id": "dithering",
+  "version": "economical-solo-contours-v2",
+  "common_parts": [
+    "portrait_base"
+  ],
+  "instructions": "Create a balanced MEDIUM-LIGHT black-and-white dither-look portrait, visually inspired by Floyd–Steinberg error diffusion. Use a coarse scattering of small, isolated, fixed-weight black marks. Aim for about 70 to 75 percent white space inside the head bounding box. Leave forehead and cheek highlights mostly empty. Use moderate, visibly separated mark density throughout the hair mass and beard to show their full volume, parting, cheek boundary, moustache and bottom silhouette. Hair and beard must read as recognisable dark masses from a distance, rather than faint dotted outlines. Keep small white gaps between marks even in these darker regions. Concentrate extra marks at eyes, nostrils, lip seam and deepest shadows without darkening the whole face. Do not merge marks into dense clusters, lace, maze patterns or large black patches. No continuous contours, hatching, lettering, grey shading, clothes or background. Preserve the face proportions and expression even when omitting minor texture.",
+  "single_suffix": "",
+  "group_context": false,
+  "solo_prompt_sha256": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+  "group_prompt_sha256": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+  "generation_pipeline": "direct_gemini",
+  "seed": null,
+  "locked": false,
+  "enhancement_uses_portrait_base": true,
+  "enhancement_instructions": "Create a FINISHED black-and-white dither-look portrait, visually guided by Floyd–Steinberg error diffusion. Use small discrete, fixed-weight black marks and white paper; higher local mark density means darker tone. Keep lighter facial areas sparse, midtones finely patterned and hair/beard recognisable without merging into filled black shapes. No grey shading, continuous face outline, hatching, letters, captions or stipple ornament. Separate small marks are allowed and must remain visible enough to vectorise. Preserve facial proportions.",
+  "density_profile": "Medium-light"
+}

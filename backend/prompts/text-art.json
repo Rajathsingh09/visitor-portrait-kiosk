@@ -1,0 +1,39 @@
+{
+  "introduction": "Create the FINISHED black-on-white text-art portrait from the reference image. AI must compose the lettering itself, not just prepare an underdrawing.",
+  "subjects": {
+    "single": "Depict only the main centred visitor, preserving their individual likeness.",
+    "group": "Include EVERY visible person in the photograph, in their original order. The local detector found {{face_count}}; that count is a guide, not a limit. Preserve each separate face.",
+    "whole_image": "Preserve all subjects and objects in the uploaded image, including any illustrated figures."
+  },
+  "areas": {
+    "Face only": "Remove room objects and background. Show head, hair, beard and upper neck on plain white.",
+    "Whole image": "Recreate the uploaded picture, including its subjects, objects and background, entirely in lettering."
+  },
+  "letters": {
+    "word_portrait": "Use only actual readable letters from this exact repeated phrase in {{language}}: {{words_json}}. Preserve its spelling, script, ligatures and vowel marks. Do not invent extra words or pseudo-letters.",
+    "ascii": "Use only these ASCII symbols, one character per grid cell: {{ascii_ramp}}."
+  },
+  "layouts": {
+    "Tone fill": {
+      "arrangement": "Reconstruct recognisable eyes, nose, mouth, hair and beard using letter density and spacing throughout the portrait.",
+      "density": "Use one black pen with a constant fine stroke width. Keep lettering size consistent. Dark areas are densely packed letters; light areas have wider gaps and fewer letters.",
+      "details": {
+        "Coarse": "Use large, easily readable lettering and fewer repetitions. Keep the composition simple.",
+        "Standard": "Use medium-size readable lettering, balancing facial detail and clear word shapes.",
+        "Fine": "Use more, smaller letters for facial detail, while keeping them readable; do not shrink into specks."
+      }
+    },
+    "Follow contours": {
+      "arrangement": "Create a sparse word-contour portrait: the readable words themselves follow selected observed contours of the outer head, hair silhouette, beard boundary, jaw, eyes, nose and lips. Use short flowing word paths and only a few important directional curves in hair and beard. Leave most of the forehead, cheeks, hair interior and beard interior white. Do not draw independent contour lines or put lettering over a normal line drawing.",
+      "density": "Use one black pen with a constant fine stroke width. Use generous word spacing and large, easily readable lettering, with a consistent size wherever possible. Prioritise recognisable facial proportions and open white space. Do not fill shadows with text, pack letters into dark areas, form a word cloud, or tile the face with a regular text grid. Leave a contour incomplete rather than shrinking or overlapping words to fit it.",
+      "details": {
+        "Coarse": "Use fewer repetitions and only the contours needed for likeness. Every word must remain readable at the final printed size; never use tiny text to recover shading. Make the individual letters approximately one and a half times the usual size within the same head silhouette. Use fewer repetitions and greater spacing. Keep complete words readable and allow gaps in facial contours instead of shrinking the letters.",
+        "Standard": "Use fewer repetitions and only the contours needed for likeness. Every word must remain readable at the final printed size; never use tiny text to recover shading.",
+        "Fine": "Use fewer repetitions and only the contours needed for likeness. Every word must remain readable at the final printed size; never use tiny text to recover shading."
+      }
+    }
+  },
+  "ink_rules": "All visible ink must belong to actual characters. No filled black silhouettes, grayscale shading, hatching, stippling, normal face outlines, captions, logos or border.",
+  "legibility": "Keep letter strokes clean and separated enough to trace into pen paths. Tiny unreadable text is undesirable. Facial likeness, especially hair and beard, matters.",
+  "finish": "Separate pen lifts between letters are allowed. There is no requirement for one continuous stroke or a two-minute drawing limit."
+}

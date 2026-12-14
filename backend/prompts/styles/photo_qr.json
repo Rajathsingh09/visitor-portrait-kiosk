@@ -1,0 +1,13 @@
+{
+  "id": "photo_qr",
+  "version": "economical-solo-contours-v2",
+  "common_parts": [],
+  "instructions": "Create black-on-white QR portrait art based on the uploaded photograph. Build the entire face from crisp square black and white pixel cells of one consistent size. Make the hair silhouette, beard, eyes and expression recognisable. Show the head only and replace the room and clothing with white. Use exactly three classic concentric square finder patterns in the top-left, top-right and bottom-left corners of the square design. Make the face read clearly in the space between them with binary error-diffusion-like pixel texture. Use a visibly regular grid, generous white margins, and flat pure black and white. No outlines, smooth grayscale, frame, text or extra decoration. This is visual art.",
+  "single_suffix": "",
+  "group_context": false,
+  "solo_prompt_sha256": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+  "group_prompt_sha256": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+  "generation_pipeline": "direct_gemini",
+  "seed": null,
+  "locked": false
+}

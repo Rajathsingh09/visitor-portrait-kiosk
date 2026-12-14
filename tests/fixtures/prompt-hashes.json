@@ -1,0 +1,62 @@
+{
+  "single:Epic": {
+    "continuous": "7a78ab510e36fd6995c2249d4a2ec1c5d01ce8b2f874bb0aa09107b85424e9be",
+    "contour": "f7b02a10131b80981fcfe73ff495fcfc1adf6bf6c981061ff2dc1d305319e728",
+    "hatching": "e37565ad3212aeacf9759cf61f21bc6fbaf8070192cc7a25e6103a762b1394bf",
+    "dithering": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+    "ascii": "acbe76873ffdd14fc301848701f40fe9fa4b64c2660d218bc811fc9a9d4bf653",
+    "words": "6003a19f0be84ee0474c6635b949d305b922fc151da8f02897c1d79f28b00b54",
+    "photo_qr": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+    "spiral": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "tsp": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "voronoi": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "delaunay": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "halftone": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "cmyk": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c"
+  },
+  "single:YOU AND ME FOR LIFE": {
+    "continuous": "7a78ab510e36fd6995c2249d4a2ec1c5d01ce8b2f874bb0aa09107b85424e9be",
+    "contour": "f7b02a10131b80981fcfe73ff495fcfc1adf6bf6c981061ff2dc1d305319e728",
+    "hatching": "e37565ad3212aeacf9759cf61f21bc6fbaf8070192cc7a25e6103a762b1394bf",
+    "dithering": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+    "ascii": "acbe76873ffdd14fc301848701f40fe9fa4b64c2660d218bc811fc9a9d4bf653",
+    "words": "2e4c6ad6b8ac0ae5e4ca7ead81002a16228b4fad8559abf4408534f5bc57a56f",
+    "photo_qr": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+    "spiral": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "tsp": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "voronoi": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "delaunay": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "halftone": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "cmyk": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c"
+  },
+  "group:Epic": {
+    "continuous": "397d519b79b65027cc0e813a1794310669e60d91b5f81c119289fed774d20dc2",
+    "contour": "8c863214c0addb018362cfb44de202e3fa18742b4a3a3bd4cfbabc807e2ab6d1",
+    "hatching": "3af7a9ae11617216e818307499dc660f2eba74f4ebff8093a38600de7243802b",
+    "dithering": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+    "ascii": "acbe76873ffdd14fc301848701f40fe9fa4b64c2660d218bc811fc9a9d4bf653",
+    "words": "fe1d9a97c741116e4ec26c291bf1c25bcee21d7bdedfd4321e17db4892c8e0fb",
+    "photo_qr": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+    "spiral": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "tsp": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "voronoi": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "delaunay": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "halftone": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "cmyk": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c"
+  },
+  "group:YOU AND ME FOR LIFE": {
+    "continuous": "397d519b79b65027cc0e813a1794310669e60d91b5f81c119289fed774d20dc2",
+    "contour": "8c863214c0addb018362cfb44de202e3fa18742b4a3a3bd4cfbabc807e2ab6d1",
+    "hatching": "3af7a9ae11617216e818307499dc660f2eba74f4ebff8093a38600de7243802b",
+    "dithering": "f9ade344ecf1082454a44f08b59a73a17d7b751edea3511a018c3740444d2813",
+    "ascii": "acbe76873ffdd14fc301848701f40fe9fa4b64c2660d218bc811fc9a9d4bf653",
+    "words": "203d89c9afc9f6ee7d3483867b46151b0a2dea9220bf8049b2204d1d494b01ce",
+    "photo_qr": "f8a502a699506280ae4a1e3b274300fc30579adf11f55d0604504a2005ddc435",
+    "spiral": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "tsp": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "voronoi": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "delaunay": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "halftone": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+    "cmyk": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "tsp",
+  "version": "economical-solo-contours-v2",
+  "common_parts": [],
+  "instructions": "",
+  "single_suffix": "",
+  "group_context": false,
+  "solo_prompt_sha256": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+  "group_prompt_sha256": "a9f60d78ccfe38dce9561a4aae07ee2605ecc7b90cdc71ed33c10c565309857c",
+  "generation_pipeline": "ai_guide_then_local_pattern",
+  "seed": null,
+  "locked": false
+}

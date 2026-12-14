@@ -1,0 +1,4 @@
+{
+  "single": "\nSINGLE VISITOR: Draw only the main centred person in the cropped photograph.",
+  "group": "\nGROUP PORTRAIT: Include EVERY visible person in the full reference photograph. The local detector found {{face_count}} faces; this is a guide, not a limit. Count the people in the photograph yourself and include them all, including smaller people at the left and right edges and behind the foreground person. Do not select only the largest or central face. Keep each head equally important, preserving each person's separate identity, hairstyle and expression. Keep their left-to-right order. Do not combine faces or omit anyone. Use fewer essential contours per face, simplify glasses and hair, and omit teeth and small texture while retaining everyone and their photographed features. Connect the whole group into one continuous line with short natural joins between adjacent portraits."
+}

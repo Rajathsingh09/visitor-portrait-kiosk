@@ -1,0 +1,29 @@
+{
+  "styles": [
+    "continuous",
+    "contour",
+    "hatching",
+    "dithering",
+    "ascii",
+    "words",
+    "photo_qr",
+    "spiral",
+    "tsp",
+    "voronoi",
+    "delaunay",
+    "halftone",
+    "cmyk"
+  ],
+  "default_revision": "economical-solo-contours-v2",
+  "style_revisions": {
+    "words": "word-reference-source-faithful-monochrome-v6",
+    "continuous": "one-line-connected-marks-v3",
+    "contour": "clean-contour-shared-photo-v3"
+  },
+  "seeds": {
+    "continuous": 1101,
+    "contour": 1102,
+    "hatching": 1103,
+    "words": 1104
+  }
+}

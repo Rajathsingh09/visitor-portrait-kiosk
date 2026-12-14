@@ -1,0 +1,44 @@
+# Visitor Portrait Kiosk
+
+Start with [the project guide](docs/START_HERE.md). Open **VisitorPortrait.code-workspace** in VS Code to see the modules together.
+
+| Folder | Responsibility |
+| --- | --- |
+| `backend/prompts/` | Backend-only JSON style instructions, solo/group context and visitor text insertion |
+| `backend/generation/` | Gemini client and generation provenance |
+| `backend/svg/` | Image-to-pen conversion, proportional paper fitting and SVG previews |
+| `backend/plotter/` | NextDraw worker, checkpoints and completion reporting |
+| `backend/server/` | FastAPI, persistent queue and SQLite job state |
+| `backend/config/` | Local environment, resource locations and runtime data paths |
+| `backend/styles/` | Public gallery metadata and saved examples |
+| `backend/lab/` | Developer Style Lab server and experiment entry points |
+| `frontend/` | Next.js kiosk; `style-lab/` contains the existing developer UI |
+| `assets/` | Fonts, saved style examples, reference SVGs and icons |
+| `tests/` | Software checks using fixtures, mocks and the simulator |
+| `docs/` | Decisions, HLD, LLD, API contract and deployment guide |
+| `experiments/` | Historical prompts and mathematical style generators; retained without deleting trials |
+| `data/` | Ignored runtime jobs and generated files, separate from application assets |
+
+The small Python files at the project root and under `kiosk/` are **compatibility entry points**. Edit the implementations in `backend/`.
+
+## Run locally
+
+Use Python 3.11+ and Node.js compatible with the pinned frontend package. Create a virtual environment and install `requirements.txt`. From `frontend/`, run `npm ci`. Copy `.env.example` to `.env` and enter the Gemini key locally when needed.
+
+From the project root:
+
+```sh
+python -m backend.server.run
+```
+
+Open <http://127.0.0.1:8800>. Defaults use saved artwork and simulated drawing, with no paid generation or physical movement. `python -m kiosk.run` remains available. Set `KIOSK_GENERATION=gemini` only for an intended live generation. Physical plotting is separately controlled by `KIOSK_PLOTTING` and job confirmation.
+
+The developer Style Lab is separate:
+
+```sh
+python -m backend.lab.server --port 8783
+```
+
+Run checks with `python -m unittest discover -s tests -p 'test_*.py'`. Build the frontend with `npm run build` in `frontend/`.
+
+The generation image stays unchanged. The SVG preview is a separate conversion. No Rust dependency is introduced.
