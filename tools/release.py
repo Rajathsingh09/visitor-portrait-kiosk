@@ -19,7 +19,7 @@ def source_files():
             parts = path.relative_to(ROOT).parts
             if any(p in ("node_modules", "__pycache__", ".git") or p.startswith(".next") for p in parts):
                 continue
-            if path.name.startswith(".env") or path.suffix in (".pyc", ".log", ".sqlite3"):
+            if path.name.startswith(".env") or path.suffix in (".part", ".pyc", ".log", ".sqlite3"):
                 continue
             selected.append(path)
     selected += list((ROOT / "kiosk").glob("*.py"))

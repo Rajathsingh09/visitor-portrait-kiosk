@@ -16,6 +16,7 @@ from backend.styles.catalog import AI_GUIDED_STYLES
 from backend.svg.artwork import generate, prepare, read_generation, write_json
 from backend.styles.gallery import MOTION_PROFILE, OUTPUT, ROOT, load_styles
 from backend.config.environment import project_path
+from .photo_screening import PhotoScreeningUnavailable, screen_photo
 from .store import Store
 from backend.plotter.notifications import notify_completion
 
@@ -125,7 +126,8 @@ class Workflow:
                         except Exception as error:
                             LOG.exception("Job %s failed", row["id"])
                             key = row["id"]
-                            message = str(error) if isinstance(error, ValueError) else "The job could not continue."
+                            message = (str(error) if isinstance(error, (ValueError, PhotoScreeningUnavailable))
+                                       else "The job could not continue.")
                             self.store.change(key, ("queued", "creating", "preparing", "ready"),
                                               "failed", error=message)
                             self.store.change(key, ("drawing",), "interrupted", error=message)
@@ -153,6 +155,8 @@ class Workflow:
             return
         demo = payload["generation"] == "demo"
         if not demo:
+            if not (folder / "gemini.png").is_file():
+                screen_photo((folder / "capture.jpg").read_bytes(), payload["subjects"])
             generate(folder, payload)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")

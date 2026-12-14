@@ -8,12 +8,17 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | `GET /styles?paper_size=A6&orientation=portrait&subjects=single` | IDs, titles, example URLs, word-input requirement, approximate time ranges and pen-pass count |
 | `GET /styles/{id}/preview` | Saved example image; no generation |
 | `GET /sample-photo` | Software-demo photo only |
+| `POST /photo-check` | Local photo checks and retake feedback before style selection |
 | `POST /jobs` | Confirm and queue one job |
 | `GET /jobs/{uuid}` | Current state, image URLs, timing and available progress |
 | `POST /jobs/{uuid}/action` | Resume, restart, next pen, retry or cancel |
 | `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
 
 `POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, or `A6`, with `A6` as the default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
+
+`POST /photo-check` accepts `{ "photo": "<JPEG or PNG data URL>", "subjects": "single" }` (or `"group"`). A usable photo returns `200` with `{ "accepted": true, "face_count": 1 }`, where the count may be higher. A rejected photo returns `422` with a `detail` entry containing `field` (`body.photo`), `code`, and a visitor-facing `message`. Display the message and offer **Retake photo**. A `503` means local screening is unavailable and the kiosk operator needs to check it. Job submission applies the same checks before queuing. Screening uses zero Gemini calls and never returns recognized text or stores rejected captures.
+
+Retake codes are `invalid_photo`, `too_dark`, `too_blurry`, `no_face`, `explicit_content`, `graphic_content`, `sensitive_text`, and `instruction_text`. Group framing stays intact. The face count reports visible detections and can miss people at the edge or in an occlusion. The OCR patterns cover common printed English instructions, payment cards, and sensitive identifiers. Content classification and OCR are best-effort.
 
 Unknown fields are rejected. The client cannot submit prompt text, API keys, filesystem paths or a model override. Use the same UUID for an accidental identical resubmission. A changed payload with that UUID returns 409.
 

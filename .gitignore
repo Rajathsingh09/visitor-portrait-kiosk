@@ -2,6 +2,8 @@
 __pycache__/
 *.pyc
 models/
+!/assets/models/
+/assets/models/screening/
 portraits/
 output/
 artwork/

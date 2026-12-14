@@ -11,7 +11,7 @@ Camera access begins here for the live feed. The saved sketch remains an example
 ## Screen 2 · Set up and capture
 
 - The visitor chooses **A4, A5, or A6**, **portrait or landscape**, and **single or group**. The initial selection is A6. They load the selected sheet size with the long edge parallel to the plotter base. The camera preview shows the framing in the selected drawing orientation.
-- **Take photo** starts a **five-second countdown** with a translucent number centered over the live feed. Take one photo at the end and transition to Screen 3.
+- **Take photo** starts a **five-second countdown** with a translucent number centered over the live feed. Check the captured image locally. A usable photo advances to Screen 3. A rejected photo stays on Screen 2 and shows the reason and a **Retake photo** button. The check runs before any Gemini request.
 - The right-pointing slider is a visual placeholder on this screen. The bottom slider is out of scope for this walkthrough.
 - Carry the paper, orientation, and subject selection forward with the captured photo. The proposed retake behavior is to reopen Screen 2 with those settings prefilled. If the visitor changes them and takes a new photo, that capture becomes the basis for the following screens.
 

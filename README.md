@@ -25,7 +25,7 @@ Edit the application implementations in `backend/`. The older kiosk command rema
 
 ## Run locally
 
-Use Python 3.11+ and Node.js compatible with the pinned frontend package. Create a virtual environment and install `requirements.txt`. From `frontend/`, run `npm ci`. Copy `.env.example` to `.env` and enter the Gemini key locally when needed.
+Use Python 3.11+ and Node.js compatible with the pinned frontend package. Create a virtual environment and install `requirements.txt`. Run `python -m backend.server.setup_screening` to download the pinned local image screening models once. From `frontend/`, run `npm ci`. Copy `.env.example` to `.env` and enter the Gemini key locally when needed.
 
 From the project root:
 

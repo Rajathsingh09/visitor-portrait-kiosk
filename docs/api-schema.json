@@ -187,6 +187,44 @@
         }
       }
     },
+    "/api/kiosk/photo-check": {
+      "post": {
+        "summary": "Photo Check",
+        "operationId": "photo_check_api_kiosk_photo_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCheckResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kiosk/jobs": {
       "post": {
         "summary": "Submit",
@@ -507,6 +545,51 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "PhotoCheck": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "maxLength": 6000000,
+            "minLength": 24,
+            "title": "Photo"
+          },
+          "subjects": {
+            "type": "string",
+            "enum": [
+              "single",
+              "group"
+            ],
+            "title": "Subjects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "photo",
+          "subjects"
+        ],
+        "title": "PhotoCheck"
+      },
+      "PhotoCheckResult": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accepted",
+            "default": true
+          },
+          "face_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Face Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "face_count"
+        ],
+        "title": "PhotoCheckResult"
       },
       "ValidationError": {
         "properties": {

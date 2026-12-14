@@ -5,7 +5,7 @@ import io
 import json
 import time
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
@@ -16,12 +16,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from backend.svg.artwork import write_atomic
 from backend.styles.gallery import DEFAULT_PAPER, ROOT
+from .photo_quality import PhotoRejected
+from .photo_screening import PhotoScreeningUnavailable, screen_photo
 from .workflow import Workflow
 
 API = "/api/kiosk"
 Paper = Literal["A4", "A5", "A6"]
 Orientation = Literal["portrait", "landscape"]
 Subjects = Literal["single", "group"]
+Photo = Annotated[str, Field(min_length=24, max_length=6_000_000)]
 service = Workflow()
 
 
@@ -43,6 +46,18 @@ async def invalid_input(request, error):
     })
 
 
+class PhotoCheck(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    photo: Photo
+    subjects: Subjects
+
+
+class PhotoCheckResult(BaseModel):
+    accepted: Literal[True] = True
+    face_count: int = Field(ge=1)
+
+
 class Draft(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -52,7 +67,7 @@ class Draft(BaseModel):
     orientation: Orientation
     subjects: Subjects
     subject_count: int | None = Field(default=None, ge=1, le=100)
-    photo: str = Field(min_length=24, max_length=6_000_000)
+    photo: Photo
     caption: str = Field(default="", max_length=20)
     caption_position: Literal["top", "bottom", "left", "right"] = "bottom"
     words: str = Field(default="", max_length=20)
@@ -77,10 +92,21 @@ def normal_photo(data):
             frame = ImageOps.exif_transpose(image).convert("RGB")
             frame.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
             output = io.BytesIO()
-            frame.save(output, "JPEG", quality=92)
+            frame.save(output, "JPEG", quality=92, exif=b"")
             return output.getvalue()
     except (OSError, ValueError, Image.DecompressionBombError) as error:
         raise ValueError("The captured photo could not be opened.") from error
+
+
+def checked_photo(data, subjects):
+    try:
+        photo = normal_photo(data)
+        return photo, screen_photo(photo, subjects)
+    except PhotoScreeningUnavailable as error:
+        raise HTTPException(503, "Photo screening is unavailable. Please ask the kiosk operator.") from error
+    except ValueError as error:
+        code = error.code if isinstance(error, PhotoRejected) else "invalid_photo"
+        raise HTTPException(422, [{"field": "body.photo", "code": code, "message": str(error)}]) from error
 
 
 def result_for(key):
@@ -155,6 +181,12 @@ def sample_photo(subjects: Subjects = "single"):
     return FileResponse(group if subjects == "group" and group.is_file() else service.sample)
 
 
+@app.post(API + "/photo-check")
+def photo_check(request: PhotoCheck) -> PhotoCheckResult:
+    _, face_count = checked_photo(request.photo, request.subjects)
+    return PhotoCheckResult(face_count=face_count)
+
+
 @app.post(API + "/jobs", status_code=202)
 def submit(draft: Draft):
     if draft.style not in service.styles:
@@ -176,10 +208,7 @@ def submit(draft: Draft):
         if previous["fingerprint"] != fingerprint:
             raise HTTPException(409, "This job was already confirmed with different information.")
         return public(previous)
-    try:
-        photo = normal_photo(draft.photo)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
+    photo, _ = checked_photo(draft.photo, draft.subjects)
 
     def save():
         folder = service.folder(key)

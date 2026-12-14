@@ -134,6 +134,9 @@ class VisitorContractTests(unittest.TestCase):
         self.network = patch('requests.post', side_effect=AssertionError('No paid API in tests'))
         self.network.start()
         self.addCleanup(self.network.stop)
+        screening = patch.object(api, 'screen_photo', return_value=1)
+        screening.start()
+        self.addCleanup(screening.stop)
         image = io.BytesIO()
         Image.new('RGB', (64, 64), 'white').save(image, 'PNG')
         self.payload = {'job_id': str(uuid4()), 'style': 'contour', 'paper_size': 'A6',

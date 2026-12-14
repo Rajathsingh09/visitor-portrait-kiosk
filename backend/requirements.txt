@@ -7,3 +7,4 @@ fonttools>=4.60,<5
 https://software-download.bantamtools.com/nd/api/nextdraw_api.zip
 fastapi==0.166.0
 uvicorn==0.56.0
+onnxruntime==1.24.4

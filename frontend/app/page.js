@@ -18,7 +18,9 @@ async function request(path, body, signal) {
   const data = await response.json();
   if (!response.ok) {
     const detail = data.detail;
-    throw new Error(typeof detail === "string" ? detail : detail?.[0]?.message || "The kiosk could not complete that step.");
+    const error = new Error(typeof detail === "string" ? detail : detail?.[0]?.message || "The kiosk could not complete that step.");
+    error.retakePhoto = response.status === 422 && detail?.[0]?.field === "body.photo";
+    throw error;
   }
   return data;
 }
@@ -73,6 +75,8 @@ export default function VisitorKiosk() {
   const [styles, setStyles] = useState([]);
   const [camera, setCamera] = useState("loading");
   const [countdown, setCountdown] = useState(null);
+  const [checkingPhoto, setCheckingPhoto] = useState(false);
+  const [photoRejected, setPhotoRejected] = useState(false);
   const [sample, setSample] = useState(false);
   const [photo, setPhoto] = useState("");
   const [picker, setPicker] = useState(false);
@@ -157,11 +161,14 @@ export default function VisitorKiosk() {
   }, [job?.id, job?.state]);
 
   const capture = useCallback(async () => {
+    setCheckingPhoto(true);
+    setCountdown(null);
     try {
+      let candidate;
       if (sample) {
         const result = await fetch(`${API}/sample-photo?subjects=${options.subjects}`);
         if (!result.ok) throw new Error("The saved photo is unavailable.");
-        setPhoto(await fileURL(await result.blob()));
+        candidate = await fileURL(await result.blob());
       } else {
         const live = video.current;
         if (!live?.videoWidth) throw new Error("The camera is still getting ready. Try again.");
@@ -178,15 +185,19 @@ export default function VisitorKiosk() {
         context.fillStyle = "#fff";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(live, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-        setPhoto(canvas.toDataURL("image/jpeg", 0.90));
+        candidate = canvas.toDataURL("image/jpeg", 0.90);
       }
+      await request("/photo-check", { photo: candidate, subjects: options.subjects });
+      setPhoto(candidate);
+      setPhotoRejected(false);
       setPicker(false); setLevel(""); setSelected(""); setWords(""); setCaption("");
       confirmed.current = null;
       setScreen(3);
     } catch (e) {
+      setPhotoRejected(Boolean(e.retakePhoto));
       setError(e.message);
     } finally {
-      setCountdown(null);
+      setCheckingPhoto(false);
     }
   }, [sample, options]);
 
@@ -204,7 +215,7 @@ export default function VisitorKiosk() {
   }
 
   function retake() {
-    setPicker(false); setLevel(""); setError(""); setScreen(2);
+    setPicker(false); setLevel(""); setError(""); setPhotoRejected(false); setScreen(2);
   }
 
   async function confirm() {
@@ -224,6 +235,11 @@ export default function VisitorKiosk() {
       }
       setDialog(null);
     } catch (e) {
+      if (dialog === "generate" && e.retakePhoto) {
+        setDialog(null);
+        retake();
+        setPhotoRejected(true);
+      }
       setError(e.message);
     } finally {
       setBusy(false);
@@ -236,6 +252,7 @@ export default function VisitorKiosk() {
     experienceStarted.current = null;
     setJob(null); setScreen(1); setPhoto(""); setSelected(""); setError("");
     setOptions(defaults); setSample(false); setCaption(""); setWords(""); setPosition("bottom");
+    setPhotoRejected(false);
   }
 
   const activeScreen = job ? finished.includes(job.state) ? 7
@@ -274,7 +291,7 @@ export default function VisitorKiosk() {
           {!sample && camera !== "ready" && <span className="camera-label">Camera unavailable</span>}
           {countdown !== null && <span className="countdown" aria-live="polite">{countdown}</span>}
         </div>
-        <div className="form" inert={countdown !== null}>
+        <div className="form" inert={countdown !== null || checkingPhoto}>
           <Choice title="Paper size" value={options.paper_size} onChange={(v) => change("paper_size", v)}
             options={Object.keys(paperDimensions).map((paper) => [paper, paper])} />
           <Choice title="Drawing orientation" value={options.orientation} onChange={(v) => change("orientation", v)}
@@ -283,9 +300,12 @@ export default function VisitorKiosk() {
             options={[["single","Single"],["group","Group"]]} />
           {camera === "unavailable" && !sample && <button onClick={startCamera}>Try camera again</button>}
           {demo && <button onClick={() => setSample(!sample)}>{sample ? "Use live camera" : "Use saved sample photo"}</button>}
-          <button className="primary" onClick={startCapture} disabled={(!sample && camera !== "ready") || countdown !== null}>Take photo</button>
+          <button className="primary" onClick={startCapture} disabled={(!sample && camera !== "ready") || countdown !== null || checkingPhoto}>
+            {photoRejected ? "Retake photo" : "Take photo"}
+          </button>
         </div>
       </div>
+      {checkingPhoto && <p role="status">Checking photo…</p>}
     </section>}
 
     {activeScreen === 3 && <section className="stack">
