@@ -10,7 +10,7 @@ OUTPUT = ROOT / "release"
 
 
 def source_files():
-    roots = ["backend", "frontend", "assets", "docs", "experiments/generators", "launchers", "tests", "tools"]
+    roots = ["backend", "frontend", "assets", "docs", "experiments/generators", "launchers", "tests"]
     selected = []
     for folder in roots:
         for path in (ROOT / folder).rglob("*"):
@@ -23,8 +23,11 @@ def source_files():
                 continue
             selected.append(path)
     selected += list((ROOT / "kiosk").glob("*.py"))
+    selected += list((ROOT / "tools/compat").glob("*.py"))
     selected += [ROOT / name for name in (".env.example", "README.md", "requirements.txt",
-                                          "VisitorPortrait.code-workspace", "experiments/__init__.py")]
+                                          "VisitorPortrait.code-workspace", "experiments/__init__.py",
+                                          "tools/__init__.py", "tools/release.py", "tools/check_hardware.py",
+                                          "tools/verify_portrait.py")]
     return sorted(set(p for p in selected if p.is_file()))
 
 
