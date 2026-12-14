@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from app_paths import DATA_ROOT, BUNDLE_ROOT, resource
+from development_notifications import notify_completion
 
 ROOT = DATA_ROOT
 OUTPUT = ROOT / "portraits"
@@ -141,8 +142,11 @@ def nextdraw_job(svg, preview):
     return job
 
 
-def estimate_svg(svg):
+def estimate_svg(svg, settings=None):
     job = nextdraw_job(svg, True)
+    if settings is not None:
+        for key, value in settings.items():
+            setattr(job.options, key, value)
     job.plot_run()
     return {"seconds": round(job.time_estimate, 2), "distance_m": round(job.distance_pendown, 6),
             "penup_distance_m": round(max(0, job.distance_total-job.distance_pendown), 6),
@@ -190,6 +194,7 @@ def draw_svg(svg, drawing_style="line_art"):
     except Exception:
         from portrait_log import record_event
         record_event("physical_metrics_unavailable", svg=str(svg), actual_seconds=seconds)
+    notify_completion(svg, seconds)
     return seconds
 
 

@@ -2,7 +2,9 @@ SEPARATE DEVELOPMENT TRACKS
 
 Portrait Studio: this folder. Commercial visitor portraits and merchandise.
 Existing line art and dithering are the baseline. New ASCII and custom-word
-portraits are developed on the portrait/text-art Git branch.
+portraits were developed on portrait/text-art. The local HTML renderer and
+plotter bridge are developed on portrait/local-reference. The AI prototype is
+retained on its previous branch; the new local interface needs no AI or key.
 
 Culture Test: C:\Users\Admin\Desktop\Raga Drawing Studio
 Music, raga, tala and gamaka experiments for the 18 December 2026 showcase.

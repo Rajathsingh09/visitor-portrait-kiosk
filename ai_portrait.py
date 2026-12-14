@@ -85,11 +85,11 @@ def configured_key(provider="OpenAI"):
     return ""
 
 
-def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode="single", face_count=1, usage=None, prompt_override=None):
+def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode="single", face_count=1, usage=None, prompt_override=None, reference_bgr=None, seed=None):
     if not api_key.strip():
         raise ValueError(f"Enter a {provider} API key in the app's private API key field first.")
     if provider == "Gemini":
-        return request_gemini_line_art(bgr, api_key, report, subject_mode, face_count, usage, prompt_override=prompt_override)
+        return request_gemini_line_art(bgr, api_key, report, subject_mode, face_count, usage, prompt_override=prompt_override, reference_bgr=reference_bgr, seed=seed)
     if provider != "OpenAI":
         raise ValueError("Unknown AI provider; no photo was uploaded.")
     prompt = prompt_override or subject_prompt(subject_mode, face_count)
@@ -135,9 +135,12 @@ def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode
     return image, round(time.perf_counter()-started, 2)
 
 
-def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", face_count=1, usage=None, prompt_override=None):
+def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", face_count=1, usage=None,
+                            prompt_override=None, reference_bgr=None, *, framing_context=None, seed=None):
     prompt = prompt_override or subject_prompt(subject_mode, face_count)
-    ok, photo = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    # Preserve small glyphs and dither marks losslessly in an offline sketch input.
+    extension = '.png' if reference_bgr is not None else '.jpg'
+    ok, photo = cv2.imencode(extension, bgr, [] if extension=='.png' else [cv2.IMWRITE_JPEG_QUALITY, 95])
     if not ok:
         raise ValueError("Could not encode the portrait photo.")
     report("Sending the reference photo to Gemini for finished text artwork..." if prompt_override else
@@ -145,16 +148,30 @@ def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", f
            if subject_mode == "group" else "Sending the selected head crop to Gemini for a continuous contour portrait...")
     started = time.perf_counter()
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_IMAGE_MODEL}:generateContent"
+    parts = [
+        {"text": "Image 1 is the offline sketch to enhance. Image 2 is the original photo for identity only."
+                  if reference_bgr is not None else
+                  "Create the finished artwork from this photograph, following all supplied drawing instructions."
+                  if prompt_override else "Create the continuous contour portrait of this person following the drawing instructions."},
+        {"inlineData": {"mimeType": "image/png" if reference_bgr is not None else "image/jpeg", "data": base64.b64encode(photo).decode("ascii")}}
+    ]
+    if reference_bgr is not None:
+        ok, reference = cv2.imencode('.jpg', reference_bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        if not ok:
+            raise ValueError('Could not encode the identity reference photo.')
+        parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(reference).decode('ascii')}})
+    instructions = [{"text": prompt}]
+    if framing_context:
+        instructions.append({"text": framing_context})
     body = {
-        "systemInstruction": {"parts": [{"text": prompt}]},
-        "contents": [{"role": "user", "parts": [
-            {"text": "Create the finished artwork from this photograph, following all supplied drawing instructions."
-                      if prompt_override else "Create the continuous contour portrait of this person following the drawing instructions."},
-            {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(photo).decode("ascii")}}
-        ]}],
+        "systemInstruction": {"parts": instructions},
+        "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseModalities": ["TEXT", "IMAGE"],
                              "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}}
     }
+    if seed is not None:
+        # Best-effort repeatability per Gemini's GenerationConfig; not a guarantee of identical images.
+        body["generationConfig"]["seed"] = int(seed)
     try:
         response = requests.post(endpoint, headers={"x-goog-api-key": api_key.strip()},
                                  json=body, timeout=(15, 180), allow_redirects=False)

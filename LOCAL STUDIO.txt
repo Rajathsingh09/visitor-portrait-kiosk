@@ -1,0 +1,38 @@
+PORTRAIT STUDIO LOCAL
+
+Launch Start Local Portrait Studio.cmd on Windows, or Start Local Portrait
+Studio.command on Mac/Pi. The local browser app opens at 127.0.0.1:8781.
+The supplied Downloads/portrait-studio.html is the rendering reference. Its
+photo contrast/detail processing and per-letter canvas renderers are retained.
+The original file is untouched. Fonts are bundled for offline use.
+
+NO GENERATIVE AI
+Photo processing, contrast, character selection and word layout run locally in
+the browser. No image-generation API, key or internet connection is required.
+There is zero API cost. No face/hair model is required by this local interface.
+
+Use a saved picture, upload a new one, or start the webcam and Freeze frame.
+Adjust crop/zoom, contrast, detail, letters across, your words and letter size.
+English, Hindi and Kannada are supported; Indic grapheme clusters stay together.
+The word portrait uses each letter/cluster's local photo brightness. This keeps
+more facial detail than the previous coarse whole-word tiles.
+
+PEN DRAWING
+ASCII and Word portrait have Prepare pen drawing. Other reference styles remain
+available for PNG/JPG export. Pen preparation renders dark lettering on white
+paper, traces those exact letters into centre-line SVG paths, simulates the
+official NextDraw driver, and shows a separate pen-stroke preview and estimate.
+The pen does not paint the screen's dark background or use its screen colours.
+Text uses pen lifts and is not limited to two minutes. Smaller lettering and
+more letters increase both detail and plotting time. Pen width is fixed.
+Bold filled screen fonts can look different from a pen's centre-line strokes;
+inspect the pen preview. Physical clarity needs a test with the mounted pen.
+
+Save SVG works while disconnected. Draw this preview becomes available after a
+NextDraw is detected. It requires one paper/pen readiness confirmation. Use the
+machine's pause button to interrupt. There is no automatic retry after errors.
+Only one program can draw with the shared USB plotter at a time.
+
+The original desktop portrait app and its one-line art remain available.
+Culture Test remains separate and paused. This local interface belongs to the
+portrait/local-reference Git branch of the portrait project.

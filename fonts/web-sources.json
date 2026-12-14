@@ -1,0 +1,54 @@
+[
+  {
+    "file": "web-archivoblack-ArchivoBlack-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf"
+  },
+  {
+    "file": "web-bebasneue-BebasNeue-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/BebasNeue-Regular.ttf"
+  },
+  {
+    "file": "web-caveat-Caveat_wght_.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf"
+  },
+  {
+    "file": "web-dmserifdisplay-DMSerifDisplay-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf"
+  },
+  {
+    "file": "web-hankengrotesk-HankenGrotesk_wght_.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf"
+  },
+  {
+    "file": "web-ibmplexmono-IBMPlexMono-Bold.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf"
+  },
+  {
+    "file": "web-ibmplexmono-IBMPlexMono-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf"
+  },
+  {
+    "file": "web-ibmplexmono-IBMPlexMono-SemiBold.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf"
+  },
+  {
+    "file": "web-oswald-Oswald_wght_.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/Oswald%5Bwght%5D.ttf"
+  },
+  {
+    "file": "web-playfairdisplay-PlayfairDisplay_wght_.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+  },
+  {
+    "file": "web-spacegrotesk-SpaceGrotesk_wght_.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+  },
+  {
+    "file": "web-spacemono-SpaceMono-Bold.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Bold.ttf"
+  },
+  {
+    "file": "web-spacemono-SpaceMono-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Regular.ttf"
+  }
+]

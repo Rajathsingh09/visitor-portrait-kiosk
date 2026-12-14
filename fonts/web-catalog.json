@@ -1,0 +1,1270 @@
+{
+  "archivoblack": [
+    {
+      "name": "ArchivoBlack-Regular.ttf",
+      "path": "ofl/archivoblack/ArchivoBlack-Regular.ttf",
+      "sha": "82d07de3b84ed4428f6a302b70f4b555148dfeb0",
+      "size": 90988,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/ArchivoBlack-Regular.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/ArchivoBlack-Regular.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/82d07de3b84ed4428f6a302b70f4b555148dfeb0",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/ArchivoBlack-Regular.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/82d07de3b84ed4428f6a302b70f4b555148dfeb0",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/ArchivoBlack-Regular.ttf"
+      }
+    },
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/archivoblack/DESCRIPTION.en_us.html",
+      "sha": "234e1942dfbe9a472380f283c527736621d82677",
+      "size": 882,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/234e1942dfbe9a472380f283c527736621d82677",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/234e1942dfbe9a472380f283c527736621d82677",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "FONTLOG.txt",
+      "path": "ofl/archivoblack/FONTLOG.txt",
+      "sha": "7d7e12905e2c7bcbc35585464c1be3b97e0e74fa",
+      "size": 1828,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/FONTLOG.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/FONTLOG.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/7d7e12905e2c7bcbc35585464c1be3b97e0e74fa",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/FONTLOG.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/FONTLOG.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/7d7e12905e2c7bcbc35585464c1be3b97e0e74fa",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/FONTLOG.txt"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/archivoblack/METADATA.pb",
+      "sha": "fe273e87f2aebd00e9d12a4b23ff393b6abcd884",
+      "size": 636,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/fe273e87f2aebd00e9d12a4b23ff393b6abcd884",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/fe273e87f2aebd00e9d12a4b23ff393b6abcd884",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/archivoblack/OFL.txt",
+      "sha": "8894736938f94c6c7a81f27501f26151c412fcbc",
+      "size": 4492,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/8894736938f94c6c7a81f27501f26151c412fcbc",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/8894736938f94c6c7a81f27501f26151c412fcbc",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/OFL.txt"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/archivoblack/config.yaml",
+      "sha": "58d1c884fb586ce1a8936e7a2266999e00e48b55",
+      "size": 59,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/58d1c884fb586ce1a8936e7a2266999e00e48b55",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/58d1c884fb586ce1a8936e7a2266999e00e48b55",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/archivoblack/upstream_info.md",
+      "sha": "d11d2f4246950383a232d08217aeb676c46067b4",
+      "size": 2887,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/archivoblack/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/d11d2f4246950383a232d08217aeb676c46067b4",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/archivoblack/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/d11d2f4246950383a232d08217aeb676c46067b4",
+        "html": "https://github.com/google/fonts/blob/main/ofl/archivoblack/upstream_info.md"
+      }
+    }
+  ],
+  "bebasneue": [
+    {
+      "name": "BebasNeue-Regular.ttf",
+      "path": "ofl/bebasneue/BebasNeue-Regular.ttf",
+      "sha": "c328c6e08b20a20a1de47d823e007ee73812a438",
+      "size": 61400,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/BebasNeue-Regular.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/BebasNeue-Regular.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/c328c6e08b20a20a1de47d823e007ee73812a438",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/BebasNeue-Regular.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/BebasNeue-Regular.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/c328c6e08b20a20a1de47d823e007ee73812a438",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/BebasNeue-Regular.ttf"
+      }
+    },
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/bebasneue/DESCRIPTION.en_us.html",
+      "sha": "48c9863fbadbd258bdb507c7d553d052f320cfa0",
+      "size": 449,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/48c9863fbadbd258bdb507c7d553d052f320cfa0",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/48c9863fbadbd258bdb507c7d553d052f320cfa0",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/bebasneue/METADATA.pb",
+      "sha": "f2322f8dc6cc10ddd45c5ff8ff88c898a475fba5",
+      "size": 637,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/f2322f8dc6cc10ddd45c5ff8ff88c898a475fba5",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/f2322f8dc6cc10ddd45c5ff8ff88c898a475fba5",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/bebasneue/OFL.txt",
+      "sha": "da9571488f44176ef90d7f10c0f402c8be74db67",
+      "size": 4337,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/da9571488f44176ef90d7f10c0f402c8be74db67",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/da9571488f44176ef90d7f10c0f402c8be74db67",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/OFL.txt"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/bebasneue/config.yaml",
+      "sha": "50cc8dd87c4f5b6bcd581775443a203e5d4a9dcd",
+      "size": 48,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/50cc8dd87c4f5b6bcd581775443a203e5d4a9dcd",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/50cc8dd87c4f5b6bcd581775443a203e5d4a9dcd",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/bebasneue/upstream_info.md",
+      "sha": "28e8f9c106c85307eab6946d02d50e333e68a627",
+      "size": 4722,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/bebasneue/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/28e8f9c106c85307eab6946d02d50e333e68a627",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/bebasneue/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/28e8f9c106c85307eab6946d02d50e333e68a627",
+        "html": "https://github.com/google/fonts/blob/main/ofl/bebasneue/upstream_info.md"
+      }
+    }
+  ],
+  "caveat": [
+    {
+      "name": "Caveat[wght].ttf",
+      "path": "ofl/caveat/Caveat[wght].ttf",
+      "sha": "f84acf2ce2d1b3329b194749530dbaec047e6df6",
+      "size": 403648,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/Caveat[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/Caveat[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/f84acf2ce2d1b3329b194749530dbaec047e6df6",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/Caveat[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/f84acf2ce2d1b3329b194749530dbaec047e6df6",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/Caveat[wght].ttf"
+      }
+    },
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/caveat/DESCRIPTION.en_us.html",
+      "sha": "a5b5496b7ef389bb39799f4d747265cce35350c1",
+      "size": 811,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/a5b5496b7ef389bb39799f4d747265cce35350c1",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/a5b5496b7ef389bb39799f4d747265cce35350c1",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/caveat/METADATA.pb",
+      "sha": "027e2e08a3e3c4d45c5c38c92e90ab5780e223b4",
+      "size": 1029,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/027e2e08a3e3c4d45c5c38c92e90ab5780e223b4",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/027e2e08a3e3c4d45c5c38c92e90ab5780e223b4",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/caveat/OFL.txt",
+      "sha": "6e5220c9576d98dfc684e550ddf0d87f68b3edc5",
+      "size": 4385,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/6e5220c9576d98dfc684e550ddf0d87f68b3edc5",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/6e5220c9576d98dfc684e550ddf0d87f68b3edc5",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/OFL.txt"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/caveat/config.yaml",
+      "sha": "953943100d20422f9b2cd3ac719d9c4dadbd75e4",
+      "size": 40,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/953943100d20422f9b2cd3ac719d9c4dadbd75e4",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/953943100d20422f9b2cd3ac719d9c4dadbd75e4",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/caveat/upstream_info.md",
+      "sha": "931ca10713d2562c3a38e26e040253c52aa455e7",
+      "size": 3926,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/caveat/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/931ca10713d2562c3a38e26e040253c52aa455e7",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/caveat/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/931ca10713d2562c3a38e26e040253c52aa455e7",
+        "html": "https://github.com/google/fonts/blob/main/ofl/caveat/upstream_info.md"
+      }
+    }
+  ],
+  "dmserifdisplay": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/dmserifdisplay/DESCRIPTION.en_us.html",
+      "sha": "a4d747d5958d877b3a9cb8f7b80948659aa089c8",
+      "size": 746,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/a4d747d5958d877b3a9cb8f7b80948659aa089c8",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/a4d747d5958d877b3a9cb8f7b80948659aa089c8",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "DMSerifDisplay-Italic.ttf",
+      "path": "ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf",
+      "sha": "5369414a2df59bf462a88aa0f04a81ff18f1eb80",
+      "size": 71208,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/5369414a2df59bf462a88aa0f04a81ff18f1eb80",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/5369414a2df59bf462a88aa0f04a81ff18f1eb80",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf"
+      }
+    },
+    {
+      "name": "DMSerifDisplay-Regular.ttf",
+      "path": "ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "sha": "bc5ed0cea657f264ea9c2a11a54da62ed619c5da",
+      "size": 76580,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/bc5ed0cea657f264ea9c2a11a54da62ed619c5da",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/bc5ed0cea657f264ea9c2a11a54da62ed619c5da",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/dmserifdisplay/METADATA.pb",
+      "sha": "5e0109802b01faecdb51cece01cf1477e31fde23",
+      "size": 1024,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/5e0109802b01faecdb51cece01cf1477e31fde23",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/5e0109802b01faecdb51cece01cf1477e31fde23",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/dmserifdisplay/OFL.txt",
+      "sha": "be384f0ec9b54c6fed236106d3f6dfa029780b1b",
+      "size": 4605,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/be384f0ec9b54c6fed236106d3f6dfa029780b1b",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/be384f0ec9b54c6fed236106d3f6dfa029780b1b",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/OFL.txt"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/dmserifdisplay/config.yaml",
+      "sha": "e639416875b7afde2a6f9bfcdd634e73811ab53a",
+      "size": 1185,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/e639416875b7afde2a6f9bfcdd634e73811ab53a",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/e639416875b7afde2a6f9bfcdd634e73811ab53a",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/dmserifdisplay/upstream_info.md",
+      "sha": "7d303e6b194ec1458060b0dae835e97b8de3742f",
+      "size": 5874,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/7d303e6b194ec1458060b0dae835e97b8de3742f",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/dmserifdisplay/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/7d303e6b194ec1458060b0dae835e97b8de3742f",
+        "html": "https://github.com/google/fonts/blob/main/ofl/dmserifdisplay/upstream_info.md"
+      }
+    }
+  ],
+  "hankengrotesk": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/hankengrotesk/DESCRIPTION.en_us.html",
+      "sha": "af351125945ceeb534fbd0c2da009e9b5e0513e5",
+      "size": 495,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/af351125945ceeb534fbd0c2da009e9b5e0513e5",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/af351125945ceeb534fbd0c2da009e9b5e0513e5",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "HankenGrotesk-Italic[wght].ttf",
+      "path": "ofl/hankengrotesk/HankenGrotesk-Italic[wght].ttf",
+      "sha": "fc68f0022d3d8f9e2845e0c7af44bbdc7a2ef876",
+      "size": 139388,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/HankenGrotesk-Italic[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/HankenGrotesk-Italic[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/fc68f0022d3d8f9e2845e0c7af44bbdc7a2ef876",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk-Italic%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/HankenGrotesk-Italic[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/fc68f0022d3d8f9e2845e0c7af44bbdc7a2ef876",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/HankenGrotesk-Italic[wght].ttf"
+      }
+    },
+    {
+      "name": "HankenGrotesk[wght].ttf",
+      "path": "ofl/hankengrotesk/HankenGrotesk[wght].ttf",
+      "sha": "ed6efac663fab76e550a2c994d95ca143587da18",
+      "size": 132892,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/HankenGrotesk[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/HankenGrotesk[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/ed6efac663fab76e550a2c994d95ca143587da18",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/HankenGrotesk[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/ed6efac663fab76e550a2c994d95ca143587da18",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/HankenGrotesk[wght].ttf"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/hankengrotesk/METADATA.pb",
+      "sha": "3d7236ab129744e865f5aff0e4fe7305d5c3fea9",
+      "size": 1505,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/3d7236ab129744e865f5aff0e4fe7305d5c3fea9",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/3d7236ab129744e865f5aff0e4fe7305d5c3fea9",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/hankengrotesk/OFL.txt",
+      "sha": "9c8185d846e13882e03bdd700743e717e67189dc",
+      "size": 4402,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/9c8185d846e13882e03bdd700743e717e67189dc",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/9c8185d846e13882e03bdd700743e717e67189dc",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/OFL.txt"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/hankengrotesk/upstream_info.md",
+      "sha": "0f9cdc7775c6c17a2d51d0eeba8833dc41581dfe",
+      "size": 6816,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/0f9cdc7775c6c17a2d51d0eeba8833dc41581dfe",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/hankengrotesk/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/0f9cdc7775c6c17a2d51d0eeba8833dc41581dfe",
+        "html": "https://github.com/google/fonts/blob/main/ofl/hankengrotesk/upstream_info.md"
+      }
+    }
+  ],
+  "ibmplexmono": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/ibmplexmono/DESCRIPTION.en_us.html",
+      "sha": "25d900f722925b64d6d7daa656961854f13f0e6b",
+      "size": 1168,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/25d900f722925b64d6d7daa656961854f13f0e6b",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/25d900f722925b64d6d7daa656961854f13f0e6b",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Bold.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Bold.ttf",
+      "sha": "17b406d221e7f27179344707bd543fb8470728ac",
+      "size": 137784,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Bold.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/17b406d221e7f27179344707bd543fb8470728ac",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Bold.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/17b406d221e7f27179344707bd543fb8470728ac",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-BoldItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf",
+      "sha": "f0291778c969fca0c255fe7e06c90eb97b34770d",
+      "size": 144512,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/f0291778c969fca0c255fe7e06c90eb97b34770d",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/f0291778c969fca0c255fe7e06c90eb97b34770d",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-ExtraLight.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf",
+      "sha": "26877b8175e03ac26581afb2bf0eb4f7b9190594",
+      "size": 135980,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/26877b8175e03ac26581afb2bf0eb4f7b9190594",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/26877b8175e03ac26581afb2bf0eb4f7b9190594",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-ExtraLightItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf",
+      "sha": "bd50df2f9d7397e9772c75836277023d6e8e95b1",
+      "size": 144672,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/bd50df2f9d7397e9772c75836277023d6e8e95b1",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/bd50df2f9d7397e9772c75836277023d6e8e95b1",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Italic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Italic.ttf",
+      "sha": "d7f69134614ebdcaa10ebd36b0be1a44a035e157",
+      "size": 143920,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Italic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Italic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/d7f69134614ebdcaa10ebd36b0be1a44a035e157",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Italic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Italic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/d7f69134614ebdcaa10ebd36b0be1a44a035e157",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Italic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Light.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Light.ttf",
+      "sha": "61d43577842179cdffeb38b6c1928786981db0da",
+      "size": 135216,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Light.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Light.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/61d43577842179cdffeb38b6c1928786981db0da",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Light.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Light.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/61d43577842179cdffeb38b6c1928786981db0da",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Light.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-LightItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf",
+      "sha": "ecb1f6f52575afd8296df722ed4e7b395f9847b0",
+      "size": 143432,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/ecb1f6f52575afd8296df722ed4e7b395f9847b0",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/ecb1f6f52575afd8296df722ed4e7b395f9847b0",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Medium.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Medium.ttf",
+      "sha": "33c546f68b6007a45a3f10e845523abb2db25399",
+      "size": 136704,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Medium.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Medium.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/33c546f68b6007a45a3f10e845523abb2db25399",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Medium.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Medium.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/33c546f68b6007a45a3f10e845523abb2db25399",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Medium.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-MediumItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf",
+      "sha": "d08961658e199bcabdb2fcb4f59abf06ab599fb3",
+      "size": 144004,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/d08961658e199bcabdb2fcb4f59abf06ab599fb3",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/d08961658e199bcabdb2fcb4f59abf06ab599fb3",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Regular.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+      "sha": "0c9770d5183ba60dc4350d3e011b782a320761ae",
+      "size": 135580,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Regular.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/0c9770d5183ba60dc4350d3e011b782a320761ae",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Regular.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/0c9770d5183ba60dc4350d3e011b782a320761ae",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-SemiBold.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf",
+      "sha": "8f8998a139d8f61d3b96bdd3b512fca501a1f6b9",
+      "size": 140216,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/8f8998a139d8f61d3b96bdd3b512fca501a1f6b9",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/8f8998a139d8f61d3b96bdd3b512fca501a1f6b9",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-SemiBoldItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf",
+      "sha": "50e47fa895a99c816061ad3b2bf433850a5f713b",
+      "size": 147368,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/50e47fa895a99c816061ad3b2bf433850a5f713b",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/50e47fa895a99c816061ad3b2bf433850a5f713b",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-Thin.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-Thin.ttf",
+      "sha": "44475c9d3e39e6f7e211ff7ce8a6fa711ab307ea",
+      "size": 137900,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Thin.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Thin.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/44475c9d3e39e6f7e211ff7ce8a6fa711ab307ea",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Thin.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-Thin.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/44475c9d3e39e6f7e211ff7ce8a6fa711ab307ea",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Thin.ttf"
+      }
+    },
+    {
+      "name": "IBMPlexMono-ThinItalic.ttf",
+      "path": "ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf",
+      "sha": "89eac6d51d5fb51874f1404980d64bd3f482f4a5",
+      "size": 146100,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/89eac6d51d5fb51874f1404980d64bd3f482f4a5",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/89eac6d51d5fb51874f1404980d64bd3f482f4a5",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/ibmplexmono/METADATA.pb",
+      "sha": "29a9cb468609fda640a0c866f66827ac940ba3b6",
+      "size": 6329,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/29a9cb468609fda640a0c866f66827ac940ba3b6",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/29a9cb468609fda640a0c866f66827ac940ba3b6",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/ibmplexmono/OFL.txt",
+      "sha": "c35c4c618fab33da8695177b3a6cefe0810b7b28",
+      "size": 4456,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/c35c4c618fab33da8695177b3a6cefe0810b7b28",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/c35c4c618fab33da8695177b3a6cefe0810b7b28",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/ibmplexmono/config.yaml",
+      "sha": "d88ead2ab075cef44e66707b7dbff6c4b0b5b498",
+      "size": 223,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/d88ead2ab075cef44e66707b7dbff6c4b0b5b498",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/d88ead2ab075cef44e66707b7dbff6c4b0b5b498",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/ibmplexmono/upstream_info.md",
+      "sha": "bbf9956e94d65de3b5f08f5138e09ab3ff56b594",
+      "size": 4061,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/bbf9956e94d65de3b5f08f5138e09ab3ff56b594",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/ibmplexmono/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/bbf9956e94d65de3b5f08f5138e09ab3ff56b594",
+        "html": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/upstream_info.md"
+      }
+    }
+  ],
+  "oswald": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/oswald/DESCRIPTION.en_us.html",
+      "sha": "bf792340b37e402b3f9378fd77d0be454961356c",
+      "size": 1118,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/bf792340b37e402b3f9378fd77d0be454961356c",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/bf792340b37e402b3f9378fd77d0be454961356c",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "FONTLOG.txt",
+      "path": "ofl/oswald/FONTLOG.txt",
+      "sha": "6b3b419e29b712ca37eb14ae532c07b07cf99771",
+      "size": 2585,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/FONTLOG.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/FONTLOG.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/6b3b419e29b712ca37eb14ae532c07b07cf99771",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/FONTLOG.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/FONTLOG.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/6b3b419e29b712ca37eb14ae532c07b07cf99771",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/FONTLOG.txt"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/oswald/METADATA.pb",
+      "sha": "ed3535d82f80934e2b40c106563a897a430ca2fa",
+      "size": 4396,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/ed3535d82f80934e2b40c106563a897a430ca2fa",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/ed3535d82f80934e2b40c106563a897a430ca2fa",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/oswald/OFL.txt",
+      "sha": "4d4e319b6114be0174e6de5d8090408f78dc65b8",
+      "size": 4483,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/4d4e319b6114be0174e6de5d8090408f78dc65b8",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/4d4e319b6114be0174e6de5d8090408f78dc65b8",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/OFL.txt"
+      }
+    },
+    {
+      "name": "Oswald[wght].ttf",
+      "path": "ofl/oswald/Oswald[wght].ttf",
+      "sha": "d1a3b9cb1325bf20b3a06ef9849d21c411212a3b",
+      "size": 172088,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/Oswald[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/Oswald[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/d1a3b9cb1325bf20b3a06ef9849d21c411212a3b",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/Oswald%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/Oswald[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/d1a3b9cb1325bf20b3a06ef9849d21c411212a3b",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/Oswald[wght].ttf"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/oswald/upstream_info.md",
+      "sha": "9e15129c33e7e6ce8f2f6018319289164b52c1fc",
+      "size": 1814,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/oswald/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/9e15129c33e7e6ce8f2f6018319289164b52c1fc",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/oswald/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/9e15129c33e7e6ce8f2f6018319289164b52c1fc",
+        "html": "https://github.com/google/fonts/blob/main/ofl/oswald/upstream_info.md"
+      }
+    }
+  ],
+  "playfairdisplay": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/playfairdisplay/DESCRIPTION.en_us.html",
+      "sha": "f43412e4341290967c9b62739d555d9a760199dc",
+      "size": 1596,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/f43412e4341290967c9b62739d555d9a760199dc",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/f43412e4341290967c9b62739d555d9a760199dc",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "FONTLOG.txt",
+      "path": "ofl/playfairdisplay/FONTLOG.txt",
+      "sha": "af2786edb7454da990e7f6e07a19143b95653d1c",
+      "size": 3005,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/FONTLOG.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/FONTLOG.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/af2786edb7454da990e7f6e07a19143b95653d1c",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/FONTLOG.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/FONTLOG.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/af2786edb7454da990e7f6e07a19143b95653d1c",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/FONTLOG.txt"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/playfairdisplay/METADATA.pb",
+      "sha": "0b7ab921aa2c6d0eb6ecd37ff797650c547ebeb2",
+      "size": 1208,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/0b7ab921aa2c6d0eb6ecd37ff797650c547ebeb2",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/0b7ab921aa2c6d0eb6ecd37ff797650c547ebeb2",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/playfairdisplay/OFL.txt",
+      "sha": "13153890847ba9bde8a852596d1515261156e474",
+      "size": 4449,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/13153890847ba9bde8a852596d1515261156e474",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/13153890847ba9bde8a852596d1515261156e474",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/OFL.txt"
+      }
+    },
+    {
+      "name": "PlayfairDisplay-Italic[wght].ttf",
+      "path": "ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+      "sha": "94fae1f2853dd325b1a3602370780d154ffc8c89",
+      "size": 278688,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/94fae1f2853dd325b1a3602370780d154ffc8c89",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/94fae1f2853dd325b1a3602370780d154ffc8c89",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/PlayfairDisplay-Italic[wght].ttf"
+      }
+    },
+    {
+      "name": "PlayfairDisplay[wght].ttf",
+      "path": "ofl/playfairdisplay/PlayfairDisplay[wght].ttf",
+      "sha": "7a09eb71f10622fd083134ac9ed46f59b21bee18",
+      "size": 300724,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/PlayfairDisplay[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/PlayfairDisplay[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/7a09eb71f10622fd083134ac9ed46f59b21bee18",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/PlayfairDisplay[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/7a09eb71f10622fd083134ac9ed46f59b21bee18",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/PlayfairDisplay[wght].ttf"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/playfairdisplay/upstream_info.md",
+      "sha": "9b2bf28c04e199794e5c3a32b5eece4849b0cc98",
+      "size": 3458,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/9b2bf28c04e199794e5c3a32b5eece4849b0cc98",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/playfairdisplay/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/9b2bf28c04e199794e5c3a32b5eece4849b0cc98",
+        "html": "https://github.com/google/fonts/blob/main/ofl/playfairdisplay/upstream_info.md"
+      }
+    }
+  ],
+  "spacegrotesk": [
+    {
+      "name": "DESCRIPTION.en_us.html",
+      "path": "ofl/spacegrotesk/DESCRIPTION.en_us.html",
+      "sha": "875495c6b20ba613e6eac9c2aae4d6cd84d73c7b",
+      "size": 842,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/DESCRIPTION.en_us.html?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/DESCRIPTION.en_us.html",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/875495c6b20ba613e6eac9c2aae4d6cd84d73c7b",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/DESCRIPTION.en_us.html",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/DESCRIPTION.en_us.html?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/875495c6b20ba613e6eac9c2aae4d6cd84d73c7b",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/DESCRIPTION.en_us.html"
+      }
+    },
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/spacegrotesk/METADATA.pb",
+      "sha": "5086d39302540c03bae9512d54554c90cbbca616",
+      "size": 1509,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/5086d39302540c03bae9512d54554c90cbbca616",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/5086d39302540c03bae9512d54554c90cbbca616",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/spacegrotesk/OFL.txt",
+      "sha": "cb512b9af44ff61e75e1aad387b7424cdfab36a3",
+      "size": 4495,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/cb512b9af44ff61e75e1aad387b7424cdfab36a3",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/cb512b9af44ff61e75e1aad387b7424cdfab36a3",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/OFL.txt"
+      }
+    },
+    {
+      "name": "SpaceGrotesk[wght].ttf",
+      "path": "ofl/spacegrotesk/SpaceGrotesk[wght].ttf",
+      "sha": "a1b2e6c26093066510a31147e7aec9abdc8d6c5e",
+      "size": 136676,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/SpaceGrotesk[wght].ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/SpaceGrotesk[wght].ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/a1b2e6c26093066510a31147e7aec9abdc8d6c5e",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/SpaceGrotesk[wght].ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/a1b2e6c26093066510a31147e7aec9abdc8d6c5e",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/SpaceGrotesk[wght].ttf"
+      }
+    },
+    {
+      "name": "config.yaml",
+      "path": "ofl/spacegrotesk/config.yaml",
+      "sha": "c8b54dedcde416e96fc11316bd5118ffd9f2405d",
+      "size": 92,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/config.yaml?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/config.yaml",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/c8b54dedcde416e96fc11316bd5118ffd9f2405d",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/config.yaml",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/config.yaml?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/c8b54dedcde416e96fc11316bd5118ffd9f2405d",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/config.yaml"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/spacegrotesk/upstream_info.md",
+      "sha": "103cfdd704000fd7d033f306cdd26015a1ca02e6",
+      "size": 1776,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/103cfdd704000fd7d033f306cdd26015a1ca02e6",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacegrotesk/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/103cfdd704000fd7d033f306cdd26015a1ca02e6",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacegrotesk/upstream_info.md"
+      }
+    }
+  ],
+  "spacemono": [
+    {
+      "name": "METADATA.pb",
+      "path": "ofl/spacemono/METADATA.pb",
+      "sha": "6360fea33141439e47daa21d85f5f054a73fe70d",
+      "size": 1951,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/METADATA.pb?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/METADATA.pb",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/6360fea33141439e47daa21d85f5f054a73fe70d",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/METADATA.pb",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/METADATA.pb?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/6360fea33141439e47daa21d85f5f054a73fe70d",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/METADATA.pb"
+      }
+    },
+    {
+      "name": "OFL.txt",
+      "path": "ofl/spacemono/OFL.txt",
+      "sha": "a72b0a7845bec3214559673ffeba60c816a21841",
+      "size": 4392,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/OFL.txt?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/OFL.txt",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/a72b0a7845bec3214559673ffeba60c816a21841",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/OFL.txt",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/OFL.txt?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/a72b0a7845bec3214559673ffeba60c816a21841",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/OFL.txt"
+      }
+    },
+    {
+      "name": "SpaceMono-Bold.ttf",
+      "path": "ofl/spacemono/SpaceMono-Bold.ttf",
+      "sha": "2c4f2682f915d988e7314544ff7c9e38c8c733f5",
+      "size": 98232,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Bold.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Bold.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/2c4f2682f915d988e7314544ff7c9e38c8c733f5",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Bold.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Bold.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/2c4f2682f915d988e7314544ff7c9e38c8c733f5",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Bold.ttf"
+      }
+    },
+    {
+      "name": "SpaceMono-BoldItalic.ttf",
+      "path": "ofl/spacemono/SpaceMono-BoldItalic.ttf",
+      "sha": "94fe471ca44eae0cf5a5760df7da25856e39a781",
+      "size": 111904,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-BoldItalic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-BoldItalic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/94fe471ca44eae0cf5a5760df7da25856e39a781",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-BoldItalic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-BoldItalic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/94fe471ca44eae0cf5a5760df7da25856e39a781",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-BoldItalic.ttf"
+      }
+    },
+    {
+      "name": "SpaceMono-Italic.ttf",
+      "path": "ofl/spacemono/SpaceMono-Italic.ttf",
+      "sha": "9bca1029bf05a1912b7b7732567b54a186e1cdaa",
+      "size": 121396,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Italic.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Italic.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/9bca1029bf05a1912b7b7732567b54a186e1cdaa",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Italic.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Italic.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/9bca1029bf05a1912b7b7732567b54a186e1cdaa",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Italic.ttf"
+      }
+    },
+    {
+      "name": "SpaceMono-Regular.ttf",
+      "path": "ofl/spacemono/SpaceMono-Regular.ttf",
+      "sha": "1cfa3653dc8ddb7aa9f4ef1c9c581e9516137e6e",
+      "size": 99356,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Regular.ttf?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Regular.ttf",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/1cfa3653dc8ddb7aa9f4ef1c9c581e9516137e6e",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Regular.ttf",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/SpaceMono-Regular.ttf?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/1cfa3653dc8ddb7aa9f4ef1c9c581e9516137e6e",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/SpaceMono-Regular.ttf"
+      }
+    },
+    {
+      "name": "article",
+      "path": "ofl/spacemono/article",
+      "sha": "357dae40c1f5d1bc21c9bb232a544058c3254da1",
+      "size": 0,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/article?ref=main",
+      "html_url": "https://github.com/google/fonts/tree/main/ofl/spacemono/article",
+      "git_url": "https://api.github.com/repos/google/fonts/git/trees/357dae40c1f5d1bc21c9bb232a544058c3254da1",
+      "download_url": null,
+      "type": "dir",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/article?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/trees/357dae40c1f5d1bc21c9bb232a544058c3254da1",
+        "html": "https://github.com/google/fonts/tree/main/ofl/spacemono/article"
+      }
+    },
+    {
+      "name": "upstream_info.md",
+      "path": "ofl/spacemono/upstream_info.md",
+      "sha": "6544943c3fd7c709ecb85caccd15f0c1db2b1adc",
+      "size": 901,
+      "url": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/upstream_info.md?ref=main",
+      "html_url": "https://github.com/google/fonts/blob/main/ofl/spacemono/upstream_info.md",
+      "git_url": "https://api.github.com/repos/google/fonts/git/blobs/6544943c3fd7c709ecb85caccd15f0c1db2b1adc",
+      "download_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/upstream_info.md",
+      "type": "file",
+      "_links": {
+        "self": "https://api.github.com/repos/google/fonts/contents/ofl/spacemono/upstream_info.md?ref=main",
+        "git": "https://api.github.com/repos/google/fonts/git/blobs/6544943c3fd7c709ecb85caccd15f0c1db2b1adc",
+        "html": "https://github.com/google/fonts/blob/main/ofl/spacemono/upstream_info.md"
+      }
+    }
+  ]
+}

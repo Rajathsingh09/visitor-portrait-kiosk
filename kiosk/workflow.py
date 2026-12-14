@@ -1,0 +1,206 @@
+"""Persistent job worker. One owner handles the local queue and plotter."""
+import json
+import logging
+import os
+import statistics
+import subprocess
+import sys
+import threading
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from .artwork import generate, prepare, write_json
+from .catalog import MOTION_PROFILE, OUTPUT, load_styles
+from .store import Store
+from development_notifications import notify_completion
+
+LOG = logging.getLogger(__name__)
+
+
+@contextmanager
+def queue_owner(file):
+    with file.open("a+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            if not stream.tell():
+                stream.write(b"1")
+                stream.flush()
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+class Workflow:
+    def __init__(self):
+        self.root = Path(os.environ.get("KIOSK_DATA_DIR", OUTPUT / "visitor-kiosk")).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.styles, self.sample = load_styles()
+        self.generation = os.environ.get("KIOSK_GENERATION", "demo")
+        self.plotting = os.environ.get("KIOSK_PLOTTING", "simulate")
+        if self.generation not in ("demo", "gemini") or self.plotting not in ("simulate", "live"):
+            raise ValueError("Invalid kiosk generation or plotting configuration.")
+        if self.generation == "demo" and self.plotting == "live":
+            raise ValueError("The screen demo must use simulated plotting.")
+        direct = OUTPUT / "nextdraw-direct-env" / "Scripts" / "python.exe"
+        self.plot_python = os.environ.get("KIOSK_NEXTDRAW_PYTHON", str(direct if direct.is_file() else sys.executable))
+        self.store = Store(self.root / "jobs.sqlite3")
+        self.stop = threading.Event()
+        self.wake = threading.Event()
+
+    def folder(self, key):
+        return self.root / str(uuid.UUID(key))
+
+    @contextmanager
+    def running(self):
+        with queue_owner(self.root / "worker.lock"):
+            self.store.initialize()
+            self.recover()
+            thread = threading.Thread(target=self.loop, name="portrait-queue", daemon=True)
+            thread.start()
+            try:
+                yield
+            finally:
+                self.stop.set()
+                self.wake.set()
+                thread.join(timeout=2)
+
+    def recover(self):
+        for row in self.store.list("creating", "preparing", "drawing"):
+            state, key = row["state"], row["id"]
+            if row["payload"]["generation"] == "demo" or state == "preparing" or (
+                    state == "creating" and (self.folder(key) / "gemini.png").is_file()):
+                self.store.change(key, (state,), "queued")
+            elif state == "creating":
+                self.store.change(key, (state,), "failed",
+                                  error="Generation stopped before the result was saved. Retry to request a new image.")
+            else:
+                name = row["detail"].get("driver_result")
+                result = self.folder(key) / name if name else None
+                if result and result.is_file():
+                    data = json.loads(result.read_text(encoding="utf-8"))
+                    if not data.get("error"):
+                        self.finish_pass(row, data)
+                        continue
+                    resume = data.get("resume")
+                else:
+                    resume = None
+                self.store.change(key, (state,), "interrupted", resume=resume,
+                                  error="Plotting stopped before completion could be verified.")
+
+    def quote(self, payload):
+        price = self.styles[payload["style"]].quote(payload["paper_size"], payload["orientation"], payload["subjects"])
+        measured = self.store.get_drawing_range(payload, MOTION_PROFILE)
+        if len(measured) >= 3:
+            center = statistics.median(measured)
+            price.update(low_seconds=round(center * .85), high_seconds=round(center * 1.25))
+        return price
+
+    def current_mode(self, row):
+        payload = row["payload"]
+        return payload["generation"] == self.generation and payload["plotting"] == self.plotting
+
+    def loop(self):
+        while not self.stop.is_set():
+            try:
+                held = self.store.list("needs_pen", "interrupted")
+                if not any(self.current_mode(row) for row in held):
+                    rows = [row for row in self.store.list("ready", "queued") if self.current_mode(row)]
+                    if rows:
+                        row = rows[0]
+                        try:
+                            if row["state"] == "queued":
+                                self.make_art(row)
+                            else:
+                                self.draw(row)
+                        except Exception as error:
+                            LOG.exception("Job %s failed", row["id"])
+                            key = row["id"]
+                            message = str(error) if isinstance(error, ValueError) else "The job could not continue."
+                            self.store.change(key, ("queued", "creating", "preparing", "ready"),
+                                              "failed", error=message)
+                            self.store.change(key, ("drawing",), "interrupted", error=message)
+                        continue
+            except Exception:
+                LOG.exception("Queue processing failed")
+            self.wake.wait(0.4)
+            self.wake.clear()
+
+    def driver(self, folder, file, result, action):
+        command = [self.plot_python, str(Path(__file__).with_name("plot_worker.py")), action,
+                   str(folder / file), str(folder / "profile.json"), str(folder / result)]
+        with (folder / "driver.log").open("ab") as logs:
+            environment = dict(os.environ, NEXTDRAW_COMPLETION_ALERTS="0")
+            subprocess.run(command, stdout=logs, stderr=logs, check=True,
+                           env=environment,
+                           timeout=180 if action == "estimate" else None,
+                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+        return json.loads((folder / result).read_text(encoding="utf-8"))
+
+    def make_art(self, row):
+        key, payload = row["id"], row["payload"]
+        folder = self.folder(key)
+        if not self.store.change(key, ("queued",), "creating", error=None):
+            return
+        demo = payload["generation"] == "demo"
+        if not demo:
+            generate(folder, payload)
+        generation = folder / "generation.json"
+        gemini_seconds = json.loads(generation.read_text(encoding="utf-8"))["seconds"] if generation.is_file() else None
+        self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds)
+        prepare_started = time.monotonic()
+        passes = prepare(folder, payload, self.styles[payload["style"]], demo)
+        estimate_started = time.monotonic()
+        estimates = []
+        for index, item in enumerate(passes):
+            value = self.driver(folder, item["file"], f"estimate-{index}.json", "estimate")
+            if value.get("error"):
+                raise ValueError(value["error"])
+            estimates.append(value)
+        write_json(folder / "plan.json", {"passes": passes, "estimates": estimates})
+        first_state = "needs_pen" if payload["plotting"] == "live" and len(passes) > 1 else "ready"
+        self.store.change(key, ("preparing",), first_state, passes=passes, pass_index=0, actual_seconds=0,
+                          motion_profile=MOTION_PROFILE,
+                          simulated=payload["plotting"] == "simulate", resume=None,
+                          estimate_seconds=round(sum(e["seconds"] for e in estimates)),
+                          svg_prepare_seconds=round(estimate_started - prepare_started, 2),
+                          svg_estimate_seconds=round(time.monotonic() - estimate_started, 2),
+                          pen_lifts=sum(e["pen_lifts"] for e in estimates))
+
+    def draw(self, row):
+        key, detail = row["id"], row["detail"]
+        folder = self.folder(key)
+        if detail["simulated"]:
+            if not self.store.change(key, ("ready",), "drawing", started=time.time()):
+                return
+            if not self.stop.wait(5):
+                self.store.change(key, ("drawing",), "complete", actual_seconds=5)
+            return
+        item = detail["passes"][detail["pass_index"]]
+        source = detail.get("resume") or item["file"]
+        action = "resume" if detail.get("resume") else "plot"
+        destination = f"plot-{uuid.uuid4().hex}.json"
+        if not self.store.change(key, ("ready",), "drawing", started=time.time(), driver_result=destination):
+            return
+        result = self.driver(folder, source, destination, action)
+        if result.get("error"):
+            self.store.change(key, ("drawing",), "interrupted", resume=result.get("resume"), error=result["error"],
+                              actual_seconds=detail.get("actual_seconds", 0) + result.get("elapsed_seconds", 0))
+            return
+        self.finish_pass(row, result)
+
+    def finish_pass(self, row, result):
+        detail, key = row["detail"], row["id"]
+        elapsed = detail.get("actual_seconds", 0) + result.get("elapsed_seconds", result["seconds"])
+        next_index = detail["pass_index"] + 1
+        if next_index < len(detail["passes"]):
+            self.store.change(key, ("drawing",), "needs_pen", pass_index=next_index, actual_seconds=elapsed,
+                              resume=None, error=None)
+        else:
+            changed = self.store.change(key, ("drawing",), "complete", actual_seconds=elapsed, resume=None, error=None)
+            if changed and not detail.get("simulated"):
+                notify_completion(self.folder(key) / "portrait.svg", elapsed)

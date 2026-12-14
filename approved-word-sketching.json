@@ -1,0 +1,17 @@
+{
+  "style": "words",
+  "category": "ai",
+  "status": "approved",
+  "approved_on": "2026-12-11",
+  "prompt": "Create an enhanced sketch from the UPLOADED PHOTOGRAPH in image 1, in the requested art style. This input is a photograph, not an existing sketch. Preserve the person’s identity, facial proportions, head angle and expression. Improve clarity and likeness of the eyes, hair and beard in the sketch; do not beautify or change the photographed features. Remove background noise and retain the subject’s composition. Return only the finished sketch on plain white: no labels, frame or photo collage. The output must remain suitable for one fixed-width black pen. Follow these style constraints:\nCreate the FINISHED black-on-white text-art portrait from the reference image. AI must compose the lettering itself, not just prepare an underdrawing.\nDepict only the main centred visitor, preserving their individual likeness.\nRemove room objects and background. Show head, hair, beard and upper neck on plain white.\nUse only actual readable letters from this exact repeated phrase in English: \"CR7\". Preserve its spelling, script, ligatures and vowel marks. Do not invent extra words or pseudo-letters.\nCreate a sparse word-contour portrait: the readable words themselves follow selected observed contours of the outer head, hair silhouette, beard boundary, jaw, eyes, nose and lips. Use short flowing word paths and only a few important directional curves in hair and beard. Leave most of the forehead, cheeks, hair interior and beard interior white. Do not draw independent contour lines or put lettering over a normal line drawing.\nUse one black pen with a constant fine stroke width. Use generous word spacing and large, easily readable lettering, with a consistent size wherever possible. Prioritise recognisable facial proportions and open white space. Do not fill shadows with text, pack letters into dark areas, form a word cloud, or tile the face with a regular text grid. Leave a contour incomplete rather than shrinking or overlapping words to fit it.\nAll visible ink must belong to actual characters. No filled black silhouettes, grayscale shading, hatching, stippling, normal face outlines, captions, logos or border.\nKeep letter strokes clean and separated enough to trace into pen paths. Tiny unreadable text is undesirable. Facial likeness, especially hair and beard, matters.\nUse fewer repetitions and only the contours needed for likeness. Every word must remain readable at the final printed size; never use tiny text to recover shading.\nSeparate pen lifts between letters are allowed. There is no requirement for one continuous stroke or a two-minute drawing limit.",
+  "prompt_sha256": "cfe9e53fb114843e428c59540db9ea09f578047a784a5ffa4e31ce7a13130e1e",
+  "prompt_template_sha256": "e59bf9ccc5ff002916c79ee5829277664dcdb41744dfe954108801fb512b960e",
+  "reference_batch": "56c22db8d20c7ad0dff8",
+  "reference_preview": "/style-test-output/56c22db8d20c7ad0dff8/ai-words.png",
+  "reference_svg": "/style-test-output/56c22db8d20c7ad0dff8/ai-words.svg",
+  "reference_source_sha256": "dcfa64d1d9f38e796e9ebb53b6e335db804a75dd4dd4b24b52ad401325895ded",
+  "reference_words": "CR7",
+  "reference_language": "English",
+  "word_size": "Standard",
+  "note": "User selected this exact earlier portrait. Balanced lettering uses the original prompt. Preserve this artwork and its proportions as the visual reference."
+}

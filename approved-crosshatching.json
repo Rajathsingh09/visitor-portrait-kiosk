@@ -1,0 +1,12 @@
+{
+  "style": "hatching",
+  "category": "ai",
+  "status": "approved",
+  "approved_on": "2026-12-08",
+  "prompt_sha256": "e37565ad3212aeacf9759cf61f21bc6fbaf8070192cc7a25e6103a762b1394bf",
+  "prompt": "Use the supplied photograph as the identity reference. Draw only the visitor's\nhead, full hair silhouette and a little neck. Preserve facial proportions, expression,\nhairline, hairstyle and beard exactly. No beautification or invented glasses. White\nbackground, with clear white margins around the complete hair and chin. Omit the room,\nclothing, shoulders, text and decorations. Black ink only, uniform fine pen strokes.\nNo broad strokes or solid black regions. This image will become real pen centerlines.\nCreate a LIGHT, low-density crosshatched portrait with abundant white space. Use a few accurate contour lines and short, widely spaced parallel hatch strokes. Leave the forehead, cheeks and highlights mostly unmarked. Keep gaps at least four pen-stroke widths between neighbouring hatch lines. Use a second crossing direction only in a few small deepest-shadow patches, never across whole facial surfaces. Describe hair with a few separated flowing locks and the beard with its boundary and a small number of directional strokes; do not shade every strand. Keep the hair and beard interiors mostly white. No dense mesh, repeated overlapping hatches, broad outlines, solid black fill or grey shading. Preserve recognisable eyes, nose, lips, hair silhouette and beard shape. Separate pen lifts are allowed.",
+  "reference_batch": "acce3bfda61bc29385cf",
+  "reference_preview": "/style-test-output/acce3bfda61bc29385cf/ai-hatching.png",
+  "density_profile": "Light",
+  "note": "User approved this crosshatching recipe; preserve it while adjusting other styles."
+}

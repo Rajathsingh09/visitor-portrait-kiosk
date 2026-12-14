@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portrait Studio Local</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="/fonts/web-fonts.css">
+<style>
+:root{
+  --bg:#1b1b1a; --panel:#222221; --stage:#121211; --line:#383836; --text:#ecebe7; --muted:#9b9a94;
+  --field:#2c2c2a; --sel-bg:#ece7dc; --sel-text:#1b1b1a; --focus:#8fc4ff; --warn:#ffb86b;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1b1a; --panel:#222221; --stage:#121211; --line:#383836; --text:#ecebe7; --muted:#9b9a94;
+    --field:#2c2c2a; --sel-bg:#ece7dc; --sel-text:#1b1b1a; --focus:#8fc4ff; --warn:#ffb86b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1b1a; --panel:#222221; --stage:#121211; --line:#383836; --text:#ecebe7; --muted:#9b9a94;
+  --field:#2c2c2a; --sel-bg:#ece7dc; --sel-text:#1b1b1a; --focus:#8fc4ff; --warn:#ffb86b;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#e6e5e1; --panel:#f3f2ee; --stage:#d8d6d0; --line:#cdcbc4; --text:#1c1c1a; --muted:#68675f;
+    --field:#ffffff; --sel-bg:#1c1c1a; --sel-text:#f3f2ee; --focus:#1b6fd1; --warn:#9a5200;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#e6e5e1; --panel:#f3f2ee; --stage:#d8d6d0; --line:#cdcbc4; --text:#1c1c1a; --muted:#68675f;
+  --field:#ffffff; --sel-bg:#1c1c1a; --sel-text:#f3f2ee; --focus:#1b6fd1; --warn:#9a5200;
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:400 14px/1.45 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--stage);z-index:10}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 396px;height:100%}
+
+/* stage */
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--stage)}
+.frame{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:12px}
+#out{display:block;background:#000;box-shadow:0 0 0 1px var(--line);touch-action:none;cursor:default;max-width:100%}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;text-align:center;padding:1.5rem;pointer-events:none}
+.empty[hidden]{display:none}
+.empty-box{pointer-events:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.3rem;max-width:21rem}
+.empty-title{margin:0 0 .25rem;font-weight:600;font-size:1.05rem}
+.empty-copy{margin:0 0 .9rem;color:var(--muted)}
+.dock{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.65rem 12px .35rem}
+.grow{flex:1}
+.status{margin:0;padding:0 12px .7rem;min-height:1.6rem;color:var(--muted);font-size:.85rem}
+.status.warn{color:var(--warn)}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--field);border-radius:6px;padding:.5rem .8rem;cursor:pointer;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--sel-bg);color:var(--sel-text);border-color:transparent;font-weight:600}
+.link{background:none;border:0;padding:.2rem 0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:.4rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem}
+select,input[type=text],input[type=number],textarea{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:.42rem .55rem;width:100%;min-width:0}
+textarea{resize:vertical;min-height:3.2rem}
+.dock select{width:auto}
+
+/* panel */
+.panel{overflow:auto;background:var(--panel);border-left:1px solid var(--line)}
+.sec{border-bottom:1px solid var(--line);padding:0 1.1rem}
+.sec>summary{list-style:none;cursor:pointer;padding:.95rem 0;font-weight:600;font-size:1rem;display:flex;justify-content:space-between;align-items:center}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-right:.2rem}
+.sec[open]>summary::after{transform:rotate(-135deg)}
+.sec>.body{padding-bottom:1.1rem}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.tile{border:1px solid var(--line);background:var(--field);border-radius:4px;padding:.3rem .3rem .4rem;cursor:pointer;text-align:center;display:grid;gap:.3rem}
+.tile canvas{width:100%;height:auto;display:block;border-radius:2px;background:#000}
+.tile span{font-size:.8rem;font-weight:500}
+.tile[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-text);border-color:transparent}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;margin:.7rem 0;font-size:.85rem}
+.ctl-top{display:flex;justify-content:space-between;gap:.6rem;color:var(--muted)}
+.ctl output{color:var(--text);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--text)}
+.ctl.inline{grid-template-columns:minmax(0,1fr) 3.2rem;align-items:center}
+.ctl.inline .ctl-top{display:block}
+.ctl input[type=color]{width:100%;height:1.9rem;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--field);cursor:pointer}
+.ctl.check{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.55rem;color:var(--text)}
+.ctl.check input{accent-color:var(--text);width:1rem;height:1rem;margin:0}
+.ctl .num{width:4.2rem;text-align:right;padding:.15rem .35rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem;min-height:.2rem}
+.chip{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:.25rem .7rem;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.82rem}
+.chip[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-text);border-color:transparent}
+.hint{margin:.5rem 0 0;color:var(--muted);font-size:.84rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled{opacity:.45}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--field);border:0;padding:.4rem;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--sel-bg);color:var(--sel-text);font-weight:600}
+.lbl{display:block;margin:.7rem 0 .3rem;font-size:.85rem;color:var(--muted)}
+
+@media (max-width:880px){
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  .stage{position:sticky;top:env(safe-area-inset-top,0px);height:60dvh;z-index:5}
+  .panel{border-left:0;overflow:visible}
+  .dock{padding-top:.5rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage" id="stage">
+    <div class="frame" id="frame">
+      <canvas id="out" role="img" aria-label="Styled portrait preview"></canvas>
+      <div class="empty" id="empty">
+        <div class="empty-box">
+          <p class="empty-title">Add a photo to begin</p>
+          <p class="empty-copy">Start your webcam, upload a picture, or drop one onto this area.</p>
+          <div class="row" style="justify-content:center">
+            <button class="btn primary" id="eCam">Start camera</button>
+            <button class="btn" id="eUp">Upload photo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <button class="btn" id="bCam">Start camera</button>
+      <button class="btn" id="bFreeze" disabled>Freeze frame</button>
+      <button class="btn" id="bUpload">Upload photo</button>
+      <span class="grow"></span>
+      <a class="btn" href="/style-test">Gemini style comparison</a><button class="btn primary" id="bSave" disabled>Save image</button><button class="btn" id="bPlot" disabled>Prepare pen drawing</button>
+    </div>
+    <p class="status" id="plotterStatus">Local processing · No AI calls · ₹0 API cost</p><p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+
+  <aside class="panel">
+    <details class="sec" open>
+      <summary>Style</summary>
+      <div class="body">
+        <div class="tiles" id="tiles"></div>
+        <div id="styleCtls"></div>
+        <button class="link" id="resetStyle" type="button">Reset these style settings</button>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Text and numbers</summary>
+      <div class="body">
+        <div class="chips" id="chips"></div>
+        <div class="row">
+          <button class="btn" id="tAdd" type="button">Add text</button>
+          <button class="btn" id="tDup" type="button" disabled>Duplicate</button>
+          <button class="btn" id="tDel" type="button" disabled>Delete</button>
+        </div>
+        <p class="hint" id="tHint">Add a text layer, then drag it on the picture or use the position sliders.</p>
+        <fieldset id="tFields" disabled></fieldset>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Photo</summary>
+      <div class="body" id="photoCtls"></div>
+    </details>
+    <details class="sec" open>
+      <summary>Save</summary>
+      <div class="body" id="saveCtls">
+        <p class="hint" id="saveHint"></p>
+        <div class="row" style="margin-top:.8rem">
+          <button class="btn primary" id="bSave2" type="button" disabled>Save this style</button>
+          <button class="btn" id="bSaveAll" type="button" disabled>Save all styles (ZIP)</button>
+        </div>
+      </div>
+    </details>
+  </aside><dialog id="plotReview" style="max-width:780px;width:95%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px"><h2>Black-pen preview</h2><p id="plotFacts"></p><img id="penPreview" alt="Actual pen-stroke preview on white paper" style="display:block;max-width:100%;max-height:60vh;margin:auto"><p class="hint">One pen, black ink on white paper. Screen fonts may look bolder than pen strokes. Use the machine’s pause button during drawing.</p><div class="row" style="margin-top:1rem"><a class="btn" id="svgDownload" download>Save SVG</a><button class="btn primary" id="drawPen" disabled>Draw this preview</button><button class="btn" id="closePlot">Close</button></div><p id="plotMessage" role="status"></p></dialog>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+(() => {
+'use strict';
+
+/* ───────────────────────── helpers ───────────────────────── */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const hex2rgb = s => { const n = parseInt(s.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+function hash(n) {               // deterministic 0..1 noise so patterns stay steady between frames
+  n = Math.imul(n ^ 61, 0x9E3779B1); n ^= n >>> 16;
+  n = Math.imul(n, 0x85EBCA6B);      n ^= n >>> 13;
+  n = Math.imul(n, 0xC2B2AE35);      n ^= n >>> 16;
+  return (n >>> 0) / 4294967296;
+}
+const pool = {};
+function layer(key, w, hh) {
+  let c = pool[key];
+  if (!c) c = pool[key] = document.createElement('canvas');
+  if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; }
+  return c;
+}
+function dropBigLayers() { for (const k in pool) if (pool[k].width > 900) { pool[k].width = pool[k].height = 0; delete pool[k]; } }
+
+function boxBlur(src, w, hh, r, passes = 2) {
+  const t1 = new Float32Array(w * hh), t2 = new Float32Array(w * hh);
+  let a = src; const d = 2 * r + 1;
+  for (let p = 0; p < passes; p++) {
+    for (let y = 0; y < hh; y++) {
+      const o = y * w; let acc = 0;
+      for (let x = -r; x <= r; x++) acc += a[o + clamp(x, 0, w - 1)];
+      for (let x = 0; x < w; x++) {
+        t1[o + x] = acc / d;
+        acc += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += t1[clamp(y, 0, hh - 1) * w + x];
+      for (let y = 0; y < hh; y++) {
+        t2[y * w + x] = acc / d;
+        acc += t1[Math.min(hh - 1, y + r + 1) * w + x] - t1[Math.max(0, y - r) * w + x];
+      }
+    }
+    a = t2;
+  }
+  return t2;
+}
+function gridSample(A, cols, rows) {
+  const out = new Float32Array(cols * rows), L = A.lum;
+  for (let r = 0; r < rows; r++) {
+    const y0 = Math.floor(r * A.h / rows), y1 = Math.max(y0 + 1, Math.floor((r + 1) * A.h / rows));
+    for (let c = 0; c < cols; c++) {
+      const x0 = Math.floor(c * A.w / cols), x1 = Math.max(x0 + 1, Math.floor((c + 1) * A.w / cols));
+      let s = 0, n = 0;
+      for (let y = y0; y < y1; y++) { const o = y * A.w; for (let x = x0; x < x1; x++) { s += L[o + x]; n++; } }
+      out[r * cols + c] = s / n;
+    }
+  }
+  return out;
+}
+function bilinear(L, w, hh, fx, fy) {
+  const x = fx * (w - 1), y = fy * (hh - 1);
+  const x0 = x | 0, y0 = y | 0, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(hh - 1, y0 + 1);
+  const tx = x - x0, ty = y - y0, o0 = y0 * w, o1 = y1 * w;
+  return (L[o0 + x0] * (1 - tx) + L[o0 + x1] * tx) * (1 - ty) + (L[o1 + x0] * (1 - tx) + L[o1 + x1] * tx) * ty;
+}
+function makeMask(f) {          // oval vignette so the face stays and the room fades out
+  if (f < 0.01) return () => 1;
+  const outer = 1.9 - 1.35 * f, inner = outer - 0.6;
+  return (u, v) => 1 - smooth(inner, outer, Math.hypot((u - 0.5) / 0.5, (v - 0.5) / 0.58));
+}
+
+/* ───────────────────────── styles ─────────────────────────
+   To add a style (up to 10 fit the picker): push one object into STYLES with
+   { id, name, textDefault, params: [...], render(ctx, W, H, A, p) }.
+   A = { w, h, lum } is the prepared grayscale photo (0..1); p = the style's current settings.
+   The picker tile, the settings panel, live preview, text layers and Save all pick it up automatically. */
+const FADE = def => ({ key: 'fade', label: 'Fade edges', type: 'range', min: 0, max: 100, step: 1, def, unit: '%' });
+const MONO = "'IBM Plex Mono','Space Mono',ui-monospace,Menlo,Consolas,monospace";
+const RAMPS = { ref: ' .:^~!7?J5YPGB#&@', classic: ' .:-=+*#%@', digits: ' 174259608' };
+
+const PAPER = '#ece7dc', INK = '#16140f';
+function smoothed(A, r, passes = 1) {
+  const k = r + '_' + passes; A._sm = A._sm || {};
+  return A._sm[k] || (A._sm[k] = boxBlur(A.lum, A.w, A.h, Math.max(1, r), passes));
+}
+const rgbStr = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const DITHERPAL = {
+  gb: ['#0f380f', '#306230', '#8bac0f', '#9bbc0f'].map(hex2rgb),
+  mono: ['#000000', '#ffffff'].map(hex2rgb),
+  amber: ['#140a00', '#7a4300', '#ffb000', '#fff1c0'].map(hex2rgb),
+  blue: ['#06122e', '#1f4aa8', '#6fa8ff', '#e8f1ff'].map(hex2rgb),
+};
+const BAYER = (() => {
+  let m = [[0, 2], [3, 1]];
+  for (let s = 2; s < 8; s *= 2) {
+    const n = s * 2, o = Array.from({ length: n }, () => new Array(n));
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      o[y][x] = 4 * m[y][x]; o[y][x + s] = 4 * m[y][x] + 2; o[y + s][x] = 4 * m[y][x] + 3; o[y + s][x + s] = 4 * m[y][x] + 1;
+    }
+    m = o;
+  }
+  return m.flat();
+})();
+
+const STYLES = [
+{
+  id: 'ascii', name: 'ASCII', textDefault: '#ffffff',
+  params: [
+    { key: 'cols', label: 'Characters across', type: 'range', min: 40, max: 220, step: 2, def: 130 },
+    { key: 'ramp', label: 'Characters used', type: 'select', def: 'ref',
+      options: [['ref', 'Letters and symbols'], ['classic', 'Classic'], ['digits', 'Digits'], ['custom', 'Custom']] },
+    { key: 'custom', label: 'Custom characters, light to dense', type: 'text', def: ' .:PARSEC', showIf: p => p.ramp === 'custom' },
+    { key: 'tone', label: 'Tone curve (higher = airier)', type: 'range', min: 80, max: 300, step: 5, def: 190, unit: '%' },
+    FADE(55),
+    { key: 'invert', label: 'Dense characters where the photo is dark', type: 'toggle', def: true },
+    { key: 'bg', label: 'Background colour', type: 'color', def: '#ffffff' },
+    { key: 'ink', label: 'Character colour', type: 'color', def: '#151515' },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    let chars = Array.from(p.ramp === 'custom' ? (p.custom || '') : RAMPS[p.ramp]);
+    if (chars.length < 2) chars = Array.from(RAMPS.ref);
+    const n = chars.length, plain = chars.every(c => c.charCodeAt(0) < 127);
+    ctx.font = `600 100px ${MONO}`;
+    const adv = ctx.measureText('M').width / 100;
+    const cols = p.cols, fs = W / (cols * adv), rows = Math.max(1, Math.floor(H / fs)), rowH = H / rows;
+    const g = gridSample(A, cols, rows), mask = makeMask(p.fade / 100), tone = p.tone / 100;
+    ctx.font = `600 ${fs}px ${MONO}`;
+    ctx.fillStyle = p.ink; ctx.textBaseline = 'middle';
+    ctx.textAlign = plain ? 'left' : 'center';
+    for (let r = 0; r < rows; r++) {
+      const v = (r + 0.5) / rows; let row = '';
+      for (let c = 0; c < cols; c++) {
+        const l = g[r * cols + c], m = mask((c + 0.5) / cols, v);
+        const d = Math.pow(p.invert ? (1 - l) * m : l * m, tone);
+        const ch = chars[clamp(Math.round(d * (n - 1)), 0, n - 1)];
+        if (plain) row += ch; else if (ch !== ' ') ctx.fillText(ch, (c + 0.5) * (W / cols), (r + 0.5) * rowH);
+      }
+      if (plain) ctx.fillText(row, 0, (r + 0.5) * rowH);
+    }
+  }
+},
+{
+  id: 'dither', name: 'Dither', textDefault: '#ffffff',
+  params: [
+    { key: 'cols', label: 'Pixels across', type: 'range', min: 60, max: 400, step: 2, def: 200 },
+    { key: 'method', label: 'Method', type: 'select', def: 'fs', options: [['fs', 'Error diffusion'], ['bayer', 'Ordered pattern'], ['none', 'Plain posterise']] },
+    { key: 'palette', label: 'Palette', type: 'select', def: 'gb', options: [['gb', 'Game Boy greens'], ['mono', 'Black and white'], ['amber', 'Amber terminal'], ['blue', 'Blueprint']] },
+    FADE(0),
+  ],
+  render(ctx, W, H, A, p) {
+    const pal = DITHERPAL[p.palette]; ctx.fillStyle = rgbStr(pal[0]); ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const cols = p.cols, cell = W / cols, rows = Math.max(1, Math.round(H / cell)), n = pal.length, mask = makeMask(p.fade / 100);
+    const g = gridSample(A, cols, rows), e = new Float32Array(g.length), idx = new Uint8Array(g.length);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) e[r * cols + c] = g[r * cols + c] * mask((c + 0.5) / cols, (r + 0.5) / rows);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x, old = clamp(e[i], 0, 1);
+      if (p.method === 'fs') {
+        const k = Math.round(old * (n - 1)), err = old - k / (n - 1); idx[i] = k;
+        if (x + 1 < cols) e[i + 1] += err * 7 / 16;
+        if (y + 1 < rows) { if (x > 0) e[i + cols - 1] += err * 3 / 16; e[i + cols] += err * 5 / 16; if (x + 1 < cols) e[i + cols + 1] += err / 16; }
+      } else if (p.method === 'bayer') {
+        const t = (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) / 64 - 0.5; idx[i] = Math.round(clamp(old + t / (n - 1), 0, 1) * (n - 1));
+      } else idx[i] = Math.round(old * (n - 1));
+    }
+    const lc = layer('dither' + cols + '_' + rows, cols, rows), lx = lc.getContext('2d'), img = lx.createImageData(cols, rows);
+    for (let i = 0; i < idx.length; i++) { const c = pal[idx[i]], j = i * 4; img.data[j] = c[0]; img.data[j + 1] = c[1]; img.data[j + 2] = c[2]; img.data[j + 3] = 255; }
+    lx.putImageData(img, 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(lc, 0, 0, W, H); ctx.restore();
+  }
+},
+{
+  id: 'constellation', name: 'Constellation', textDefault: '#cfe3ff',
+  params: [
+    { key: 'points', label: 'Number of stars', type: 'range', min: 200, max: 3000, step: 50, def: 1100 },
+    { key: 'links', label: 'Link distance', type: 'range', min: 60, max: 220, step: 1, def: 130, unit: '%' },
+    { key: 'dot', label: 'Star size', type: 'range', min: 50, max: 250, step: 1, def: 100, unit: '%' },
+    FADE(0),
+    { key: 'invert', label: 'Stars where the photo is dark', type: 'toggle', def: false },
+    { key: 'bg', label: 'Sky colour', type: 'color', def: '#070b18' },
+    { key: 'ink', label: 'Star colour', type: 'color', def: '#cfe3ff' },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const S = smoothed(A, 2, 1), mask = makeMask(p.fade / 100), sc = W / 720, unit = Math.sqrt(W * H / p.points);
+    const linkD = unit * 1.9 * p.links / 100, cs = Math.max(linkD, unit * 1.5), gw = Math.ceil(W / cs) + 1, gh = Math.ceil(H / cs) + 1;
+    const grid = new Array(gw * gh), xs = [], ys = [], bs = [];
+    for (let i = 1; xs.length < p.points && i < p.points * 70; i++) {
+      const fx = (0.5 + i * 0.7548776662466927) % 1, fy = (0.5 + i * 0.5698402909980532) % 1;
+      const l = bilinear(S, A.w, A.h, fx, fy), b = (p.invert ? 1 - l : l) * mask(fx, fy);
+      if (hash(i * 3 + 7) >= Math.pow(b, 1.4)) continue;
+      const x = fx * W, y = fy * H, dmin = unit * (1.45 - 0.9 * b), gx = (x / cs) | 0, gy = (y / cs) | 0;
+      let ok = true;
+      for (let yy = Math.max(0, gy - 1); yy <= Math.min(gh - 1, gy + 1) && ok; yy++)
+        for (let xx = Math.max(0, gx - 1); xx <= Math.min(gw - 1, gx + 1) && ok; xx++) {
+          const cl = grid[yy * gw + xx]; if (cl) for (const j of cl) if (Math.hypot(xs[j] - x, ys[j] - y) < dmin) { ok = false; break; }
+        }
+      if (!ok) continue;
+      const id = xs.length; xs.push(x); ys.push(y); bs.push(b); (grid[gy * gw + gx] || (grid[gy * gw + gx] = [])).push(id);
+    }
+    const N = xs.length, seen = new Set(), lines = new Path2D();
+    for (let i = 0; i < N; i++) {
+      const gx = (xs[i] / cs) | 0, gy = (ys[i] / cs) | 0, near = [];
+      for (let yy = Math.max(0, gy - 1); yy <= Math.min(gh - 1, gy + 1); yy++)
+        for (let xx = Math.max(0, gx - 1); xx <= Math.min(gw - 1, gx + 1); xx++) {
+          const cl = grid[yy * gw + xx]; if (!cl) continue;
+          for (const j of cl) { if (j === i) continue; const d = Math.hypot(xs[j] - xs[i], ys[j] - ys[i]); if (d < linkD) near.push([d, j]); }
+        }
+      near.sort((a, b) => a[0] - b[0]);
+      for (const [, j] of near.slice(0, 3)) { const key = Math.min(i, j) * N + Math.max(i, j); if (seen.has(key)) continue; seen.add(key); lines.moveTo(xs[i], ys[i]); lines.lineTo(xs[j], ys[j]); }
+    }
+    ctx.save(); ctx.strokeStyle = p.ink; ctx.lineWidth = Math.max(0.5, sc * 0.9); ctx.globalAlpha = 0.42; ctx.stroke(lines); ctx.restore();
+    const dots = new Path2D(), halo = new Path2D();
+    for (let i = 0; i < N; i++) {
+      const r = (1 + 2.4 * bs[i]) * sc * p.dot / 100;
+      dots.moveTo(xs[i] + r, ys[i]); dots.arc(xs[i], ys[i], r, 0, 6.2832);
+      halo.moveTo(xs[i] + r * 2.6, ys[i]); halo.arc(xs[i], ys[i], r * 2.6, 0, 6.2832);
+    }
+    ctx.save(); ctx.fillStyle = p.ink; ctx.globalAlpha = 0.12; ctx.fill(halo); ctx.globalAlpha = 1; ctx.fill(dots); ctx.restore();
+  }
+},
+{
+  id: 'words', name: 'Word portrait', textDefault: PAPER,
+  params: [
+    { key: 'language', label: 'Language', type: 'select', def: 'English', options: [['English','English'],['Hindi','Hindi'],['Kannada','Kannada']] },
+    { key: 'words', label: 'Words or numbers to repeat', type: 'text', def: 'Jai Shri Ram ', max: 160 },
+    { key: 'cols', label: 'Letters across', type: 'range', min: 20, max: 160, step: 1, def: 90 },
+    { key: 'gain', label: 'Letter size', type: 'range', min: 40, max: 160, step: 1, def: 100, unit: '%' },
+    FADE(0),
+    { key: 'invert', label: 'Big letters where the photo is light', type: 'toggle', def: false },
+    { key: 'bg', label: 'Background colour', type: 'color', def: '#ffffff' },
+    { key: 'ink', label: 'Letter colour', type: 'color', def: '#151515' },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const graphemes = text => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter(p.language === 'Hindi' ? 'hi' : p.language === 'Kannada' ? 'kn' : 'en', {granularity:'grapheme'}).segment(text)].map(s=>s.segment) : Array.from(text); let phrase = graphemes((p.words || '').replace(/\s+/g, ' ')); if (!phrase.some(c => c !== ' ')) phrase = graphemes('Jai Shri Ram ');
+    const cols = p.cols, cell = W / cols, rows = Math.max(1, Math.floor(H / (cell * 1.1))), chh = H / rows, mask = makeMask(p.fade / 100);
+    const g = gridSample(A, cols, rows), fam = "'Archivo Black','Noto Sans Devanagari','Noto Sans Kannada','Arial Black',Impact,sans-serif";
+    ctx.fillStyle = p.ink; ctx.strokeStyle = p.ink; ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const ch = phrase[(c + r * 2) % phrase.length]; if (ch === ' ') continue;
+      const l = g[r * cols + c], d = (p.invert ? l : 1 - l) * mask((c + 0.5) / cols, (r + 0.5) / rows);
+      if (d < 0.07) continue;
+      const fs2 = Math.max(2, chh * (0.2 + 1.05 * Math.pow(d, 1.2)) * p.gain / 100);
+      ctx.font = `900 ${fs2}px ${fam}`; ctx.lineWidth = fs2 * 0.07;
+      ctx.strokeText(ch, (c + 0.5) * cell, (r + 0.5) * chh); ctx.fillText(ch, (c + 0.5) * cell, (r + 0.5) * chh);
+    }
+  }
+},
+{
+  id: 'spiral', name: 'Spiral', textDefault: INK,
+  params: [
+    { key: 'shape', label: 'Pattern', type: 'select', def: 'spiral', options: [['spiral', 'One spiral'], ['rings', 'Separate rings']] },
+    { key: 'turns', label: 'Lines from centre to corner', type: 'range', min: 40, max: 200, step: 1, def: 110 },
+    { key: 'weight', label: 'Line weight', type: 'range', min: 40, max: 120, step: 1, def: 85, unit: '%' },
+    FADE(0),
+    { key: 'invert', label: 'Thick where the photo is light', type: 'toggle', def: false },
+    { key: 'bg', label: 'Paper colour', type: 'color', def: PAPER },
+    { key: 'ink', label: 'Ink colour', type: 'color', def: INK },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const S = smoothed(A, 2, 1), mask = makeMask(p.fade / 100), R = Math.hypot(W, H) / 2, sp = R / p.turns;
+    const maxT = sp * p.weight / 100, minT = Math.max(0.5, W / 1200), cx = W / 2, cy = H / 2, step = Math.max(1.2, W / 520);
+    const inkAt = (x, y) => { if (x < 0 || y < 0 || x > W || y > H) return 0; const fx = x / W, fy = y / H, l = bilinear(S, A.w, A.h, fx, fy); return (p.invert ? l : 1 - l) * mask(fx, fy); };
+    const path = new Path2D();
+    if (p.shape === 'rings') {
+      for (let k = 1; k <= p.turns; k++) {
+        const r = k * sp, n = Math.max(24, Math.ceil(2 * Math.PI * r / step)), ox = [], oy = [], ix = [], iy = [];
+        for (let j = 0; j < n; j++) {
+          const th = j / n * 2 * Math.PI, c = Math.cos(th), s = Math.sin(th), t = Math.max(minT, maxT * Math.pow(inkAt(cx + r * c, cy + r * s), 0.9));
+          ox.push(cx + (r + t / 2) * c); oy.push(cy + (r + t / 2) * s); ix.push(cx + (r - t / 2) * c); iy.push(cy + (r - t / 2) * s);
+        }
+        path.moveTo(ox[0], oy[0]); for (let j = 1; j < n; j++) path.lineTo(ox[j], oy[j]); path.closePath();
+        path.moveTo(ix[n - 1], iy[n - 1]); for (let j = n - 2; j >= 0; j--) path.lineTo(ix[j], iy[j]); path.closePath();
+      }
+    } else {
+      const ox = [], oy = [], ix = [], iy = [], thMax = 2 * Math.PI * p.turns;
+      for (let th = 0; th < thMax;) {
+        const r = th * sp / (2 * Math.PI), c = Math.cos(th), s = Math.sin(th), t = Math.max(minT, maxT * Math.pow(inkAt(cx + r * c, cy + r * s), 0.9));
+        ox.push(cx + (r + t / 2) * c); oy.push(cy + (r + t / 2) * s); ix.push(cx + (r - t / 2) * c); iy.push(cy + (r - t / 2) * s);
+        th += Math.min(0.25, step / Math.max(r, step));
+      }
+      const n = ox.length; path.moveTo(ox[0], oy[0]);
+      for (let j = 1; j < n; j++) path.lineTo(ox[j], oy[j]);
+      for (let j = n - 1; j >= 0; j--) path.lineTo(ix[j], iy[j]);
+      path.closePath();
+    }
+    ctx.fillStyle = p.ink; ctx.fill(path);
+  }
+},
+{
+  id: 'contour', name: 'Contour map', textDefault: INK,
+  params: [
+    { key: 'levels', label: 'Contour levels', type: 'range', min: 6, max: 40, step: 1, def: 16 },
+    { key: 'weight', label: 'Line weight', type: 'range', min: 1, max: 4, step: 0.5, def: 1.5 },
+    { key: 'smooth', label: 'Smoothing', type: 'range', min: 1, max: 12, step: 1, def: 4 },
+    FADE(0),
+    { key: 'index', label: 'Heavier line every fifth level', type: 'toggle', def: true },
+    { key: 'bg', label: 'Paper colour', type: 'color', def: PAPER },
+    { key: 'ink', label: 'Ink colour', type: 'color', def: '#5b3a1e' },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const S = smoothed(A, Math.max(1, Math.round(p.smooth * A.w / 480)), 2), mask = makeMask(p.fade / 100), N = p.levels;
+    const L = new Int16Array(W * H);
+    for (let y = 0; y < H; y++) { const fy = y / (H - 1); for (let x = 0; x < W; x++) L[y * W + x] = Math.floor(bilinear(S, A.w, A.h, x / (W - 1), fy) * N); }
+    const k = Math.max(1, Math.round(p.weight * W / 720 * 0.5)), k2 = k * 2;
+    const lc = layer('contour' + W, W, H), lx = lc.getContext('2d'), img = lx.createImageData(W, H), d = img.data, [ir, ig, ib] = hex2rgb(p.ink);
+    for (let y = 0; y < H - k2; y++) for (let x = 0; x < W - k2; x++) {
+      const i = y * W + x, l0 = L[i]; let a = 0;
+      const lr = L[i + k], ld = L[i + k * W];
+      if (l0 !== lr || l0 !== ld) { const hi = Math.max(l0, l0 !== lr ? lr : ld); if (!(p.index && hi % 5 === 0)) a = 1; }
+      if (p.index) { const lr2 = L[i + k2], ld2 = L[i + k2 * W]; if (l0 !== lr2 || l0 !== ld2) { const hi = Math.max(l0, l0 !== lr2 ? lr2 : ld2); if (hi % 5 === 0) a = 1; } }
+      if (a) { const m = mask(x / W, y / H); if (m > 0.02) { const j = i * 4; d[j] = ir; d[j + 1] = ig; d[j + 2] = ib; d[j + 3] = 255 * m; } }
+    }
+    lx.putImageData(img, 0, 0); ctx.drawImage(lc, 0, 0);
+  }
+},
+{
+  id: 'hatch', name: 'Crosshatch', textDefault: INK,
+  params: [
+    { key: 'density', label: 'Lines across', type: 'range', min: 40, max: 220, step: 1, def: 120 },
+    { key: 'layers', label: 'Hatch layers', type: 'range', min: 2, max: 4, step: 1, def: 4 },
+    { key: 'weight', label: 'Pen weight', type: 'range', min: 40, max: 220, step: 1, def: 100, unit: '%' },
+    FADE(0),
+    { key: 'invert', label: 'Hatch where the photo is light', type: 'toggle', def: false },
+    { key: 'bg', label: 'Paper colour', type: 'color', def: PAPER },
+    { key: 'ink', label: 'Ink colour', type: 'color', def: INK },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const S = smoothed(A, 2, 1), mask = makeMask(p.fade / 100), sc = W / 720, sp = W / p.density;
+    const angs = [45, -45, 0, 90], ths = [0.16, 0.36, 0.56, 0.76], diag = Math.hypot(W, H), step = Math.max(1.5, W / 480);
+    ctx.strokeStyle = p.ink; ctx.lineWidth = Math.max(0.5, sc * p.weight / 100); ctx.lineCap = 'round';
+    for (let k = 0; k < p.layers; k++) {
+      const th = angs[k] * Math.PI / 180, dx = Math.cos(th), dy = Math.sin(th), nx = -dy, ny = dx, tk = ths[k], gap = sp * (1 + 0.09 * k);
+      ctx.beginPath();
+      for (let off = -diag / 2; off <= diag / 2; off += gap) {
+        let on = false;
+        for (let t = -diag / 2; t <= diag / 2; t += step) {
+          const x = W / 2 + nx * off + dx * t, y = H / 2 + ny * off + dy * t;
+          if (x < 0 || x > W || y < 0 || y > H) { on = false; continue; }
+          const fx = x / W, fy = y / H, l = bilinear(S, A.w, A.h, fx, fy), d = (p.invert ? l : 1 - l) * mask(fx, fy);
+          if (d > tk) { if (on) ctx.lineTo(x, y); else { ctx.moveTo(x, y); on = true; } } else on = false;
+        }
+      }
+      ctx.stroke();
+    }
+  }
+},
+{
+  id: 'stipple', name: 'Stipple', textDefault: INK,
+  params: [
+    { key: 'count', label: 'Number of dots', type: 'range', min: 3000, max: 80000, step: 500, def: 42000 },
+    { key: 'size', label: 'Dot size', type: 'range', min: 50, max: 220, step: 1, def: 100, unit: '%' },
+    FADE(0),
+    { key: 'invert', label: 'Dots where the photo is light', type: 'toggle', def: false },
+    { key: 'bg', label: 'Paper colour', type: 'color', def: PAPER },
+    { key: 'ink', label: 'Ink colour', type: 'color', def: INK },
+  ],
+  render(ctx, W, H, A, p) {
+    ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+    if (!A) return;
+    const S = smoothed(A, 2, 1), mask = makeMask(p.fade / 100), path = new Path2D();
+    const rad = Math.max(0.55, 0.85 * W / 720 * p.size / 100); let got = 0;
+    for (let i = 1; got < p.count && i < p.count * 14; i++) {
+      const fx = (0.5 + i * 0.7548776662466927) % 1, fy = (0.5 + i * 0.5698402909980532) % 1;
+      const l = bilinear(S, A.w, A.h, fx, fy), d = Math.pow((p.invert ? l : 1 - l) * mask(fx, fy), 1.35);
+      if (hash(i * 3 + 5) < d) { const x = fx * W, y = fy * H; path.moveTo(x + rad, y); path.arc(x, y, rad, 0, 6.2832); got++; }
+    }
+    ctx.fillStyle = p.ink; ctx.fill(path);
+  }
+}
+];
+const styleById = id => STYLES.find(s => s.id === id) || STYLES[0];
+
+/* ───────────────────────── fonts ───────────────────────── */
+const FONTS = [
+  { id: 'grotesk',  label: 'Space Grotesk',    css: "'Space Grotesk',system-ui,sans-serif", weights: [400, 700] },
+  { id: 'hanken',   label: 'Hanken Grotesk',   css: "'Hanken Grotesk',system-ui,sans-serif", weights: [400, 700] },
+  { id: 'oswald',   label: 'Oswald (condensed)', css: "'Oswald','Arial Narrow',sans-serif", weights: [400, 700] },
+  { id: 'bebas',    label: 'Bebas Neue (capitals)', css: "'Bebas Neue',Impact,sans-serif", weights: [400] },
+  { id: 'archivo',  label: 'Archivo Black (heavy)', css: "'Archivo Black',Impact,sans-serif", weights: [400] },
+  { id: 'playfair', label: 'Playfair Display (serif)', css: "'Playfair Display',Georgia,serif", weights: [400, 700] },
+  { id: 'dmserif',  label: 'DM Serif Display', css: "'DM Serif Display',Georgia,serif", weights: [400] },
+  { id: 'spacemono',label: 'Space Mono',       css: "'Space Mono',ui-monospace,Consolas,monospace", weights: [400, 700] },
+  { id: 'plexmono', label: 'IBM Plex Mono',    css: "'IBM Plex Mono',ui-monospace,Consolas,monospace", weights: [400, 700] },
+  { id: 'caveat',   label: 'Caveat (handwriting)', css: "'Caveat','Comic Sans MS',cursive", weights: [400, 700] },
+];
+const fontById = id => FONTS.find(f => f.id === id) || FONTS[0];
+
+/* ───────────────────────── state ───────────────────────── */
+const BASE_W = 720;
+const state = {
+  aspect: '2:3', zoom: 1, posX: 0, posY: 0, mirror: true,
+  auto: true, detail: 60, contrast: 125, brightness: 0,
+  styleId: STYLES[0].id, texts: [], selected: null,
+};
+const P = {};
+for (const s of STYLES) P[s.id] = Object.fromEntries(s.params.map(d => [d.key, d.def]));
+let mode = 'none';            // none | live | frozen | still
+let stream = null, frozen = null, still = null, A = null;
+let W = BASE_W, H = 1080, nextId = 1;
+let dirty = { analysis: true, render: true, thumbs: true };
+let downloadsCap = null, busy = false;
+
+const video = h('video'); video.playsInline = true; video.muted = true; video.autoplay = true;
+video.setAttribute('playsinline', ''); video.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+document.body.appendChild(video);
+
+const out = $('#out'), octx = out.getContext('2d'), frame = $('#frame');
+const statusEl = $('#status');
+function status(msg, warn) { statusEl.textContent = msg || ''; statusEl.classList.toggle('warn', !!warn); }
+function invalidate(o = {}) { dirty.render = true; if (o.analysis) dirty.analysis = true; if (o.thumbs) dirty.thumbs = true; }
+
+/* ───────────────────────── controls factory ───────────────────────── */
+function mkRange({ label, min, max, step = 1, value, fmt = v => v, editable, onInput }) {
+  const root = h('label', 'ctl'), top = h('span', 'ctl-top'), name = h('span', null, label);
+  const inp = h('input'); Object.assign(inp, { type: 'range', min, max, step, value });
+  let out, num;
+  if (editable) { num = h('input', 'num'); Object.assign(num, { type: 'number', min, max, step, value }); out = num; }
+  else out = h('output');
+  const upd = () => { if (editable) num.value = inp.value; else out.textContent = fmt(+inp.value); };
+  inp.addEventListener('input', () => { upd(); onInput(+inp.value); });
+  if (editable) num.addEventListener('input', () => { const v = clamp(+num.value || min, min, max); inp.value = v; onInput(v); });
+  top.append(name, out); root.append(top, inp); upd();
+  return { root, set(v) { inp.value = v; upd(); } };
+}
+function mkSelect({ label, options, value, onChange }) {
+  const root = h('label', 'ctl'), name = h('span', 'ctl-top', label), sel = h('select');
+  for (const [v, t] of options) { const o = h('option', null, t); o.value = v; sel.append(o); }
+  sel.value = value; sel.addEventListener('change', () => onChange(sel.value));
+  root.append(name, sel);
+  return { root, set(v) { sel.value = v; }, el: sel };
+}
+function mkToggle({ label, value, onChange }) {
+  const root = h('label', 'ctl check'), inp = h('input'); inp.type = 'checkbox'; inp.checked = value;
+  inp.addEventListener('change', () => onChange(inp.checked));
+  root.append(inp, h('span', null, label));
+  return { root, set(v) { inp.checked = v; } };
+}
+function mkColor({ label, value, onChange }) {
+  const root = h('label', 'ctl inline'), name = h('span', 'ctl-top', label), inp = h('input'); inp.type = 'color'; inp.value = value;
+  inp.addEventListener('input', () => onChange(inp.value));
+  root.append(name, inp);
+  return { root, set(v) { inp.value = v; } };
+}
+function mkText({ label, value, onChange, max = 160 }) {
+  const root = h('label', 'ctl'), name = h('span', 'ctl-top', label), inp = h('input'); inp.type = 'text'; inp.value = value; inp.maxLength = max;
+  inp.addEventListener('input', () => onChange(inp.value));
+  root.append(name, inp);
+  return { root, set(v) { inp.value = v; } };
+}
+
+/* ───────────────────────── style picker + settings ───────────────────────── */
+const tilesHost = $('#tiles'), tiles = {};
+function buildTiles() {
+  tilesHost.innerHTML = '';
+  for (const s of STYLES) {
+    const b = h('button', 'tile'); b.type = 'button'; b.setAttribute('aria-pressed', s.id === state.styleId);
+    const c = h('canvas'); const lab = h('span', null, s.name);
+    b.append(c, lab); tiles[s.id] = { b, c };
+    b.addEventListener('click', () => selectStyle(s.id));
+    tilesHost.append(b);
+  }
+  sizeTiles();
+}
+function sizeTiles() {
+  for (const s of STYLES) { const c = tiles[s.id].c; c.width = 200; c.height = Math.round(200 * H / W); }
+}
+function selectStyle(id) {
+  state.styleId = id;
+  const cur = styleById(id);
+  for (const t of state.texts) if (t.autoColor) t.color = cur.textDefault;
+  for (const s of STYLES) tiles[s.id].b.setAttribute('aria-pressed', s.id === id);
+  buildStyleCtls(); syncText(); invalidate();
+}
+function buildStyleCtls() {
+  const host = $('#styleCtls'), st = styleById(state.styleId), p = P[st.id];
+  host.innerHTML = '';
+  for (const d of st.params) {
+    if (d.showIf && !d.showIf(p)) continue;
+    const change = v => { p[d.key] = v; if(st.id==='words' && d.key==='language'){const defaults=['Jai Shri Ram ','जय श्री राम ','ಜೈ ಶ್ರೀ ರಾಮ ']; if(defaults.includes(p.words))p.words=({English:defaults[0],Hindi:defaults[1],Kannada:defaults[2]})[v];} invalidate({ thumbs: true }); }; 
+    let c;
+    if (d.type === 'range') c = mkRange({ label: d.label, min: d.min, max: d.max, step: d.step, value: p[d.key], fmt: v => v + (d.unit || ''), onInput: change });
+    else if (d.type === 'select') c = mkSelect({ label: d.label, options: d.options, value: p[d.key], onChange: v => { change(v); buildStyleCtls(); } });
+    else if (d.type === 'toggle') c = mkToggle({ label: d.label, value: p[d.key], onChange: change });
+    else if (d.type === 'color') c = mkColor({ label: d.label, value: p[d.key], onChange: change });
+    else c = mkText({ label: d.label, value: p[d.key], onChange: change });
+    host.append(c.root);
+  }
+}
+$('#resetStyle').addEventListener('click', () => {
+  const st = styleById(state.styleId);
+  Object.assign(P[st.id], Object.fromEntries(st.params.map(d => [d.key, d.def])));
+  buildStyleCtls(); invalidate({ thumbs: true });
+});
+
+/* ───────────────────────── photo controls ───────────────────────── */
+const photoHost = $('#photoCtls'), photoCtl = {};
+function buildPhotoCtls() {
+  const add = (k, c) => { photoCtl[k] = c; photoHost.append(c.root); };
+  add('aspect', mkSelect({ label: 'Picture shape', value: state.aspect, onChange: v => { state.aspect = v; setSize(); },
+    options: [['2:3', 'Portrait 2:3'], ['3:4', 'Portrait 3:4'], ['4:5', 'Portrait 4:5'], ['9:16', 'Tall 9:16'], ['1:1', 'Square 1:1'], ['3:2', 'Landscape 3:2'], ['16:9', 'Wide 16:9']] }));
+  const cam = mkSelect({ label: 'Camera', value: '', options: [['', 'Default camera']], onChange: id => startCamera(id) });
+  cam.root.hidden = true; photoCtl.cam = cam; photoHost.append(cam.root);
+  add('zoom', mkRange({ label: 'Zoom', min: 1, max: 3, step: 0.01, value: state.zoom, fmt: v => v.toFixed(2) + '×', onInput: v => { state.zoom = v; invalidate({ analysis: true, thumbs: true }); } }));
+  add('posX', mkRange({ label: 'Move left or right', min: -100, max: 100, value: state.posX * 100, onInput: v => { state.posX = v / 100; invalidate({ analysis: true, thumbs: true }); } }));
+  add('posY', mkRange({ label: 'Move up or down', min: -100, max: 100, value: state.posY * 100, onInput: v => { state.posY = v / 100; invalidate({ analysis: true, thumbs: true }); } }));
+  add('mirror', mkToggle({ label: 'Mirror the camera (selfie view)', value: state.mirror, onChange: v => { state.mirror = v; invalidate({ analysis: true, thumbs: true }); } }));
+  add('auto', mkToggle({ label: 'Auto-balance light and dark', value: state.auto, onChange: v => { state.auto = v; invalidate({ analysis: true, thumbs: true }); } }));
+  add('detail', mkRange({ label: 'Facial detail', min: 0, max: 200, value: state.detail, fmt: v => v + '%', onInput: v => { state.detail = v; invalidate({ analysis: true, thumbs: true }); } }));
+  add('contrast', mkRange({ label: 'Contrast', min: 50, max: 250, value: state.contrast, fmt: v => v + '%', onInput: v => { state.contrast = v; invalidate({ analysis: true, thumbs: true }); } }));
+  add('brightness', mkRange({ label: 'Brightness', min: -30, max: 30, value: state.brightness, fmt: v => (v > 0 ? '+' : '') + v, onInput: v => { state.brightness = v; invalidate({ analysis: true, thumbs: true }); } }));
+  const rs = h('button', 'link', 'Reset photo adjustments'); rs.type = 'button';
+  rs.addEventListener('click', () => {
+    Object.assign(state, { zoom: 1, posX: 0, posY: 0, auto: true, detail: 60, contrast: 125, brightness: 0 });
+    photoCtl.zoom.set(1); photoCtl.posX.set(0); photoCtl.posY.set(0); photoCtl.auto.set(true);
+    photoCtl.detail.set(60); photoCtl.contrast.set(125); photoCtl.brightness.set(0);
+    invalidate({ analysis: true, thumbs: true });
+  });
+  photoHost.append(rs);
+}
+function setSize() {
+  const [rw, rh] = state.aspect.split(':').map(Number);
+  W = BASE_W; H = Math.round(W * rh / rw);
+  out.width = W; out.height = H; sizeTiles(); fit(); invalidate({ analysis: true, thumbs: true }); if (typeof updateSaveHint === 'function' && $('#saveHint')) updateSaveHint();
+}
+function fit() {
+  const r = frame.getBoundingClientRect(), pad = 24;
+  const s = Math.min((r.width - pad) / W, (r.height - pad) / H);
+  out.style.width = Math.max(60, W * s) + 'px'; out.style.height = Math.max(60, H * s) + 'px';
+}
+new ResizeObserver(fit).observe(frame);
+
+/* ───────────────────────── source + analysis ───────────────────────── */
+const ac = document.createElement('canvas'), actx = ac.getContext('2d', { willReadFrequently: true });
+function getSource() {
+  if (mode === 'still' && still) return { el: still, w: still.width, h: still.height };
+  if (mode === 'frozen' && frozen) return { el: frozen, w: frozen.width, h: frozen.height };
+  if (mode === 'live' && stream && video.readyState >= 2 && video.videoWidth) return { el: video, w: video.videoWidth, h: video.videoHeight };
+  return null;
+}
+function analyse(maxW) {
+  const src = getSource(); if (!src) return null;
+  const [rw, rh] = state.aspect.split(':').map(Number), ar = rw / rh;
+  let cw, ch;
+  if (src.w / src.h > ar) { ch = src.h / state.zoom; cw = ch * ar; } else { cw = src.w / state.zoom; ch = cw / ar; }
+  const AW = maxW ? clamp(Math.round(cw), 480, maxW) : 480, AH = Math.round(AW / ar);
+  state.detailPx = Math.round(cw);
+  ac.width = AW; ac.height = AH;
+  const mirrored = state.mirror && (mode === 'live' || mode === 'frozen');
+  const cx = src.w / 2 + (mirrored ? 1 : -1) * state.posX * (src.w - cw) / 2;
+  const cy = src.h / 2 - state.posY * (src.h - ch) / 2;
+  actx.save(); actx.clearRect(0, 0, AW, AH);
+  if (mirrored) { actx.translate(AW, 0); actx.scale(-1, 1); }
+  actx.imageSmoothingQuality = 'high';
+  actx.drawImage(src.el, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, AW, AH);
+  actx.restore();
+  const d = actx.getImageData(0, 0, AW, AH).data, n = AW * AH, lum = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) lum[i] = (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) / 255;
+  if (state.auto) {
+    const hist = new Uint32Array(256); for (let i = 0; i < n; i++) hist[Math.min(255, (lum[i] * 255) | 0)]++;
+    let acc = 0, lo = 0, hi = 255; const t1 = n * 0.02, t2 = n * 0.98;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= t1) { lo = i; break; } }
+    acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= t2) { hi = i; break; } }
+    const a = lo / 255, b = Math.max(hi / 255, a + 0.1);
+    for (let i = 0; i < n; i++) lum[i] = clamp((lum[i] - a) / (b - a), 0, 1);
+  }
+  if (state.detail > 0) {
+    const bl = boxBlur(lum, AW, AH, Math.round(AW * 0.025), 2), k = state.detail / 100;
+    for (let i = 0; i < n; i++) lum[i] += k * (lum[i] - bl[i]);
+  }
+  const c = state.contrast / 100, b = state.brightness / 100;
+  for (let i = 0; i < n; i++) lum[i] = clamp((lum[i] - 0.5) * c + 0.5 + b, 0, 1);
+  return { w: AW, h: AH, lum };
+}
+
+/* ───────────────────────── text layers ───────────────────────── */
+function wrapPara(ctx, para, maxW, outLines) {
+  if (!isFinite(maxW) || !para.trim()) { outLines.push(para); return; }
+  let line = '';
+  for (const w of para.split(/\s+/)) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && line) { outLines.push(line); line = w; } else line = t;
+  }
+  outLines.push(line);
+}
+function layoutText(ctx, w, hh, L) {
+  const fs = L.size * w / 1080;
+  ctx.font = `${L.weight} ${fs}px ${fontById(L.font).css}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = (L.spacing / 100 * fs) + 'px';
+  const maxW = L.wrap > 0 ? L.wrap / 100 * w : Infinity, lines = [];
+  for (const para of String(L.text).split('\n')) wrapPara(ctx, para, maxW, lines);
+  let tw = 0; for (const ln of lines) tw = Math.max(tw, ctx.measureText(ln).width);
+  const lh = fs * 1.2, th = lines.length * lh, x = L.x * w, y = L.y * hh;
+  const x0 = L.align === 'left' ? x : L.align === 'right' ? x - tw : x - tw / 2;
+  return { fs, lines, lh, th, x, y, box: { x0, y0: y - th / 2, x1: x0 + tw, y1: y + th / 2 } };
+}
+function drawTexts(ctx, w, hh, ui) {
+  for (const L of state.texts) {
+    ctx.save();
+    const lay = layoutText(ctx, w, hh, L);
+    ctx.globalAlpha = L.opacity / 100; ctx.fillStyle = L.color;
+    ctx.textAlign = L.align; ctx.textBaseline = 'middle';
+    lay.lines.forEach((ln, i) => ctx.fillText(ln, lay.x, lay.y - lay.th / 2 + (i + 0.5) * lay.lh));
+    ctx.restore();
+    if (ui && L.id === state.selected) {
+      ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.strokeStyle = '#fff';
+      ctx.lineWidth = Math.max(1.5, w / 480); ctx.setLineDash([6 * w / 720, 5 * w / 720]);
+      const b = lay.box, pd = 8 * w / 720;
+      ctx.strokeRect(b.x0 - pd, b.y0 - pd, b.x1 - b.x0 + 2 * pd, b.y1 - b.y0 + 2 * pd);
+      ctx.restore();
+    }
+  }
+}
+const sel = () => state.texts.find(t => t.id === state.selected) || null;
+function addText(base) {
+  const st = styleById(state.styleId);
+  const L = Object.assign({
+    id: nextId++, text: 'Your text', font: 'grotesk', size: 84, weight: 700, color: st.textDefault, autoColor: true,
+    align: 'center', x: 0.5, y: 0.5, spacing: 0, wrap: 0, opacity: 100,
+  }, base || {});
+  state.texts.push(L); state.selected = L.id; buildChips(); syncText(); invalidate();
+  return L;
+}
+function buildChips() {
+  const host = $('#chips'); host.innerHTML = '';
+  state.texts.forEach((L, i) => {
+    const b = h('button', 'chip', (i + 1) + '  ' + (String(L.text).split('\n')[0].slice(0, 18) || 'Empty'));
+    b.type = 'button'; b.setAttribute('aria-pressed', L.id === state.selected);
+    b.addEventListener('click', () => { state.selected = L.id; buildChips(); syncText(); invalidate(); });
+    host.append(b);
+  });
+  $('#tDup').disabled = $('#tDel').disabled = !sel();
+  $('#tHint').hidden = state.texts.length > 0;
+}
+const T = {};
+function buildTextUI() {
+  const host = $('#tFields'), upd = (k, v) => { const L = sel(); if (!L) return; L[k] = v; if (k === 'color') L.autoColor = false; invalidate(); if (k === 'text') buildChips(); };
+  const wrap = (k, c) => { T[k] = c; host.append(c.root); return c; };
+  const ta = h('label', 'ctl'), tn = h('span', 'ctl-top', 'Text or numbers (use Enter for a new line)'), tta = h('textarea');
+  tta.rows = 2; tta.addEventListener('input', () => upd('text', tta.value));
+  ta.append(tn, tta); T.text = { root: ta, set: v => { tta.value = v; } }; host.append(ta);
+  wrap('font', mkSelect({ label: 'Font', value: 'grotesk', options: FONTS.map(f => [f.id, f.label]), onChange: v => {
+    upd('font', v); const f = fontById(v), L = sel();
+    if (L && !f.weights.includes(L.weight)) { L.weight = f.weights[0]; T.weight.set(L.weight); }
+    T.weight.el.disabled = f.weights.length < 2; loadFont(f).then(() => invalidate());
+  } }));
+  wrap('size', mkRange({ label: 'Size (px on a 1080 px wide picture)', min: 12, max: 500, value: 84, editable: true, onInput: v => upd('size', v) }));
+  wrap('weight', mkSelect({ label: 'Weight', value: 700, options: [[400, 'Regular'], [700, 'Bold']], onChange: v => upd('weight', +v) }));
+  const al = h('div'); al.append(h('span', 'lbl', 'Alignment'));
+  const seg = h('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Alignment');
+  for (const [v, t] of [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]) {
+    const b = h('button', null, t); b.type = 'button'; b.dataset.v = v;
+    b.addEventListener('click', () => { upd('align', v); T.align.set(v); });
+    seg.append(b);
+  }
+  al.append(seg); T.align = { root: al, set: v => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)) }; host.append(al);
+  wrap('color', mkColor({ label: 'Colour', value: '#ffffff', onChange: v => upd('color', v) }));
+  wrap('spacing', mkRange({ label: 'Letter spacing', min: -10, max: 60, value: 0, fmt: v => v + '%', onInput: v => upd('spacing', v) }));
+  wrap('wrap', mkRange({ label: 'Wrap long text at', min: 0, max: 100, value: 0, fmt: v => v ? v + '% of width' : 'No wrap', onInput: v => upd('wrap', v) }));
+  wrap('opacity', mkRange({ label: 'Opacity', min: 10, max: 100, value: 100, fmt: v => v + '%', onInput: v => upd('opacity', v) }));
+  wrap('x', mkRange({ label: 'Position, across', min: 0, max: 100, value: 50, fmt: v => v + '%', onInput: v => upd('x', v / 100) }));
+  wrap('y', mkRange({ label: 'Position, down', min: 0, max: 100, value: 50, fmt: v => v + '%', onInput: v => upd('y', v / 100) }));
+}
+function syncText() {
+  const L = sel(); $('#tFields').disabled = !L; $('#tDup').disabled = $('#tDel').disabled = !L;
+  if (!L) return;
+  T.text.set(L.text); T.font.set(L.font); T.size.set(L.size); T.weight.set(L.weight);
+  T.weight.el.disabled = fontById(L.font).weights.length < 2;
+  T.align.set(L.align); T.color.set(L.color); T.spacing.set(L.spacing); T.wrap.set(L.wrap); T.opacity.set(L.opacity);
+  T.x.set(Math.round(L.x * 100)); T.y.set(Math.round(L.y * 100));
+}
+$('#tAdd').addEventListener('click', () => addText());
+$('#tDup').addEventListener('click', () => { const L = sel(); if (L) addText({ ...L, id: undefined, x: clamp(L.x + 0.04, 0, 1), y: clamp(L.y + 0.04, 0, 1) }); });
+$('#tDel').addEventListener('click', () => {
+  const i = state.texts.findIndex(t => t.id === state.selected); if (i < 0) return;
+  state.texts.splice(i, 1); state.selected = state.texts.length ? state.texts[Math.max(0, i - 1)].id : null;
+  buildChips(); syncText(); invalidate();
+});
+function loadFont(f) {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  const fam = f.css.split(',')[0];
+  return Promise.allSettled(f.weights.map(w => document.fonts.load(`${w} 32px ${fam}`)));
+}
+
+/* drag text on the picture */
+let drag = null;
+const toCanvas = e => { const r = out.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+function hitText(pt) {
+  octx.save();
+  try {
+    for (let i = state.texts.length - 1; i >= 0; i--) {
+      const L = state.texts[i], b = layoutText(octx, W, H, L).box, pd = 10;
+      if (pt.x >= b.x0 - pd && pt.x <= b.x1 + pd && pt.y >= b.y0 - pd && pt.y <= b.y1 + pd) return L;
+    }
+  } finally { octx.restore(); }
+  return null;
+}
+out.addEventListener('pointerdown', e => {
+  const L = hitText(toCanvas(e)); if (!L) return;
+  const pt = toCanvas(e); state.selected = L.id; drag = { id: L.id, dx: pt.x / W - L.x, dy: pt.y / H - L.y };
+  out.setPointerCapture(e.pointerId); buildChips(); syncText(); invalidate(); e.preventDefault();
+});
+out.addEventListener('pointermove', e => {
+  const pt = toCanvas(e);
+  if (!drag) { out.style.cursor = hitText(pt) ? 'grab' : 'default'; return; }
+  const L = state.texts.find(t => t.id === drag.id); if (!L) return;
+  L.x = clamp(pt.x / W - drag.dx, 0, 1); L.y = clamp(pt.y / H - drag.dy, 0, 1);
+  T.x.set(Math.round(L.x * 100)); T.y.set(Math.round(L.y * 100)); out.style.cursor = 'grabbing'; invalidate();
+});
+const endDrag = () => { drag = null; out.style.cursor = 'default'; };
+out.addEventListener('pointerup', endDrag); out.addEventListener('pointercancel', endDrag);
+
+/* ───────────────────────── camera + files ───────────────────────── */
+function updateButtons() {
+  $('#bCam').textContent = stream ? 'Stop camera' : 'Start camera';
+  const fz = $('#bFreeze');
+  if (mode === 'live') { fz.textContent = 'Freeze frame'; fz.disabled = false; }
+  else if (stream) { fz.textContent = 'Back to live'; fz.disabled = false; }
+  else { fz.textContent = 'Freeze frame'; fz.disabled = true; }
+  refreshSaveButtons(); updateSaveHint();
+  $('#empty').hidden = mode !== 'none';
+}
+function setMode(m) { mode = m; updateButtons(); invalidate({ analysis: true, thumbs: true }); }
+function stopStream() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; } }
+async function startCamera(deviceId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status('This view can’t open a camera. Use Upload photo, or open the saved file directly in your browser to use the webcam.', true); return;
+  }
+  try {
+    stopStream();
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+    });
+    video.srcObject = stream; await video.play();
+    frozen = null; setMode('live'); status('Camera is on. Use Freeze frame to hold a pose, then add text.');
+    listCameras(deviceId || (stream.getVideoTracks()[0].getSettings().deviceId || ''));
+  } catch (e) {
+    stopStream(); updateButtons();
+    const msg = e && e.name === 'NotAllowedError' ? 'Camera permission is blocked here. Allow the camera for this page in your browser, or use Upload photo.'
+      : e && e.name === 'NotFoundError' ? 'No camera was found on this device. Use Upload photo instead.'
+      : 'The camera couldn’t start' + (e && e.message ? ': ' + e.message : '.');
+    status(msg, true);
+  }
+}
+async function listCameras(current) {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const c = photoCtl.cam, s = c.el; s.innerHTML = '';
+    devs.forEach((d, i) => { const o = h('option', null, d.label || ('Camera ' + (i + 1))); o.value = d.deviceId; s.append(o); });
+    if (current) s.value = current;
+    c.root.hidden = devs.length < 2;
+  } catch (_) { /* ignore */ }
+}
+$('#bCam').addEventListener('click', () => {
+  if (stream) {
+    stopStream(); status('Camera stopped.');
+    setMode(frozen ? 'frozen' : still ? 'still' : 'none');
+  } else startCamera();
+});
+$('#bFreeze').addEventListener('click', () => {
+  if (mode === 'live') {
+    const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0); frozen = c; setMode('frozen'); status('Frame frozen. Choose a style, add text, then save.');
+  } else if (stream) { frozen = null; setMode('live'); status('Back to the live camera.'); }
+});
+$('#bUpload').addEventListener('click', () => $('#file').click());
+$('#eUp').addEventListener('click', () => $('#file').click());
+$('#eCam').addEventListener('click', () => startCamera());
+$('#file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+function loadFile(f) {
+  if (!f || !/^image\//.test(f.type)) { status('That file isn’t an image.', true); return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const s = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    still = c; setMode('still'); status('Photo loaded.');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); status('That image couldn’t be opened.', true); };
+  img.src = url;
+}
+const stage = $('#stage');
+stage.addEventListener('dragover', e => e.preventDefault());
+stage.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+/* ───────────────────────── render loop ───────────────────────── */
+function drawMain() {
+  const st = styleById(state.styleId);
+  octx.save(); st.render(octx, W, H, A, P[st.id]); octx.restore();
+  drawTexts(octx, W, H, true);
+}
+function drawThumbs() {
+  for (const s of STYLES) {
+    const c = tiles[s.id].c, x = c.getContext('2d');
+    x.save(); s.render(x, c.width, c.height, A, P[s.id]); x.restore();
+  }
+}
+let lastLive = 0, lastThumb = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+initLocalStudio();
+  const live = mode === 'live' && video.readyState >= 2 && video.videoWidth > 0;
+  if (live && t - lastLive > 90) { lastLive = t; dirty.analysis = true; dirty.render = true; dirty.thumbs = true; }
+  if (!dirty.render) return;
+  if (dirty.analysis) { const prev = state.detailPx; A = analyse(); dirty.analysis = false; if (state.detailPx !== prev) updateSaveHint(); }
+  drawMain(); dirty.render = false;
+  if (dirty.thumbs && t - lastThumb > (live ? 700 : 220)) { drawThumbs(); dirty.thumbs = false; lastThumb = t; }
+}
+
+/* ───────────────────────── save ───────────────────────── */
+const SIZES = {
+  web:   { label: 'Web, 1920 px on the long side', px: 1920, dpi: 72 },
+  large: { label: 'Large, 3000 px on the long side', px: 3000, dpi: 150 },
+  a4:    { label: 'Print A4, 300 dpi', px: 3508, dpi: 300 },
+  a3:    { label: 'Print A3, 300 dpi', px: 4961, dpi: 300 },
+  a2:    { label: 'Poster A2, 200 dpi', px: 4677, dpi: 200 },
+};
+const saveOpts = { size: 'large', fmt: 'png' };
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function pngWithDpi(b, dpi) {            // adds a pHYs chunk so print software knows the real size
+  const ppm = Math.round(dpi / 0.0254), ch = new Uint8Array(21), dv = new DataView(ch.buffer);
+  dv.setUint32(0, 9); ch.set([0x70, 0x48, 0x59, 0x73], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); ch[16] = 1;
+  dv.setUint32(17, crc32(ch.subarray(4, 17)));
+  const out = new Uint8Array(b.length + 21); out.set(b.subarray(0, 33)); out.set(ch, 33); out.set(b.subarray(33), 54);
+  return out;
+}
+function jpgWithDpi(b, dpi) {            // sets the JFIF density in dots per inch
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF && b[3] === 0xE0 && b[6] === 0x4A && b[7] === 0x46) {
+    b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
+  }
+  return b;
+}
+function makeZip(files) {                 // plain ZIP (stored, no compression: PNG and JPG are already compressed)
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new Uint8Array(30 + nm.length), d = new DataView(lh.buffer);
+    d.setUint32(0, 0x04034b50, true); d.setUint16(4, 20, true); d.setUint16(6, 0x0800, true); d.setUint16(12, 0x21, true);
+    d.setUint32(14, crc, true); d.setUint32(18, size, true); d.setUint32(22, size, true); d.setUint16(26, nm.length, true); lh.set(nm, 30);
+    const cd = new Uint8Array(46 + nm.length), c = new DataView(cd.buffer);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, nm.length, true); c.setUint32(42, offset, true); cd.set(nm, 46);
+    parts.push(lh, f.data); central.push(cd); offset += lh.length + size;
+  }
+  const cdSize = central.reduce((a, c) => a + c.length, 0), end = new Uint8Array(22), e = new DataView(end.buffer);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+function exportSize() {
+  const S = SIZES[saveOpts.size], [rw, rh] = state.aspect.split(':').map(Number), land = rw >= rh;
+  return { S, w: land ? S.px : Math.round(S.px * rw / rh), h: land ? Math.round(S.px * rh / rw) : S.px };
+}
+function updateSaveHint() {
+  const { S, w, h: hh } = exportSize(), cm = v => (v / S.dpi * 2.54).toFixed(1);
+  let t = `${w} × ${hh} px, prints at ${cm(w)} × ${cm(hh)} cm at ${S.dpi} dpi.`;
+  if (mode !== 'none' && state.detailPx) t += ` Your photo gives about ${state.detailPx} px across the picture. The styles redraw sharply at any size, but fine facial detail comes from the photo.`;
+  $('#saveHint').textContent = t;
+}
+function buildSaveCtls() {
+  const host = $('#saveCtls');
+  const sz = mkSelect({ label: 'Size', value: saveOpts.size, options: Object.entries(SIZES).map(([k, v]) => [k, v.label]), onChange: v => { saveOpts.size = v; updateSaveHint(); } });
+  const fm = mkSelect({ label: 'Format', value: saveOpts.fmt, options: [['png', 'PNG, lossless (best quality)'], ['jpg', 'JPG, smaller file']], onChange: v => { saveOpts.fmt = v; } });
+  host.prepend(fm.root); host.prepend(sz.root);
+}
+function refreshSaveButtons() { const off = mode === 'none' || busy; for (const s of ['#bSave', '#bSave2', '#bSaveAll']) $(s).disabled = off; }
+async function deliver(data, name, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  if (downloadsCap) {
+    try { await downloadsCap.save({ filename: name, data: blob }); return 'saved'; }
+    catch (e) { if (e && e.code === 'declined') return 'declined'; throw e; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  return 'saved';
+}
+async function buildImage(st, Ax) {
+  const { S, w, h: hh } = exportSize(), jpg = saveOpts.fmt === 'jpg';
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const x = c.getContext('2d');
+  x.save(); st.render(x, w, hh, Ax, P[st.id]); x.restore(); drawTexts(x, w, hh, false);
+  const blob = await new Promise(r => c.toBlob(r, jpg ? 'image/jpeg' : 'image/png', 0.92));
+  c.width = c.height = 0; dropBigLayers();
+  if (!blob) throw new Error('This size is too large for your browser. Choose a smaller size.');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return { bytes: jpg ? jpgWithDpi(bytes, S.dpi) : pngWithDpi(bytes, S.dpi), name: `portrait-${st.id}-${w}x${hh}.${jpg ? 'jpg' : 'png'}`, type: jpg ? 'image/jpeg' : 'image/png' };
+}
+const tick = () => new Promise(r => setTimeout(r, 40));
+async function saveCurrent() {
+  if (mode === 'none' || busy) return;
+  busy = true; refreshSaveButtons(); const st = styleById(state.styleId);
+  try {
+    status('Rendering ' + st.name + ' at full size…'); await tick();
+    const img = await buildImage(st, analyse(1280));
+    const r = await deliver(img.bytes, img.name, img.type);
+    status(r === 'saved' ? 'Saved ' + img.name + '.' : 'Save cancelled.');
+  } catch (e) { status((e && e.message) || 'The image couldn’t be saved.', true); }
+  busy = false; refreshSaveButtons();
+}
+async function saveAll() {
+  if (mode === 'none' || busy) return;
+  busy = true; refreshSaveButtons();
+  try {
+    const Ax = analyse(1280), files = [];
+    for (let i = 0; i < STYLES.length; i++) {
+      status(`Rendering ${i + 1} of ${STYLES.length}: ${STYLES[i].name}…`); await tick();
+      const img = await buildImage(STYLES[i], Ax); files.push({ name: img.name, data: img.bytes });
+    }
+    status('Packing the ZIP…'); await tick();
+    const { w, h: hh } = exportSize(), name = `portrait-all-styles-${w}x${hh}.zip`;
+    const r = await deliver(makeZip(files), name, 'application/zip');
+    status(r === 'saved' ? `Saved ${name} with ${files.length} images.` : 'Save cancelled.');
+  } catch (e) { status((e && e.message) || 'The ZIP couldn’t be saved.', true); }
+  busy = false; refreshSaveButtons();
+}
+$('#bSave').addEventListener('click', saveCurrent);
+$('#bSave2').addEventListener('click', saveCurrent);
+$('#bSaveAll').addEventListener('click', saveAll);
+
+// Local-only bridge. Image styling remains the supplied reference's canvas code.
+let penJob=null,deviceReady=false,preparingPen=false;
+const penMessage=text=>$('#plotMessage').textContent=text;
+const durationText=seconds=>`${Math.floor(seconds/60)} min ${Math.round(seconds%60)} sec`;
+const plotSnapshot=()=>JSON.stringify({style:state.styleId,params:P[state.styleId],aspect:state.aspect,zoom:state.zoom,x:state.posX,y:state.posY,detail:state.detail,contrast:state.contrast,brightness:state.brightness,texts:state.texts,mode});
+async function localApi(path,data){
+  const response=await fetch(path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'The local request failed.');return result;
+}
+async function refreshPlotter(){
+  try{const d=await localApi('/api/status');deviceReady=d.devices.length>0;
+    $('#plotterStatus').textContent=`Local processing · No AI calls · ₹0 API cost · ${deviceReady?'NextDraw '+d.devices.join(', '):'Plotter disconnected — previews and SVG export work'}`;
+    $('#drawPen').disabled=!deviceReady||!penJob||d.drawing;
+    $('#bPlot').disabled=mode==='none'||preparingPen||d.drawing||!['ascii','words'].includes(state.styleId);
+  }catch(e){$('#plotterStatus').textContent=e.message;$('#drawPen').disabled=true;}
+}
+async function preparePen(){
+  if(preparingPen||mode==='none')return;
+  if(!['ascii','words'].includes(state.styleId)){status('Plotter export supports ASCII and Word portrait. Other styles can be saved as images.',true);return;}
+  if(mode==='live')$('#bFreeze').click();
+  preparingPen=true;$('#bPlot').disabled=true;penJob=null;
+  const snapshot=plotSnapshot(),st=styleById(state.styleId),params={...P[st.id]};
+  try{
+    await document.fonts.ready;
+    const analysis=analyse(1280),canvas=document.createElement('canvas');canvas.width=W*2;canvas.height=H*2;
+    const context=canvas.getContext('2d');
+    // Preserve positive photo tones when moving from a bright-ink screen effect
+    // to a dark pen on light paper. No page-sized filled background is plotted.
+    const luminance=color=>{const rgb=hex2rgb(color);return .299*rgb[0]+.587*rgb[1]+.114*rgb[2];};
+    if(luminance(params.ink)>luminance(params.bg))params.invert=!params.invert;
+    params.bg='#ffffff';params.ink='#111111';
+    st.render(context,canvas.width,canvas.height,analysis,params);
+    const colors=state.texts.map(t=>t.color);try{state.texts.forEach(t=>t.color='#111111');drawTexts(context,canvas.width,canvas.height,false);}finally{state.texts.forEach((t,i)=>t.color=colors[i]);}
+    const image=canvas.toDataURL('image/png'),source=ac.toDataURL('image/png');canvas.width=canvas.height=0;
+    status('Tracing the exact local lettering and estimating pen travel…');
+    const task=await localApi('/api/prepare',{image,source,style:st.id,parameters:{...params,photo:{contrast:state.contrast,detail:state.detail,brightness:state.brightness}}});
+    let job;
+    do{await new Promise(resolve=>setTimeout(resolve,500));job=await localApi('/api/job?id='+encodeURIComponent(task.id));}while(job.state==='preparing');
+    if(job.state==='error')throw Error(job.error);
+    if(plotSnapshot()!==snapshot)throw Error('Settings changed during preparation. Prepare again to use the new settings.');
+    penJob={...job.result,taskId:task.id};
+    $('#penPreview').src=penJob.preview_url;$('#svgDownload').href=penJob.svg_url;
+    $('#plotFacts').textContent=`${durationText(penJob.seconds)} estimated · ${penJob.pen_lifts.toLocaleString()} pen strokes · ${penJob.height_mm} mm high · ₹0 API cost`;
+    penMessage('Inspect this pen-stroke preview before drawing. There is no two-minute cap for lettering.');
+    $('#plotReview').showModal();status('Pen preview ready. The photo was processed locally.');await refreshPlotter();
+  }catch(e){status(e.message,true);}finally{preparingPen=false;await refreshPlotter();}
+}
+$('#bPlot').addEventListener('click',preparePen);
+$('#closePlot').addEventListener('click',()=>$('#plotReview').close());
+$('#drawPen').addEventListener('click',async()=>{
+  if(!penJob||!deviceReady)return;
+  if(!confirm(`Is fresh paper secured, the pen at its tested height, and the drawing area clear?\nEstimated time: ${durationText(penJob.seconds)}.\nClick OK to draw the displayed pen preview.`))return;
+  try{
+    $('#drawPen').disabled=true;$('#closePlot').disabled=true;penMessage('Connecting to NextDraw…');
+    await localApi('/api/draw',{id:penJob.taskId,confirmed:true});
+    let job;do{await new Promise(resolve=>setTimeout(resolve,700));job=await localApi('/api/job?id='+penJob.taskId);penMessage('Drawing. Use the hardware pause button to pause the arm.');}while(job.state==='drawing');
+    if(job.state==='error')throw Error(job.error);
+    penMessage(`Finished in ${durationText(job.actual_seconds)}. Replace the sheet before the next drawing.`);
+  }catch(e){penMessage(e.message);}finally{$('#closePlot').disabled=false;penJob=null;await refreshPlotter();}
+});
+async function initLocalStudio(){
+  await refreshPlotter();setInterval(refreshPlotter,3000);
+  try{const response=await fetch('/api/sample-photo');if(!response.ok)return;const blob=await response.blob();
+    state.styleId='words';selectStyle('words');loadFile(new File([blob],'saved-photo.png',{type:'image/png'}));
+  }catch(e){status('Upload a photo or start the camera to begin.');}
+}
+
+/* ───────────────────────── init ───────────────────────── */
+buildTiles(); buildStyleCtls(); buildPhotoCtls(); buildTextUI(); buildSaveCtls(); buildChips(); syncText(); setSize(); updateButtons();
+
+Promise.allSettled([document.fonts.load("400 32px 'Noto Sans Devanagari'",'जय श्री राम'),document.fonts.load("400 32px 'Noto Sans Kannada'",'ಜೈ ಶ್ರೀ ರಾಮ'),...FONTS.map(loadFont), document.fonts && document.fonts.load ? document.fonts.load(`600 32px ${MONO.split(',')[0]}`) : null])
+  .then(() => invalidate({ thumbs: true }));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => invalidate({ thumbs: true }));
+requestAnimationFrame(loop);
+initLocalStudio();
+
+})();
+</script>
+</body>
+</html>

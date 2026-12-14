@@ -1,0 +1,5 @@
+/frontend/.next/
+/frontend/.next-live/
+/frontend/node_modules/
+/frontend/next-env.d.ts
+/frontend/*.tsbuildinfo

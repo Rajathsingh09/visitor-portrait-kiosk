@@ -71,8 +71,8 @@ class PortraitApp:
         self.text_scope = tk.StringVar(value="Face only")
         self.text_layout = tk.StringVar(value="Tone fill")
         self.text_detail = tk.StringVar(value="Standard")
-        self.text_art_engine = tk.StringVar(value="AI finished artwork")
-        self.text_hint = tk.StringVar(value="AI composes the lettering · Preview the image and estimate before drawing")
+        self.text_art_engine = tk.StringVar(value="Local letters")
+        self.text_hint = tk.StringVar(value="Local processing · No AI calls · ₹0 API cost")
         self.preview_source = None
         self.camera_status = "Starting camera..."
         self.status = tk.StringVar(value="Loading local face models and starting webcam...")
@@ -184,7 +184,7 @@ class PortraitApp:
             picker.grid(row=1, column=col, padx=(0, 12), pady=(4, 8)); setattr(self, attr, picker)
         ttk.Label(self.text_panel, text="Generate with", style="Muted.TLabel").grid(row=2, column=0, sticky="w")
         self.text_engine_picker = ttk.Combobox(self.text_panel, textvariable=self.text_art_engine,
-                                               values=("AI finished artwork", "Local letters"), state="readonly", width=24)
+                                               values=("Local letters", "AI finished artwork"), state="readonly", width=24)
         self.text_engine_picker.grid(row=2, column=1, sticky="w", pady=(0, 10))
         actions = ttk.Frame(self.text_panel); actions.grid(row=3, column=0, columnspan=5, sticky="ew")
         self.text_preview_button = ttk.Button(actions, text="Preview saved photo", command=self.improve_ai)

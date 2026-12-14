@@ -14,7 +14,8 @@ FILES = ["portrait_app.py", "portrait_core.py", "ai_portrait.py", "portrait_log.
          "DEPLOYMENT.txt", "HOW TO USE.txt", "contour-drawing-guide.txt", "contour-reference-examples.svg",
          "models/face_landmarker.task", "models/selfie_multiclass.tflite",
          "dither_portrait.py", "drawing_metrics.py", "test_dither_portrait.py", "DITHERING EXPERIMENT.txt",
-         "text_portrait.py", "test_text_portrait.py", "ai_text_portrait.py", "test_ai_text_portrait.py", "TEXT PORTRAITS.txt", "PROJECTS.txt"]
+         "text_portrait.py", "test_text_portrait.py", "ai_text_portrait.py", "test_ai_text_portrait.py", "TEXT PORTRAITS.txt", "PROJECTS.txt",
+         "local_studio.py", "test_local_studio.py", "LOCAL STUDIO.txt", "Start Local Portrait Studio.cmd", "Start Local Portrait Studio.command"]
 
 
 def build_release():
@@ -26,6 +27,7 @@ def build_release():
     # Source code is bundled with the official API archive, including its licenses.
     payload = {name: (ROOT / name).read_bytes() for name in FILES}
     payload.update({str(path.relative_to(ROOT)).replace('\\','/'):path.read_bytes() for path in (ROOT/'fonts').iterdir() if path.is_file()})
+    payload.update({str(path.relative_to(ROOT)).replace('\\','/'):path.read_bytes() for path in (ROOT/'web').iterdir() if path.is_file()})
     for name in payload:
         if name.endswith((".sh", ".command")):
             payload[name] = payload[name].replace(b"\r\n", b"\n")
@@ -34,7 +36,7 @@ def build_release():
                                    "numpy==2.4.6\nrequests==2.34.2\nuharfbuzz==0.57.0\nfonttools>=4.60,<5\n./vendor/nextdraw_api.zip\n").encode()
     from portrait_core import plot_settings
     payload["plot_settings.json"] = json.dumps(plot_settings(), indent=2).encode()
-    manifest = {"version": "1.3-ai-text-art", "targets": ["Apple Silicon Mac, macOS 15+", "Raspberry Pi 5, 64-bit Raspberry Pi OS"],
+    manifest = {"version": "1.4-local-reference", "targets": ["Apple Silicon Mac, macOS 15+", "Raspberry Pi 5, 64-bit Raspberry Pi OS"],
                 "python": "3.11–3.14", "nextdraw_api": "1.7.5",
                 "tested_host": "Windows 11; Mac/Pi on-device tests pending",
                 "files": {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()}}

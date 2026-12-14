@@ -1,0 +1,15 @@
+@font-face{font-family:'Archivo Black';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/web-archivoblack-ArchivoBlack-Regular.ttf') format('truetype');}
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/web-bebasneue-BebasNeue-Regular.ttf') format('truetype');}
+@font-face{font-family:'Caveat';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/web-caveat-Caveat_wght_.ttf') format('truetype');}
+@font-face{font-family:'DM Serif Display';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/web-dmserifdisplay-DMSerifDisplay-Regular.ttf') format('truetype');}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/web-hankengrotesk-HankenGrotesk_wght_.ttf') format('truetype');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/web-ibmplexmono-IBMPlexMono-Bold.ttf') format('truetype');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/web-ibmplexmono-IBMPlexMono-Regular.ttf') format('truetype');}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/web-ibmplexmono-IBMPlexMono-SemiBold.ttf') format('truetype');}
+@font-face{font-family:'Oswald';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/web-oswald-Oswald_wght_.ttf') format('truetype');}
+@font-face{font-family:'Playfair Display';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/web-playfairdisplay-PlayfairDisplay_wght_.ttf') format('truetype');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/web-spacegrotesk-SpaceGrotesk_wght_.ttf') format('truetype');}
+@font-face{font-family:'Space Mono';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/web-spacemono-SpaceMono-Bold.ttf') format('truetype');}
+@font-face{font-family:'Space Mono';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/web-spacemono-SpaceMono-Regular.ttf') format('truetype');}
+@font-face{font-family:'Noto Sans Devanagari';font-weight:100 900;src:url('/fonts/notosansdevanagari.ttf') format('truetype');}
+@font-face{font-family:'Noto Sans Kannada';font-weight:100 900;src:url('/fonts/notosanskannada.ttf') format('truetype');}

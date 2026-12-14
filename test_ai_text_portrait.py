@@ -51,6 +51,18 @@ class AITextTests(unittest.TestCase):
             self.assertGreater(len(tree.findall('.//{http://www.w3.org/2000/svg}path')),1)
             self.assertEqual(len(tree.findall('.//{http://www.w3.org/2000/svg}text')),0)
 
+    def test_word_contours_request_white_space_without_contradictory_shadow_fill(self):
+        for language,words in DEFAULT_WORDS.items():
+            prompt=text_art_prompt(words=words,language=language,layout='Follow contours')
+            self.assertIn(words,prompt)
+            self.assertIn('readable words themselves follow',prompt)
+            self.assertIn('Leave most of the forehead, cheeks',prompt)
+            self.assertIn('Do not fill shadows with text',prompt)
+            self.assertNotIn('Dark areas are densely packed letters',prompt)
+        # Existing tone-fill and ASCII recipes remain available.
+        self.assertIn('Dark areas are densely packed letters',text_art_prompt(words='CR7'))
+        self.assertIn('one character per grid cell',text_art_prompt(style='ascii'))
+
     def test_empty_or_filled_ai_art_is_rejected_before_driver(self):
         for value in (0,255):
             with patch.object(portrait_core,'estimate_svg') as driver:

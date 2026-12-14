@@ -248,6 +248,18 @@ class AIPortraitTests(unittest.TestCase):
         self.assertIn("systemInstruction", options["json"])
         self.assertEqual(options["json"]["generationConfig"]["responseModalities"], ["TEXT", "IMAGE"])
 
+    def test_gemini_seed_is_sent_only_when_configured(self):
+        image = sample_drawing()
+        _, png = cv2.imencode(".png", image)
+        response = Mock(status_code=200)
+        response.json.return_value = {"candidates": [{"content": {"parts": [
+            {"inlineData": {"data": base64.b64encode(png).decode()}}]}}]}
+        with patch("ai_portrait.requests.post", return_value=response) as post:
+            request_line_art(image, "example-google-key", lambda message: None, provider="Gemini", seed=1102)
+            self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["seed"], 1102)
+            request_line_art(image, "example-google-key", lambda message: None, provider="Gemini")
+            self.assertNotIn("seed", post.call_args.kwargs["json"]["generationConfig"])
+
     def test_gemini_no_image_does_not_fall_back_to_another_provider(self):
         response = Mock(status_code=200)
         response.json.return_value = {"candidates": [{"content": {"parts": [{"text": "No image"}]}, "finishReason": "STOP"}]}
