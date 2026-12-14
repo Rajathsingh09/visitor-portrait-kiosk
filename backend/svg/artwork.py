@@ -9,15 +9,16 @@ import cv2
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw
 
-from backend.generation.service import generate_image
+from backend.generation.service import LEGACY_PATTERN_GUIDE, generate_image
 from backend.svg.portrait import continuous_route, plot_settings
 from backend.styles.catalog import AI_GUIDED_STYLES
-from backend.svg.preparation import (GEMINI_SEEDS, comparison_prompts, fit_strokes, prepare_ai_guide,
+from backend.svg.preparation import (fit_strokes, prepare_ai_guide,
                                  save_ai_photo_qr_variant, save_guided_variant, trace_art)
 from backend.svg.text import word_paths
 from backend.svg.words import outline_paths
 
 from backend.styles.gallery import ROOT, SINGLE_STROKE_STYLES, layout
+from experiments.generators.cmyk import PENS
 
 SVG = "{http://www.w3.org/2000/svg}"
 INKSCAPE = "{http://www.inkscape.org/namespaces/inkscape}"
@@ -35,6 +36,11 @@ def write_atomic(path, contents):
 
 def write_json(path, value):
     write_atomic(path, json.dumps(value, ensure_ascii=False).encode("utf-8"))
+
+
+def read_generation(folder):
+    metadata = folder / "generation.json"
+    return json.loads(metadata.read_text(encoding="utf-8")) if metadata.is_file() else {}
 
 
 def language(text):
@@ -59,8 +65,9 @@ def generate(folder, payload):
     success, encoded = cv2.imencode(".png", result)
     if not success:
         raise ValueError("Could not save the generated artwork.")
-    write_atomic(image, encoded.tobytes())
+    # Recovery can reuse a saved image only after its rendering pipeline was recorded.
     write_json(folder / "generation.json", metadata)
+    write_atomic(image, encoded.tobytes())
 
 
 def parse_svg(path):
@@ -74,12 +81,37 @@ def parse_svg(path):
     return strokes
 
 
+def cmyk_layers(image):
+    """Vectorize the four visible ink colors in the finished Gemini sketch."""
+    hue, saturation, value = cv2.split(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
+    palette = np.uint8([[tuple(bytes.fromhex(color[1:])) for _, _, color, _ in PENS[:3]]])
+    ink_hues = cv2.cvtColor(palette, cv2.COLOR_RGB2HSV)[0, :, 0].astype(np.int16)
+    distances = np.abs(hue[:, :, None].astype(np.int16) - ink_hues)
+    distances = np.minimum(distances, 180 - distances)
+    nearest = distances.argmin(axis=2)
+    layers = []
+    for index, (ink, label, color, _) in enumerate(PENS):
+        if ink == "black":
+            mask = (saturation < 55) & (value < 180)
+        else:
+            mask = (saturation >= 55) & (value >= 80) & (nearest == index) & (distances[:, :, index] <= 22)
+        binary = cv2.cvtColor(np.uint8(~mask) * 255, cv2.COLOR_GRAY2BGR)
+        try:
+            paths = trace_art(binary, min_length=5, keep_dots=False)
+        except ValueError as error:
+            raise ValueError(f"The CMYK sketch cannot be plotted in {label}: {error}") from error
+        layers.append((label, color, paths))
+    return layers
+
+
 def live_layers(folder, payload, config):
     key = payload["style"]
     image = cv2.imread(str(folder / "gemini.png"))
     if image is None:
         raise ValueError("The saved Gemini image could not be opened.")
-    if key in AI_GUIDED_STYLES:
+    if (key in AI_GUIDED_STYLES
+            and read_generation(folder).get("generation_pipeline", LEGACY_PATTERN_GUIDE) == LEGACY_PATTERN_GUIDE):
+        # Existing jobs may already have paid for a tonal guide and have no final SVG yet.
         if payload["subjects"] == "group":
             # The solo guide crop selects its largest component. Keep every head
             # when Gemini returns a group with disconnected silhouettes.
@@ -99,7 +131,12 @@ def live_layers(folder, payload, config):
         return [("Black", "#191919", parse_svg(folder / Path(variant["svg_url"]).name))]
     if key == "words":
         return [("Black", "#191919", outline_paths(image, config))]
-    detailed = key in ("ascii", "dithering", "words")
+    if key == "cmyk":
+        return cmyk_layers(image)
+    if key in ("spiral", "tsp"):
+        paths = trace_art(image, maximum_curves=600, keep_dots=False)
+        return [("Black", "#191919", paths if len(paths) == 1 else [continuous_route(paths, max_bridge=6)])]
+    detailed = key in ("ascii", "dithering", "halftone")
     paths = trace_art(image, min_length=0 if detailed else 5,
                       maximum_curves=100000 if detailed else 12000)
     if key == "continuous":

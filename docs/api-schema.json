@@ -37,7 +37,7 @@
                 "A6"
               ],
               "type": "string",
-              "default": "A5",
+              "default": "A6",
               "title": "Paper Size"
             }
           },
@@ -404,7 +404,8 @@
               "A5",
               "A6"
             ],
-            "title": "Paper Size"
+            "title": "Paper Size",
+            "default": "A6"
           },
           "orientation": {
             "type": "string",
@@ -487,7 +488,6 @@
         "required": [
           "job_id",
           "style",
-          "paper_size",
           "orientation",
           "subjects",
           "photo",

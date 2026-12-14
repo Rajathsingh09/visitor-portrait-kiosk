@@ -11,7 +11,9 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from backend.svg.artwork import generate, prepare, write_json
+from backend.generation.service import DIRECT_GEMINI
+from backend.styles.catalog import AI_GUIDED_STYLES
+from backend.svg.artwork import generate, prepare, read_generation, write_json
 from backend.styles.gallery import MOTION_PROFILE, OUTPUT, ROOT, load_styles
 from backend.config.environment import project_path
 from .store import Store
@@ -96,7 +98,8 @@ class Workflow:
 
     def quote(self, payload):
         price = self.styles[payload["style"]].quote(payload["paper_size"], payload["orientation"], payload["subjects"])
-        measured = self.store.get_drawing_range(payload, MOTION_PROFILE)
+        pipeline = DIRECT_GEMINI if payload["style"] in AI_GUIDED_STYLES else None
+        measured = self.store.get_drawing_range(payload, MOTION_PROFILE, generation_pipeline=pipeline)
         if len(measured) >= 3:
             center = statistics.median(measured)
             price.update(low_seconds=round(center * .85), high_seconds=round(center * 1.25))
@@ -151,8 +154,8 @@ class Workflow:
         demo = payload["generation"] == "demo"
         if not demo:
             generate(folder, payload)
-        generation = folder / "generation.json"
-        gemini_seconds = json.loads(generation.read_text(encoding="utf-8"))["seconds"] if generation.is_file() else None
+        generation = read_generation(folder)
+        gemini_seconds = generation.get("seconds")
         self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds)
         prepare_started = time.monotonic()
         passes = prepare(folder, payload, self.styles[payload["style"]], demo)
@@ -167,6 +170,7 @@ class Workflow:
         first_state = "needs_pen" if payload["plotting"] == "live" and len(passes) > 1 else "ready"
         self.store.change(key, ("preparing",), first_state, passes=passes, pass_index=0, actual_seconds=0,
                           motion_profile=MOTION_PROFILE,
+                          generation_pipeline=generation.get("generation_pipeline"),
                           simulated=payload["plotting"] == "simulate", resume=None,
                           estimate_seconds=round(sum(e["seconds"] for e in estimates)),
                           svg_prepare_seconds=round(estimate_started - prepare_started, 2),

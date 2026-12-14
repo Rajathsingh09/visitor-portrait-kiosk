@@ -10,7 +10,7 @@ Camera access begins here for the live feed. The saved sketch remains an example
 
 ## Screen 2 · Set up and capture
 
-- The visitor chooses **A4, A5, or A6**, **portrait or landscape**, and **single or group**. The initial selection is A5. They match the paper they physically loaded. The camera preview shows the framing in the selected orientation.
+- The visitor chooses **A4, A5, or A6**, **portrait or landscape**, and **single or group**. The initial selection is A6. They load the selected sheet size with the long edge parallel to the plotter base. The camera preview shows the framing in the selected drawing orientation.
 - **Take photo** starts a **five-second countdown** with a translucent number centered over the live feed. Take one photo at the end and transition to Screen 3.
 - The right-pointing slider is a visual placeholder on this screen. The bottom slider is out of scope for this walkthrough.
 - Carry the paper, orientation, and subject selection forward with the captured photo. The proposed retake behavior is to reopen Screen 2 with those settings prefilled. If the visitor changes them and takes a new photo, that capture becomes the basis for the following screens.
@@ -19,7 +19,7 @@ Camera access begins here for the live feed. The saved sketch remains an example
 
 Show the captured photo and a **Retake photo** action. The small right slider opens a style picker inside Screen 3.
 
-1. A square divided diagonally offers **Simple** on top and **Complex** below. These describe quicker and longer drawing times. The time ranges for the two levels still need approval.
+1. A square divided diagonally offers **Simple** on top and **Complex** below. Simple contains One line, Crosshatching, Word Sketch and Clean contours. The other nine styles are Complex. Show an estimated duration on each card.
 2. Selecting either level drops a sheet like a clipboard to reveal its style grid. Style cards are browsable right to left and display the sketch and its name.
 3. The grid and artwork examples reflect the chosen paper, orientation, and solo or group setup. Use saved examples. Where a matching example is pending, label the example clearly.
 4. Selecting a style advances to Screen 4. Both levels follow the same interaction.
@@ -50,4 +50,4 @@ A committed job uses the separate pause and recovery flow for hardware interrupt
 
 ## Decisions for the next walkthrough
 
-Confirm the allocation of generation, drawing, and completion to Screens 5–7. Agree on the timing bands for Simple and Complex, and review the left and right caption treatment against the fixed fit.
+Confirm the allocation of generation, drawing, and completion to Screens 5–7 and review the left and right caption treatment against the fixed fit.

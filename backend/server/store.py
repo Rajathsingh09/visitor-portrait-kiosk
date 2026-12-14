@@ -72,7 +72,7 @@ class Store:
             rows = db.execute(f"SELECT * FROM jobs WHERE state IN ({placeholders}) ORDER BY created", states)
             return [self.read(row) for row in rows]
 
-    def get_drawing_range(self, payload, motion_profile):
+    def get_drawing_range(self, payload, motion_profile, *, generation_pipeline=None):
         with self.connect() as db:
             rows = db.execute("SELECT payload, detail FROM jobs WHERE state='complete' ORDER BY updated DESC LIMIT 200")
             matches = []
@@ -80,7 +80,8 @@ class Store:
                 prior, detail = json.loads(row[0]), json.loads(row[1])
                 matching_layout = all(prior.get(key) == payload.get(key) for key in
                                       ("style", "paper_size", "orientation", "subjects", "subject_count"))
-                if matching_layout and detail.get("motion_profile") == motion_profile:
+                matching_pipeline = generation_pipeline is None or detail.get("generation_pipeline") == generation_pipeline
+                if matching_layout and matching_pipeline and detail.get("motion_profile") == motion_profile:
                     if detail.get("actual_seconds") and not detail.get("simulated"):
                         matches.append(detail["actual_seconds"])
                 if len(matches) == 12:

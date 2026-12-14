@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const API = "/api/kiosk";
 const paperDimensions = { A4: [210, 297], A5: [148, 210], A6: [105, 148] };
-const defaults = { paper_size: "A5", orientation: "portrait", subjects: "single" };
+const defaults = { paper_size: "A6", orientation: "portrait", subjects: "single" };
 const finished = ["complete", "cancelled"];
 const drawingStates = ["ready", "drawing", "interrupted", "needs_pen"];
 const captions = ["top", "bottom", "left", "right"];

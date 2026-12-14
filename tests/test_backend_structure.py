@@ -19,7 +19,10 @@ from backend.config.environment import load_env
 from backend.config.paths import PROJECT_ROOT
 from backend.generation.service import generate_image
 from backend.prompts.compiler import comparison_prompts
-from backend.styles.gallery import load_styles
+from backend.styles.catalog import AI_GUIDED_STYLES
+from backend.styles.gallery import MOTION_PROFILE, load_styles
+from backend.svg.artwork import live_layers, prepare
+from experiments.generators.cmyk import PENS
 from backend.server.store import Store
 from backend.server.workflow import Workflow
 
@@ -56,6 +59,53 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(call.call_args.kwargs['prompt_override'], comparison_prompts({'subject_mode': 'group'})['contour'])
         self.assertNotIn('private-test', json.dumps(metadata))
         self.assertEqual(metadata['prompt_sha256'], hashlib.sha256(metadata['prompt'].encode()).hexdigest())
+
+    def test_kiosk_patterns_generate_finished_art_and_trace_it_without_local_renderers(self):
+        photo = np.zeros((64, 64, 3), np.uint8)
+        catalog, _ = load_styles()
+        for style in AI_GUIDED_STYLES:
+            with self.subTest(style=style), tempfile.TemporaryDirectory() as directory:
+                folder = Path(directory)
+                image = np.full((100, 100, 3), 255, np.uint8)
+                if style == "cmyk":
+                    for index, (_, _, color, _) in enumerate(PENS):
+                        cv2.line(image, (12, 15 + 20 * index), (85, 15 + 20 * index),
+                                 tuple(bytes.fromhex(color[1:]))[::-1], 2)
+                else:
+                    cv2.ellipse(image, (50, 50), (34, 32), 0, 0, 360, (0, 0, 0), 2)
+                with patch("backend.generation.service.request_gemini_line_art", return_value=(image, .5)) as request:
+                    artwork, metadata = generate_image(photo, style, api_key="fixture-key", subject_mode="group",
+                                                       subject_count=3)
+                self.assertIs(artwork, image)
+                request.assert_called_once()
+                self.assertIs(request.call_args.args[0], photo)
+                self.assertIn("every visible person together", request.call_args.kwargs["prompt_override"])
+                self.assertIn("reports 3 people", metadata["prompt"])
+                self.assertEqual(metadata["generation_pipeline"], "direct_gemini")
+                self.assertNotEqual(metadata["prompt"], comparison_prompts({"subject_mode": "group"})[style])
+                self.assertTrue(cv2.imwrite(str(folder / "gemini.png"), artwork))
+                (folder / "generation.json").write_text(json.dumps(metadata), encoding="utf-8")
+                with patch("backend.svg.artwork.save_guided_variant", side_effect=AssertionError("Local pattern")):
+                    passes = prepare(folder, {"style": style, "subjects": "group", "paper_size": "A6",
+                                              "orientation": "portrait", "caption": ""}, catalog[style], demo=False)
+                self.assertEqual([item["name"] for item in passes],
+                                 ["Cyan", "Magenta", "Yellow", "Black"] if style == "cmyk" else ["Black"])
+                np.testing.assert_array_equal(cv2.imread(str(folder / "gemini.png")), artwork)
+                if style in ("spiral", "tsp"):
+                    self.assertEqual((folder / "portrait.svg").read_text().count("<path "), 1)
+
+    def test_saved_tonal_guide_recovery_keeps_the_original_renderer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            photo = np.zeros((64, 64, 3), np.uint8)
+            self.assertTrue(cv2.imwrite(str(folder / "gemini.png"), photo))
+            (folder / "generation.json").write_text('{"generation_pipeline":"ai_guide_then_local_pattern"}')
+            with patch("backend.svg.artwork.prepare_ai_guide", return_value=photo), \
+                 patch("backend.svg.artwork.save_guided_variant", return_value={"svg_url": "/saved.svg"}) as renderer, \
+                 patch("backend.svg.artwork.parse_svg", return_value=[]) as parse:
+                live_layers(folder, {"style": "tsp", "subjects": "single"}, {})
+            renderer.assert_called_once()
+            parse.assert_called_once_with(folder / "saved.svg")
 
     def test_all_thirteen_gallery_assets_are_portable(self):
         styles, sample = load_styles()
@@ -95,6 +145,28 @@ class VisitorContractTests(unittest.TestCase):
         response = json.dumps(self.api.styles('A6', 'portrait', 'group', 2))
         for forbidden in ('ai_prompt', 'prompt_template', 'GEMINI_API_KEY', 'api_key'):
             self.assertNotIn(forbidden, response)
+
+    def test_catalogue_categories_and_a6_default_are_independent_of_layout(self):
+        self.assertEqual(self.api.styles(), self.api.styles("A6"))
+        without_size = {name: value for name, value in self.payload.items() if name != "paper_size"}
+        self.assertEqual(self.api.Draft(**without_size).paper_size, "A6")
+        expected = {"continuous", "hatching", "words", "contour"}
+        for paper in ("A4", "A5", "A6"):
+            for orientation in ("portrait", "landscape"):
+                for subjects in ("single", "group"):
+                    styles = self.api.styles(paper, orientation, subjects)
+                    self.assertEqual(len(styles), 13)
+                    self.assertEqual({row["id"] for row in styles if row["approximate"]["level"] == "simple"}, expected)
+
+    def test_pattern_quotes_use_timings_from_the_current_renderer(self):
+        layout = {"style": "spiral", "paper_size": "A6", "orientation": "portrait", "subjects": "single"}
+        for index in range(3):
+            for pipeline, seconds in (("ai_guide_then_local_pattern", 4000), ("direct_gemini", 100)):
+                key = str(uuid4())
+                self.workflow.store.add(key, layout, f"{pipeline}-{index}", lambda: None)
+                self.workflow.store.change(key, ("queued",), "complete", motion_profile=MOTION_PROFILE,
+                                           generation_pipeline=pipeline, actual_seconds=seconds)
+        self.assertEqual(self.workflow.quote(layout), {"level": "complex", "low_seconds": 85, "high_seconds": 125})
 
     def test_duplicate_submission_persists_once_and_rejects_changed_input(self):
         draft = self.api.Draft(**self.payload)

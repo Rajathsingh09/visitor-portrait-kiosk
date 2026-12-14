@@ -5,7 +5,7 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | Request | Purpose |
 | --- | --- |
 | `GET /config` | Generation and plotting modes |
-| `GET /styles?paper_size=A5&orientation=portrait&subjects=single` | IDs, titles, example URLs, word-input requirement, approximate time ranges and pen-pass count |
+| `GET /styles?paper_size=A6&orientation=portrait&subjects=single` | IDs, titles, example URLs, word-input requirement, approximate time ranges and pen-pass count |
 | `GET /styles/{id}/preview` | Saved example image; no generation |
 | `GET /sample-photo` | Software-demo photo only |
 | `POST /jobs` | Confirm and queue one job |
@@ -13,11 +13,13 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | `POST /jobs/{uuid}/action` | Resume, restart, next pen, retry or cancel |
 | `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
 
-`POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), `paper_size` (`A4`, `A5`, `A6`), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
+`POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, or `A6`, with `A6` as the default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
 
 Unknown fields are rejected. The client cannot submit prompt text, API keys, filesystem paths or a model override. Use the same UUID for an accidental identical resubmission. A changed payload with that UUID returns 409.
 
 The `orientation` field controls how the portrait faces on the sheet. Load A4, A5, and A6 with the long edge parallel to the plotter base for either orientation.
+
+Use `approximate.level` for gallery grouping. `continuous`, `hatching`, `words`, and `contour` are Simple. All other style IDs are Complex. The grouping is independent of the duration estimate.
 
 Job responses expose the original capture as `photo_url`, the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
 

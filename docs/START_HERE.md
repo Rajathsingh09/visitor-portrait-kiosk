@@ -27,7 +27,7 @@ flowchart LR
 
 `backend/prompts/common.json` contains one shared photo paragraph for One line, Clean contours, Cross-hatching and Dithering. `subjects.json` contains the group arrangement rule and the single-person suffix. `styles/<id>.json` contains each style's drawing instructions. `compiler.py` uses `registry.py` to combine those sections.
 
-`tone-guide.json` is the separate Gemini request for styles that use a tonal guide. For single-pen patterns the converters use brightness to control marks such as circle size or point density. CMYK uses colour channels for separate pen passes.
+`kiosk-patterns.json` contains the direct Gemini recipes for Spiral, TSP, Voronoi, Delaunay, Halftone and CMYK. The Style Lab can still use `tone-guide.json` with the earlier local pattern generators.
 
 The active One line and Clean contours prompts are locked to their approved recent exe revisions. One line keeps any visible bindi on the continuous path with a subtle connection. Paper fit and drawing estimates are calculated from the SVG. Cross-hatching retains its Style Refiner prompt. The source fields in the style JSON record the earlier Style Refiner reference, with its artwork and SVGs in `assets/styles/style-refiner-20261214/`.
 
@@ -41,7 +41,7 @@ The original capture, original generated image, final SVG and pen preview are se
 
 The default data directory is `data/`, ignored by Git. Set paths in the root `.env` or process environment. Relative paths resolve against the project root. Copy saved material into the chosen data/library location explicitly when needed; no other chat's output directory is silently used.
 
-All 13 saved style examples are packaged under `assets/styles/`. Six existing styles—spiral, TSP, Voronoi, Delaunay, halftone and CMYK—still use a Gemini tonal guide followed by local mathematical patterns. Their availability and algorithms were retained as requested, not silently converted into direct-AI styles. Their JSON records disclose this pipeline.
+All 13 saved examples are packaged under `assets/styles/`. The six pattern styles use their existing examples and benchmark ranges until new direct outputs are measured. New kiosk jobs trace the finished Gemini image. CMYK traces the four visible inks as separate passes. In-progress jobs with saved tonal guides can still complete with their original recipes.
 
 ## Frontend handoff
 

@@ -478,7 +478,7 @@ class PortraitEngine:
         return result
 
 
-def continuous_route(features):
+def continuous_route(features, *, max_bridge=None):
     """Connect contours with an MST, then Euler-walk them with minimal local retracing.
 
     Curves retain their measured geometry; bridges and retraces are visible ink.
@@ -517,6 +517,8 @@ def continuous_route(features):
             if j not in nearest or candidate[0] < nearest[j][0]:
                 nearest[j] = candidate
         best = min(nearest.values(), key=lambda item: item[0])
+        if max_bridge is not None and best[0] > max_bridge ** 2:
+            raise ValueError("The generated line has a gap too large to draw as one stroke.")
         edges.append((best[1], best[2]))
         joined.add(best[3])
         newest = best[3]

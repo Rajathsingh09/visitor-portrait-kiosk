@@ -30,7 +30,7 @@ Responsibilities are separated by folders in the root README. The kiosk does not
 - A drawing process has exclusive ownership. Recovery cannot assume a trustworthy position after a power cut. It waits for operator action when completion or a resume point is unverified.
 - Saved illustrations and plans can be reused without API calls. No automatic paid retry is introduced.
 
-The visitor catalogue contains 13 styles. Six use the separate tonal guide followed by local pattern generation. The JSON registry holds the active locked revisions for One line, Clean contours and Cross-hatching, with the Style Refiner generation recorded as their reference. Word Sketch uses its own template.
+The visitor catalogue contains 13 styles. Gemini produces the finished artwork for every new live kiosk job, including Spiral, TSP, Voronoi, Delaunay, Halftone and CMYK. Python traces those marks, including the visible inks for CMYK, into pen paths. The Style Lab retains the previous tonal-guide and offline experiments. The JSON registry holds the locked revisions for One line, Clean contours and Cross-hatching. Word Sketch uses its own template.
 
 ## Deployment
 

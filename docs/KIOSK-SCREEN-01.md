@@ -20,7 +20,7 @@ Read the seven large frames down the left in arrow order. The meeting describes 
 
 Show a large square split diagonally. The upper section displays the live camera feed. The lower section fades into part of a saved sketch example. The main **Capture photo** action opens Screen 2. **Start portrait** is an alternative label for this action because the shutter is on Screen 2.
 
-Screen 2 collects A4, A5, or A6, portrait or landscape, and single or group before a five-second capture countdown. A5 is selected by default. The full sequence and the handoff between screens are in the [screen flow](KIOSK-SCREEN-FLOW.md).
+Screen 2 collects A4, A5, or A6, portrait or landscape, and single or group before a five-second capture countdown. A6 is selected by default. The full sequence and the handoff between screens are in the [screen flow](KIOSK-SCREEN-FLOW.md).
 
 ## References for the designer
 

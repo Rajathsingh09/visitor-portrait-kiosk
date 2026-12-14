@@ -1,21 +1,21 @@
 # Visitor Portrait Kiosk Decisions
 
-Updated on 14 December 2026. Use this as the reference for the screen flow, HLD, LLD, and API handoff.
+Updated on 15 December 2026. Use this as the reference for the screen flow, HLD, LLD, and API handoff.
 
 ## Confirmed
 
 - **Locked non-word prompts.** One line (`continuous`) and Clean contours (`contour`) use a single shared photo paragraph. For One line, preserve an existing bindi in black with a short, subtle connection to a nearby contour. The prompt defines the drawing style. Python calculates paper fit and time from the SVG. Cross-hatching (`hatching`) retains its Style Refiner prompt. The JSON records contain the current hashes and the Style Refiner reference hashes. Reference artwork and SVGs live in `../assets/styles/style-refiner-20261214/`.
-- **Tonal guides.** The existing tonal guide has a dedicated file, `../backend/prompts/tone-guide.json`. Single-pen pattern converters use brightness. The CMYK converter uses colour for separate ink passes.
+- **Direct pattern styles.** New kiosk jobs use Gemini to create the finished Spiral, TSP, Voronoi, Delaunay, Halftone and CMYK artwork. Python traces the visible marks into SVG, with separate ink paths for CMYK. The Style Lab retains its tonal-guide and offline experiments.
 
 - **Ownership.** The frontend is designed and built by the user's colleague. The backend team owns the generation, layout, queue, and plotter integration. The handoff includes the HLD, LLD, and API contract so the frontend and backend can be developed independently.
 - **Generation.** Gemini is the only portrait generation mode in the kiosk. The backend keeps the API key in its own configuration. SVG preparation, paper fitting, timing estimates, and sending pen paths to the NextDraw run locally.
 - **Generated image preservation (14 December 2026).** Keep Gemini's finished artwork unchanged for display and storage. Do not apply automatic colour conversion, cleanup, retouching, or enhancement after generation. Python converts the original artwork into SVG pen paths, fits them to the selected paper, and calculates drawing estimates. Keep the original image and the SVG pen preview separately visible. Colour and source-fidelity requirements belong in the generation prompt; show violations for review rather than automatically repairing the image.
 - **Style preset integrity.** Use the saved style prompts and rendering recipes verbatim for both Solo and Group references. Pass group framing separately. Use the same pen-path renderers for examples and record which preset produced each Group preview. Changes to the prompts or recipes require explicit approval.
 - **Word Sketch.** Keep recent exe’s current source-faithful Word Sketch template and 20-character visitor input unchanged during organisation. The template lives in `../backend/prompts/styles/words.json`; its historical reference and current runtime template are separate. Final general-purpose lettering quality remains under review. Do not import Style Refiner’s Word Sketch prompt.
-- **Paper and drawing orientation.** Default to A5, with A4 and A6 also available. Load each sheet at the home corner with its long edge parallel to the plotter base. The visitor selects the loaded size and the desired drawing orientation for solo or group portraits. The backend rotates portrait pen paths into the same physical sheet position used for landscape.
+- **Paper and drawing orientation.** Default to A6, with A4 and A5 also available. Load each sheet at the home corner with its long edge parallel to the plotter base. The visitor selects the loaded size and the desired drawing orientation for solo or group portraits. The backend rotates portrait pen paths into the same physical sheet position used for landscape.
 - **Artwork fit.** Use a centered artwork box at **70% of the usable width and height after an 8 mm margin on each edge**. This fixed rule applies to all three sizes in portrait and landscape. Scale proportionally to fit the entire artwork inside the box. Use the same rule for solo and group portraits and keep the fit regardless of expected drawing time.
 - **Group testing.** Support solo and group portraits. Test groups of up to 10 people for launch. Ten is the test target.
-- **Style selection and timing.** Show saved style examples and group styles by measured completion time. Recalculate the drawing estimate on demand from the final SVG and active plotter settings. Timing informs the visitor's choice, including for larger groups. Browsing and reprinting saved SVGs make zero Gemini calls.
+- **Style selection and timing.** Simple contains One line, Crosshatching, Word Sketch and Clean contours. The other nine styles are Complex. Show saved examples and approximate durations, then recalculate the estimate from the final SVG and active plotter settings. Timing informs the visitor's choice, including for larger groups. Browsing and reprinting saved SVGs make zero Gemini calls.
 - **Motion profile.** All 13 styles use **80% pen-down speed and 75% acceleration** for new jobs. Pen-up speed is 75% in the current plotter settings. The estimator and physical plot use the same saved job profile. Single-stroke styles preserve the prepared route. Multi-stroke styles use NextDraw full reordering for shorter travel between strokes within each pen pass.
 - **Pen warm-up.** Each new pen pass starts with about **2 seconds of pen-down motion**, drawing a filled dot roughly 3 mm across on a secured scrap tab at the home corner. Its center is 2 mm inside each machine axis from home. The drawing estimate includes the warm-up. A fresh-sheet restart primes the pen again and a verified resume continues from the saved point. The visitor's artwork preview and exported portrait SVG show the finished artwork.
 - **Interaction and payment.** Keep the visitor flow short. Collect style-specific input only where it applies, with a 20-character limit for captions or word sketches. Payment is handled manually. The Generate button opens a confirmation popup with a ballpark drawing time before the Gemini request commits the job. Generate, prepare the SVG, and start drawing when the plotter is ready.
@@ -58,12 +58,12 @@ The same reordered crosshatching pass took **5 min 28.3 s** at **80% pen-down sp
 ## Pending
 
 - Check the warm-up mark on the home-corner scrap tab and verify print quality with representative solo and group plots at the locked settings.
-- Review the proposed allocation of Screens 5–7, timing bands, and side captions in the [screen flow](KIOSK-SCREEN-FLOW.md) before finalizing the frontend API handoff.
+- Review the proposed allocation of Screens 5–7 and side captions in the [screen flow](KIOSK-SCREEN-FLOW.md) before finalizing the frontend API handoff.
 
 ## Organisation checkpoint — 14 December 2026
 
 Canonical modules are under `backend/`; Next.js is under `frontend/`; examples/fonts under `assets/`; checks under `tests/`. Root and `kiosk/` Python files are compatibility entry points. Prompts remain backend-only JSON; SQLite remains for durable job state. The generated raster is not retouched; SVG conversion, layout, routing and estimation remain separate operations.
 
-All 13 styles retain their availability. The six AI-guide-plus-local-pattern styles are disclosed in the registry and remain unchanged pending a separate decision. The existing current model, seed values, motion profiles, paper fit and warm-up behavior were preserved.
+All 13 styles remain available. The six pattern styles use the saved examples and reference timing ranges as a baseline until direct Gemini output has been measured. The local tonal-guide recipes remain available in the Style Lab and for recovery of older jobs.
 
 Default recent exe ports are 8800/8801 and its runtime files live in `data/`; no other chat’s files or API credential store were copied. No new paid generation or physical plot is part of this refactor. See [the project guide](START_HERE.md), [HLD](HLD.md), [LLD](LLD.md) and [API contract](API-CONTRACT.md).

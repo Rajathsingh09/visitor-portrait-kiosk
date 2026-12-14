@@ -12,10 +12,12 @@ from backend.config.environment import project_path
 ROOT = PROJECT_ROOT
 OUTPUT = DATA_ROOT
 PAPERS = {"A4": (210, 297), "A5": (148, 210), "A6": (105, 148)}
+DEFAULT_PAPER = "A6"
 MARGIN = 8
 COVERAGE = 0.70
 PEN_MM = 0.35
 SINGLE_STROKE_STYLES = frozenset(("continuous", "tsp", "spiral"))
+SIMPLE_STYLES = frozenset(("continuous", "hatching", "words", "contour"))
 MOTION_PROFILE = "80-75-home-warmup-fixed-paper"
 
 
@@ -37,7 +39,7 @@ class Style:
     width: float
     height: float
 
-    def quote(self, paper="A5", orientation="portrait", subjects="single"):
+    def quote(self, paper=DEFAULT_PAPER, orientation="portrait", subjects="single"):
         center = self.timings.get((paper, orientation))
         if center is None:
             # Older timing CSVs have only the A5 portrait reference.
@@ -48,7 +50,7 @@ class Style:
         group = subjects == "group"
         return {"low_seconds": round(center * (0.65 if group else 0.80)),
                 "high_seconds": round(center * (1.85 if group else 1.30)),
-                "level": "simple" if center <= 300 else "complex"}
+                "level": "simple" if self.key in SIMPLE_STYLES else "complex"}
 
 
 def load_styles():

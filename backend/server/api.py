@@ -15,7 +15,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.svg.artwork import write_atomic
-from backend.styles.gallery import ROOT
+from backend.styles.gallery import DEFAULT_PAPER, ROOT
 from .workflow import Workflow
 
 API = "/api/kiosk"
@@ -48,7 +48,7 @@ class Draft(BaseModel):
 
     job_id: UUID
     style: str = Field(max_length=30)
-    paper_size: Paper
+    paper_size: Paper = DEFAULT_PAPER
     orientation: Orientation
     subjects: Subjects
     subject_count: int | None = Field(default=None, ge=1, le=100)
@@ -128,7 +128,7 @@ def config():
 
 
 @app.get(API + "/styles")
-def styles(paper_size: Paper = "A5", orientation: Orientation = "portrait", subjects: Subjects = "single",
+def styles(paper_size: Paper = DEFAULT_PAPER, orientation: Orientation = "portrait", subjects: Subjects = "single",
            subject_count: int | None = None):
     rows = []
     for item in service.styles.values():
