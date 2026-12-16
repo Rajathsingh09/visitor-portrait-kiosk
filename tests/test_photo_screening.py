@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from PIL import Image
 
 from backend.config.paths import PROJECT_ROOT
-from backend.server import api
+from backend.server import api, photo_screening
 from backend.server.photo_quality import PhotoRejected, check_quality
 from backend.server.photo_screening import PhotoScreeningUnavailable, check_content
 from backend.server.photo_text import check_visible_text
@@ -65,6 +65,7 @@ class PhotoQualityTests(unittest.TestCase):
             bad_photo = data_url(np.full_like(self.solo, 255))
             with (
                 patch.object(api, "service", workflow),
+                patch.object(workflow.network, "reachable", return_value=True),
                 patch("backend.generation.service.request_gemini_line_art") as gemini,
             ):
                 photo_check = api.PhotoCheck(photo=bad_photo, subjects="group")
@@ -93,6 +94,29 @@ class PhotoQualityTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as err:
                 api.photo_check(api.PhotoCheck(photo=data_url(self.solo), subjects="single"))
         self.assertEqual(err.exception.status_code, 503)
+
+    def test_background_preload_uses_the_same_content_and_ocr_sessions(self):
+        with patch.object(photo_screening, "session") as session, patch.object(photo_screening, "content_metadata") as metadata:
+            photo_screening.preload_screening_models()
+        self.assertEqual([call.args[0] for call in session.call_args_list],
+                         [photo_screening.CONTENT_MODEL, *photo_screening.OCR_FILES])
+        metadata.assert_called_once_with()
+
+    def test_undrawable_caption_is_rejected_before_screening_or_queuing(self):
+        draft = api.Draft(job_id=uuid4(), style="continuous", orientation="landscape",
+                          subjects="single", paper_size="A6", photo=data_url(self.solo),
+                          caption="\u200b", caption_position="left", paper_ready=True)
+        with patch.object(api, "service") as service, patch.object(api, "checked_photo") as checked:
+            service.styles = {"continuous": object()}
+            service.generation = "gemini"
+            service.plotting = "simulate"
+            service.store.get.return_value = None
+            with self.assertRaises(HTTPException) as rejected:
+                api.submit(draft)
+            self.assertEqual(rejected.exception.status_code, 422)
+            self.assertEqual(rejected.exception.detail[0]["field"], "body.caption")
+            checked.assert_not_called()
+            service.store.add.assert_not_called()
 
 
 class PhotoContentTests(unittest.TestCase):

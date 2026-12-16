@@ -81,7 +81,7 @@ def layout_options(data):
                 width_mm=width, height_mm=height, margin_mm=8., pen_width_mm=.35)
 
 
-def fit_strokes(strokes, layout):
+def fit_strokes(strokes, layout, *, allow_enlarge=True):
     strokes = [np.asarray(p, dtype=float) for p in strokes if len(p) >= 2]
     if not strokes:
         raise ValueError("No drawable strokes found.")
@@ -95,6 +95,8 @@ def fit_strokes(strokes, layout):
     page = np.array([layout["width_mm"], layout["height_mm"]])
     available = (page - 2 * layout["margin_mm"]) * layout["coverage"]
     scale = min(available / np.maximum(span, 1e-6))
+    if not allow_enlarge:
+        scale = min(1.0, scale)
     return [(p - (lo + hi) / 2) * scale + page / 2 for p in strokes]
 
 

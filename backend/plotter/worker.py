@@ -1,6 +1,5 @@
 """Isolated NextDraw process. The estimate action never opens a serial port."""
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -8,10 +7,10 @@ from pathlib import Path
 from nextdraw import NextDraw
 from nextdrawcore import homing, serial_utils
 from nextdrawcore.nextdraw import NextDraw as CoreNextDraw
-from serial.tools import list_ports
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.plotter.notifications import notify_completion
+from backend.plotter.connection import connected_port
 
 
 def publish(path, value):
@@ -34,14 +33,11 @@ def main():
     job.options.report_time = False
     job.options.progress = False
     if not job.options.preview:
-        ports = [p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x4D8, 0xFD92)]
-        requested = os.environ.get("KIOSK_PLOTTER_PORT")
-        if requested:
-            ports = [port for port in ports if port == requested]
-        if len(ports) != 1:
+        port = connected_port()
+        if port is None:
             publish(result, {"error": "Connect one NextDraw and verify the selected USB port."})
             return
-        job.options.port = ports[0]
+        job.options.port = port
         job.options.port_config = 2
         if action == "resume":
             job.options.mode = "res_plot"

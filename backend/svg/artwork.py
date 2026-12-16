@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw
 
 from backend.generation.service import LEGACY_PATTERN_GUIDE, generate_image
+from backend.svg.branded_frame import branded_frame, caption_bounds
 from backend.svg.portrait import continuous_route, plot_settings
 from backend.styles.catalog import AI_GUIDED_STYLES
 from backend.svg.preparation import (fit_strokes, prepare_ai_guide,
@@ -17,7 +18,7 @@ from backend.svg.preparation import (fit_strokes, prepare_ai_guide,
 from backend.svg.text import word_paths
 from backend.svg.words import outline_paths
 
-from backend.styles.gallery import ROOT, SINGLE_STROKE_STYLES, layout
+from backend.styles.gallery import KIOSK_MOTION_SETTINGS, ROOT, SINGLE_STROKE_STYLES, layout
 from experiments.generators.cmyk import PENS
 
 SVG = "{http://www.w3.org/2000/svg}"
@@ -51,7 +52,7 @@ def language(text):
     return "English"
 
 
-def generate(folder, payload):
+def generate(folder, payload, *, on_dispatch=None):
     image = folder / "gemini.png"
     if image.is_file():
         return
@@ -61,7 +62,7 @@ def generate(folder, payload):
         raise ValueError("The saved visitor photo could not be opened.")
     result, metadata = generate_image(photo, payload["style"], words=words,
         language=language(words), subject_mode=payload["subjects"],
-        subject_count=payload.get("subject_count"))
+        subject_count=payload.get("subject_count"), on_dispatch=on_dispatch)
     success, encoded = cv2.imencode(".png", result)
     if not success:
         raise ValueError("Could not save the generated artwork.")
@@ -160,13 +161,13 @@ def caption_strokes(payload, config, artwork):
     elif side == "right":
         curves = [np.column_stack((-path[:, 1], path[:, 0])) for path in curves]
     low, high = artwork.min(axis=0), artwork.max(axis=0)
-    margin = config["margin_mm"]
     w, h = config["width_mm"], config["height_mm"]
+    left, top, right, bottom = caption_bounds(w, h)
     area = {
-        "top": ([margin, margin], [w - margin, low[1] - 2]),
-        "bottom": ([margin, high[1] + 2], [w - margin, h - margin]),
-        "left": ([margin, margin], [low[0] - 2, h - margin]),
-        "right": ([high[0] + 2, margin], [w - margin, h - margin]),
+        "top": ([left, top], [right, low[1] - 2]),
+        "bottom": ([left, high[1] + 2], [right, bottom]),
+        "left": ([left, top], [low[0] - 2, bottom]),
+        "right": ([high[0] + 2, top], [right, bottom]),
     }[side]
     bounds = np.asarray(area, dtype=float)
     points = np.concatenate(curves)
@@ -178,6 +179,16 @@ def caption_strokes(payload, config, artwork):
         raise ValueError("The caption is too long for that edge. Use fewer characters.")
     midpoint = (points.max(axis=0) + points.min(axis=0)) / 2
     return [(path - midpoint) * scale + bounds.mean(axis=0) for path in curves]
+
+
+def validate_caption(payload):
+    if not payload["caption"]:
+        return
+    config = layout(payload["paper_size"], payload["orientation"])
+    page = np.array([config["width_mm"], config["height_mm"]])
+    # Reserve the largest permitted drawing so preflight can run before artwork exists.
+    half_box = (page - 2 * config["margin_mm"]) * config["coverage"] / 2
+    caption_strokes(payload, config, np.array([page / 2 - half_box, page / 2 + half_box]))
 
 
 def pen_warmup_stroke():
@@ -222,6 +233,40 @@ def render_png(file, layers, width, height):
     temporary.replace(file)
 
 
+def plotter_paths(paths, config):
+    width, height = config["width_mm"], config["height_mm"]
+    if config["orientation"] == "portrait":
+        paths = [np.column_stack((height - path[:, 1], path[:, 0])) for path in paths]
+        width, height = height, width
+
+    paper = config["paper"]
+    registration = os.environ.get(f"KIOSK_{paper}_PAPER_REGISTRATION", "")
+    if registration:
+        try:
+            dx, dy, angle = (float(value) for value in registration.split(","))
+        except ValueError as exc:
+            raise ValueError(f"Set {paper} paper registration to X mm, Y mm, rotation degrees.") from exc
+        if not np.isfinite([dx, dy, angle]).all():
+            raise ValueError(f"{paper} paper registration must use finite values.")
+        radians = np.deg2rad(angle)
+        cosine, sine = np.cos(radians), np.sin(radians)
+        rotation = np.array([[cosine, -sine], [sine, cosine]])
+        center = np.array([width, height]) / 2
+        # Invert the measured paper shift and skew around the sheet center.
+        paths = [(path - center - [dx, dy]) @ rotation + center for path in paths]
+        if paths:
+            points = np.concatenate(paths)
+            if (points < 0).any() or (points > [width, height]).any():
+                raise ValueError(f"{paper} paper registration moves ink outside the plot area.")
+    return paths, width, height
+
+
+def validate_paper_registration(paper, orientation):
+    config = layout(paper, orientation)
+    frame = branded_frame(config["width_mm"], config["height_mm"])
+    plotter_paths([frame], config)
+
+
 def prepare(folder, payload, style, demo):
     config = layout(payload["paper_size"], payload["orientation"])
     if demo:
@@ -233,11 +278,10 @@ def prepare(folder, payload, style, demo):
     else:
         layers = live_layers(folder, payload, config)
     flat = [path for _, _, paths in layers for path in paths]
-    if style.key == "words" and not demo:
-        artwork = layers
-    else:
-        fitted = iter(fit_strokes(flat, config))
-        artwork = [(name, color, [next(fitted) for _ in paths]) for name, color, paths in layers]
+    fitted = iter(fit_strokes(flat, config, allow_enlarge=style.key != "words" or demo))
+    artwork = [(name, color, [next(fitted) for _ in paths]) for name, color, paths in layers]
+    width, height = config["width_mm"], config["height_mm"]
+    frame = branded_frame(width, height)
     extras = caption_strokes(payload, config, np.concatenate([p for _, _, paths in artwork for p in paths]))
     if extras:
         for index, (name, color, paths) in enumerate(artwork):
@@ -246,24 +290,27 @@ def prepare(folder, payload, style, demo):
                 break
         else:
             artwork.append(("Black", "#191919", extras))
-    width, height = config["width_mm"], config["height_mm"]
-    export_svg(folder / "portrait.svg", artwork, width, height)
-    render_png(folder / "preview.png", artwork, width, height)
+    finished = [("Branded frame", "#191919", [frame]), *artwork]
+    export_svg(folder / "portrait.svg", finished, width, height)
+    render_png(folder / "preview.png", finished, width, height)
     settings = plot_settings()
-    settings.update(speed_pendown=80, accel=75)
+    settings.update(KIOSK_MOTION_SETTINGS)
     if style.key not in SINGLE_STROKE_STYLES:
         settings["reordering"] = 2
     write_json(folder / "profile.json", settings)
     passes = []
+    if not any(name == "Black" for name, _, _ in artwork):
+        artwork.append(("Black", "#191919", []))
+    artwork.sort(key=lambda layer: layer[0] != "Black")
     for index, (name, color, paths) in enumerate(artwork):
-        # The sheet's long edge stays along machine X for every paper size.
-        # Rotate portrait artwork before adding the machine-home warm-up.
-        if config["orientation"] == "portrait":
-            paths = [np.column_stack((height - path[:, 1], path[:, 0])) for path in paths]
-            w, h = height, width
-        else:
-            w, h = width, height
+        # The sheet stays in the same physical position for both orientations.
+        # Add the warm-up after converting to machine coordinates.
+        paths, w, h = plotter_paths(paths, config)
+        groups = [(name, color, paths)]
+        if name == "Black":
+            frame_paths, _, _ = plotter_paths([frame], config)
+            groups.insert(0, ("Branded frame", color, frame_paths))
         file = f"pass-{index}.svg"
-        export_svg(folder / file, [(name, color, paths)], w, h, warmup=True)
+        export_svg(folder / file, groups, w, h, warmup=True)
         passes.append({"name": name, "file": file})
     return passes

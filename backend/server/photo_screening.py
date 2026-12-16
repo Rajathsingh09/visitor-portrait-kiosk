@@ -65,6 +65,17 @@ def check_content(scores, metadata):
         raise PhotoRejected("graphic_content", "This photo may contain graphic or violent content. Please retake a regular portrait.")
 
 
+def preload_screening_models():
+    with SCREENING_LOCK:
+        try:
+            for name in (CONTENT_MODEL, *OCR_FILES):
+                session(name)
+            content_metadata()
+        except Exception:
+            LOG.warning("Background screening model loading failed; the next photo check will retry.",
+                        exc_info=True)
+
+
 def screen_photo(photo, subjects):
     # Keep only digests and face counts, so preflight and submission can reuse
     # approval of the exact same sanitized image without retaining the photo.

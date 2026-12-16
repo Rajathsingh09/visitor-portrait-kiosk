@@ -1,6 +1,6 @@
 """One image request with private provenance; the returned artwork is never edited."""
 import hashlib
-from .gemini import GEMINI_IMAGE_MODEL, configured_key, request_gemini_line_art
+from .gemini import GEMINI_IMAGE_MODEL, GeminiRequestError, configured_key, request_gemini_line_art
 from backend.prompts.compiler import comparison_prompts, GEMINI_SEEDS, PROMPT_REVISION, PROMPT_REVISIONS
 from backend.prompts.registry import read_json, style_record
 
@@ -9,10 +9,10 @@ LEGACY_PATTERN_GUIDE = 'ai_guide_then_local_pattern'
 
 
 def generate_image(photo, style, *, words='', language='English', subject_mode='single',
-                   subject_count=None, api_key=None, report=lambda _: None):
+                   subject_count=None, api_key=None, report=lambda _: None, on_dispatch=None):
     key = api_key or configured_key('Gemini')
     if not key:
-        raise ValueError('Set the Gemini key in the local backend before generating.')
+        raise GeminiRequestError("gemini_access")
     options = {'subject_mode': subject_mode}
     if words:
         options.update(words=words, language=language)
@@ -40,7 +40,7 @@ def generate_image(photo, style, *, words='', language='English', subject_mode='
     usage = {}
     seed = record.get('seed', GEMINI_SEEDS.get(style))
     image, seconds = request_gemini_line_art(photo, key, report, prompt_override=prompt,
-                                            usage=usage, seed=seed)
+                                            usage=usage, seed=seed, on_dispatch=on_dispatch)
     return image, {
         'style_id': style, 'subject_mode': subject_mode, 'seconds': seconds,
         'model': GEMINI_IMAGE_MODEL, 'seed': seed,

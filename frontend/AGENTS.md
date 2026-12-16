@@ -1,3 +1,7 @@
+## Visitor Portrait kiosk
+
+This is the deployed copy of Sajal's touchscreen design. Use the [backend API contract](../docs/API-CONTRACT.md) and [confirmed decisions](../docs/KIOSK-DECISIONS.md) for behavior. Keep rendering and motion in the frontend. The backend owns prompts, credentials, artwork preparation, and plotting. Start with [local deployment](../docs/DEPLOYMENT.md) in simulation.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

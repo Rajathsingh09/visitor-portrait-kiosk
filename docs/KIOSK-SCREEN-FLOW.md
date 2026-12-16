@@ -1,6 +1,6 @@
 # Visitor kiosk screen flow
 
-This handoff follows the seven-screen meeting whiteboard and the visitor walkthrough. Screens 1–4 are described below. The mapping of Screens 5–7 is proposed for the next walkthrough. The frontend artist owns layout, visual treatment, and animation. The shared direction is paper on screen, with clean square or rectangular panels, diagonal reveals, and sheet or clipboard movement.
+This handoff follows the seven-screen meeting whiteboard and visitor walkthrough. The frontend artist owns layout, visual treatment, and animation. The shared direction is paper on screen, with clean square or rectangular panels, diagonal reveals, and sheet or clipboard movement.
 
 ## Screen 1 · Welcome and live camera
 
@@ -28,17 +28,17 @@ Show the captured photo and a **Retake photo** action. The small right slider op
 
 Show the visitor photo in one half of the diagonal and a saved **style example** in the other half. Reveal only the controls relevant to the chosen style. Word sketching asks for the text used within the portrait. An optional caption is separate and can be placed at the **left**, **right**, **top**, or **bottom**. Apply the 20-character limit to each text field when present.
 
-The drawing keeps the locked 70% fit when adding a caption. The caption must also fit within the printable margins. Placement and text direction for side captions need visual review.
+The on-screen keyboard is English-only for both text fields. The drawing keeps the locked 70% fit when adding a caption. The caption must also fit within the printable margins. Placement and text direction for side captions need visual review.
 
 **Generate** opens a confirmation popup. Show the selected style, the selected sheet, and an approximate drawing-time range. The popup can also confirm the matching paper is loaded and the area is ready. Dismissing it returns to customization. Until the visitor confirms, they can navigate back to Screen 2 and retake the photo. After confirmation, the job is committed and the paid Gemini request begins.
 
-## After confirmation · Proposed placement for Screens 5–7
+## After confirmation · Screens 5–7
 
 | Screen | Visitor-facing state | Backend behavior |
 | --- | --- | --- |
 | 5 | Creating your sketch | Generate the selected style once, prepare the fitted SVG, and simulate it using the active NextDraw settings. |
-| 6 | Drawing dashboard | Show the actual sketch and the updated drawing estimate. Once the SVG passes validation, start the plot automatically when the machine is available. Show waiting status if another job owns the plotter. |
-| 7 | Finished | Confirm the sheet is ready and provide a way to start a new session. |
+| 6 | Drawing dashboard | Show the fitted pen preview and the updated drawing estimate. When the original Gemini artwork is available, give the visitor a separate view. Once the SVG passes validation, start the plot automatically when the machine is available. Show waiting status if another job owns the plotter. |
+| 7 | Finished | Confirm the sheet is ready, offer the SVG, and provide a way to start a new session. Show measured experience, generation, and plot timings when available. |
 
 A committed job uses the separate pause and recovery flow for hardware interruptions. Keep the photo, generated artwork, and SVG with the job so plot recovery can reuse them. If generation or plot preparation fails, surface the failure and retain whatever work completed.
 
@@ -48,6 +48,6 @@ A committed job uses the separate pause and recovery flow for hardware interrupt
 - **After generation.** Use the final SVG, including any caption, and the current NextDraw settings to calculate the job-specific estimate. Start preparing the preview as soon as the paths are ready.
 - **After drawing.** Record the actual runtime with the style, paper, orientation, and subject count. Update future ranges using comparable completed jobs so one unusual run has limited influence. Keep timings for generation and drawing separately.
 
-## Decisions for the next walkthrough
+## Physical acceptance
 
-Confirm the allocation of generation, drawing, and completion to Screens 5–7 and review the left and right caption treatment against the fixed fit.
+Review caption direction and legibility, pen changes, the warm-up tab and job recovery on the target device with a supervised print.

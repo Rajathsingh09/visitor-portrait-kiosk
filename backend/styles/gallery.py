@@ -18,7 +18,8 @@ COVERAGE = 0.70
 PEN_MM = 0.35
 SINGLE_STROKE_STYLES = frozenset(("continuous", "tsp", "spiral"))
 SIMPLE_STYLES = frozenset(("continuous", "hatching", "words", "contour"))
-MOTION_PROFILE = "80-75-home-warmup-fixed-paper"
+KIOSK_MOTION_SETTINGS = dict(speed_pendown=100, speed_penup=95, accel=95)
+MOTION_PROFILE = "100-95-95-home-warmup-scaled-frame"
 
 
 def layout(paper, orientation):

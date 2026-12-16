@@ -14,8 +14,48 @@ from backend.prompts.registry import desktop_one_line_prompt
 
 IMAGE_MODEL = "gpt-image-2"
 GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
+GEMINI_API_ORIGIN = "https://generativelanguage.googleapis.com"
 EDIT_URL = "https://api.openai.com/v1/images/edits"
 USD_INR_REFERENCE = 92.5699  # RBI/FBIL, 30 November 2026; estimates, before taxes.
+
+GEMINI_ERRORS = {
+    "gemini_billing": "Gemini billing needs attention. Ask the kiosk operator to check credits, billing, or the project’s spend limit.",
+    "gemini_quota": "Gemini has reached a usage limit. Ask the kiosk operator to check quota or try again later.",
+    "gemini_access": "Gemini access needs attention. Ask the kiosk operator to check the API key and project access.",
+    "gemini_timeout": "Gemini took too long to respond. Try again in a moment.",
+    "gemini_unavailable": "The kiosk could not reach Gemini or the service is temporarily unavailable. Try again in a moment.",
+    "gemini_no_image": "Gemini returned no image the kiosk could use. Try again or use a different photo.",
+    "gemini_request": "Gemini could not process this request. Ask the kiosk operator for help.",
+}
+
+
+class GeminiRequestError(ValueError):
+    def __init__(self, code):
+        self.code = code
+        super().__init__(GEMINI_ERRORS[code])
+
+
+def gemini_http_error(response):
+    try:
+        error = response.json().get("error", {})
+        diagnostic = str(error).casefold()
+    except (ValueError, AttributeError):
+        diagnostic = ""
+    status = response.status_code
+    if status == 402 or any(marker in diagnostic for marker in (
+        "billing_disabled", "billing_not_active", "billing_not_enabled", "billing is not enabled", "enable billing",
+        "set up billing", "prepay", "insufficient credits", "credits exhausted", "insufficient funds", "spend cap", "spend limit",
+        "billing account is inactive", "billing account is disabled", "no billing account",
+        "billing account is suspended", "payment required",
+    )):
+        return GeminiRequestError("gemini_billing")
+    if status == 429:
+        return GeminiRequestError("gemini_quota")
+    if status in (401, 403) or any(marker in diagnostic for marker in ("api_key_invalid", "api key not valid", "api key expired")):
+        return GeminiRequestError("gemini_access")
+    if status >= 500:
+        return GeminiRequestError("gemini_unavailable")
+    return GeminiRequestError("gemini_request")
 
 
 def estimate_gemini_cost(usage):
@@ -120,7 +160,8 @@ def request_line_art(bgr, api_key, report=print, provider="OpenAI", subject_mode
 
 
 def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", face_count=1, usage=None,
-                            prompt_override=None, reference_bgr=None, *, framing_context=None, seed=None):
+                            prompt_override=None, reference_bgr=None, *, framing_context=None, seed=None,
+                            on_dispatch=None):
     prompt = prompt_override or subject_prompt(subject_mode, face_count)
     # Preserve small glyphs and dither marks losslessly in an offline sketch input.
     extension = '.png' if reference_bgr is not None else '.jpg'
@@ -131,7 +172,7 @@ def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", f
            "Sending the full group photograph to Gemini for a continuous contour portrait..."
            if subject_mode == "group" else "Sending the selected head crop to Gemini for a continuous contour portrait...")
     started = time.perf_counter()
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_IMAGE_MODEL}:generateContent"
+    endpoint = f"{GEMINI_API_ORIGIN}/v1beta/models/{GEMINI_IMAGE_MODEL}:generateContent"
     parts = [
         {"text": "Image 1 is the offline sketch to enhance. Image 2 is the original photo for identity only."
                   if reference_bgr is not None else
@@ -156,20 +197,17 @@ def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", f
     if seed is not None:
         # Best-effort repeatability per Gemini's GenerationConfig; not a guarantee of identical images.
         body["generationConfig"]["seed"] = int(seed)
+    if on_dispatch is not None:
+        on_dispatch(time.time_ns() // 1_000_000)
     try:
         response = requests.post(endpoint, headers={"x-goog-api-key": api_key.strip()},
                                  json=body, timeout=(15, 180), allow_redirects=False)
     except requests.Timeout as error:
-        raise ValueError("Gemini took too long to respond. No drawing was started.") from error
+        raise GeminiRequestError("gemini_timeout") from error
     except requests.RequestException as error:
-        raise ValueError("Could not reach Gemini. Check the internet connection. No drawing was started.") from error
+        raise GeminiRequestError("gemini_unavailable") from error
     if response.status_code != 200:
-        try:
-            detail = response.json().get("error", {}).get("message", "Request failed")
-        except (ValueError, AttributeError):
-            detail = "Request failed"
-        detail = str(detail).replace(api_key.strip(), "[key]")[:550]
-        raise ValueError(f"Gemini returned HTTP {response.status_code}: {detail}")
+        raise gemini_http_error(response)
     try:
         payload = response.json()
         for candidate in payload.get("candidates", []):
@@ -182,10 +220,9 @@ def request_gemini_line_art(bgr, api_key, report=print, subject_mode="single", f
                         if usage is not None:
                             usage.update(estimate_gemini_cost(payload.get("usageMetadata", {})))
                         return image, round(time.perf_counter()-started, 2)
-        reasons = [c.get("finishReason", "unknown") for c in payload.get("candidates", [])]
     except (ValueError, TypeError, AttributeError) as error:
-        raise ValueError("Gemini did not return a usable line-art image.") from error
-    raise ValueError("Gemini returned no image. Response status: " + ", ".join(reasons))
+        raise GeminiRequestError("gemini_no_image") from error
+    raise GeminiRequestError("gemini_no_image")
 
 
 def trace_centerlines(bgr, minimum_length=10, maximum_curves=300, epsilon=1.1):

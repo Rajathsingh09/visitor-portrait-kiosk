@@ -1,407 +1,853 @@
 "use client";
+// Visitor Portrait — Custom Katte kiosk. Draft 1.
+// One 1080×1920 stage. The card, button, tab and clipboard are persistent elements that move
+// between screens (snappy CSS transitions), as in Sajal's motion study.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { checkPhoto, createJob, getConfig, getJob, getStyles, sendAction } from "./kiosk/api";
+import UploadDialog from "./kiosk/UploadDialog";
+import Sketchy from "./kiosk/Sketchy";
+import {
+  CANCEL_STATES, CAPTION_MAX, COUNTDOWN_OPACITY, COUNTDOWN_SECONDS, DEFAULT_PAPER_SIZE, FILTER_FPS, FILTER_WIDTH,
+  IDLE_PROMPT_SECONDS, IDLE_RESET_SECONDS, JOB_POLL_MS, LEVELS, PAPER_SIZES, PHONE_UPLOAD, STATUS_POLL_MS,
+} from "./kiosk/settings";
+import { sound } from "./kiosk/sound";
+import { drawCover, pencilFromImage, pencilize } from "./kiosk/pencil";
+import { BoardClip, EdgeClip, Icon, PaperCheck, Plotter } from "./kiosk/art";
+import Keyboard from "./kiosk/Keyboard";
+import WifiDialog, { WifiIcon } from "./kiosk/WifiDialog";
 
-const API = "/api/kiosk";
-const paperDimensions = { A4: [210, 297], A5: [148, 210], A6: [105, 148] };
-const defaults = { paper_size: "A6", orientation: "portrait", subjects: "single" };
-const finished = ["complete", "cancelled"];
-const drawingStates = ["ready", "drawing", "interrupted", "needs_pen"];
-const captions = ["top", "bottom", "left", "right"];
+const LANDING_CARD_RATIO = 148 / 210;
+const PAPER_OPTIONS = Object.keys(PAPER_SIZES).map((size) => [size, size]);
+const CAPTION_POSITIONS = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
+const STORAGE_KEY = "visitor-portrait-job";
+const CREATING = ["queued", "creating", "preparing"];
+const DRAWING = ["ready", "drawing"];
+const RECOVERY = ["interrupted", "needs_pen", "failed"];
+const FINISHED = ["complete", "cancelled"];
+const CONNECTION_PROMPTS = {
+  plotter: ["Connect the pen plotter", "Image generation requires a connected plotter."],
+  network: ["Check the internet connection", "Reconnect the kiosk to the internet to generate images."],
+  camera: ["Connect the camera", "The camera needs to be ready before the kiosk can take a photo."],
+};
 
-async function request(path, body, signal) {
-  const response = await fetch(API + path, {
-    ...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
-    cache: "no-store",
-    signal,
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    const detail = data.detail;
-    const error = new Error(typeof detail === "string" ? detail : detail?.[0]?.message || "The kiosk could not complete that step.");
-    error.retakePhoto = response.status === 422 && detail?.[0]?.field === "body.photo";
-    throw error;
+function cameraHasFrame(video, stream) {
+  return video?.srcObject === stream && video?.readyState >= 2 && video.videoWidth > 0 &&
+    stream?.getVideoTracks().some((track) => track.readyState === "live" && !track.muted);
+}
+
+function screenFor(job, phase) {
+  if (!job) return phase;
+  if (DRAWING.includes(job.state)) return "drawing";
+  if (RECOVERY.includes(job.state)) return "recovery";
+  if (FINISHED.includes(job.state)) return "done";
+  return "creating"; // queued, creating, preparing, or anything new from the backend
+}
+
+// Stage geometry (px on the 1080×1920 stage).
+function geometry(screen, orientation) {
+  const P = orientation === "portrait";
+  switch (screen) {
+    case "landing": return { card: { x: 255, y: 420, w: 570, h: 809 }, button: 1300 };
+    case "setup": return { card: P ? { x: 240, y: 290, w: 600, h: 851 } : { x: 60, y: 410, w: 960, h: 677 }, button: 1440 };
+    case "pace": case "style": case "caption":
+      return { card: P ? { x: 310, y: 110, w: 460, h: 652 } : { x: 90, y: 120, w: 900, h: 635 }, button: P ? 700 : 790, board: P ? "right" : "bottom" };
+    case "creating": case "drawing": case "recovery":
+      return { card: P ? { x: 300, y: 370, w: 480, h: 681 } : { x: 90, y: 390, w: 900, h: 635 }, button: 1710 };
+    case "done": return { card: P ? { x: 240, y: 330, w: 600, h: 851 } : { x: 60, y: 430, w: 960, h: 677 }, button: 1500 };
+    default: return { card: { x: 340, y: 760, w: 400, h: 567, hidden: true }, button: 1500 }; // getready
   }
-  return data;
 }
 
-function duration(seconds) {
-  if (!Number.isFinite(seconds)) return "Estimating";
-  const whole = Math.round(seconds);
-  const minutes = Math.floor(whole / 60);
-  return minutes ? `${minutes}m ${whole % 60}s` : `${whole}s`;
+function range(low, high) {
+  if (low == null || high == null) return "a few minutes";
+  const a = Math.max(1, Math.floor(low / 60)), b = Math.max(a, Math.ceil(high / 60));
+  return a === b ? `about ${a} min` : `${a}–${b} min`;
+}
+function clock(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  const m = Math.floor(s / 60);
+  return m ? `${m}m ${String(s % 60).padStart(2, "0")}s` : `${s}s`;
+}
+const length = (text) => Array.from(text).length;
+
+function toDataURL(source, sw, sh, paperSize, orientation, subjects) {
+  const [width, height] = PAPER_SIZES[paperSize];
+  const aspect = orientation === "portrait" ? width / height : height / width;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(Math.min(1440, 1440 * aspect));
+  canvas.height = Math.round(canvas.width / aspect);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const scale = (subjects === "group" ? Math.min : Math.max)(canvas.width / sw, canvas.height / sh);
+  const w = sw * scale, h = sh * scale;
+  ctx.drawImage(source, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h); // un-mirrored: what the plotter draws
+  return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-function range(estimate) {
-  return estimate ? `${Math.max(1, Math.floor(estimate.low_seconds / 60))}–${Math.ceil(estimate.high_seconds / 60)} min` : "Estimate pending";
-}
-
-function fileURL(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
-function Choice({ title, options, value, onChange }) {
-  return <fieldset>
-    <legend>{title}</legend>
-    <div className="choices">{options.map(([key, label]) =>
-      <button key={key} type="button" className="choice" aria-pressed={value === key}
-        onClick={() => onChange(key)}>{label}</button>
-    )}</div>
-  </fieldset>;
-}
-
-function Diagonal({ upper, lower, label }) {
-  return <div className="diagonal" aria-label={label}>
-    <div className="upper">{upper}</div>
-    <div className="lower">{lower}</div>
-  </div>;
-}
-
-function Sheet({ src, orientation, alt, className = "" }) {
-  return <div className={`sheet ${orientation} ${className}`}>
-    {src && <img src={src} alt={alt} />}
-  </div>;
-}
-
-export default function VisitorKiosk() {
-  const [screen, setScreen] = useState(1);
-  const [options, setOptions] = useState(defaults);
+export default function Kiosk() {
+  // ---- visitor choices
+  const [phase, setPhase] = useState("landing");
+  const [paperSize, setPaperSize] = useState(DEFAULT_PAPER_SIZE);
+  const [readyPaper, setReadyPaper] = useState(DEFAULT_PAPER_SIZE);
+  const [orientation, setOrientation] = useState("portrait");
+  const [subjects, setSubjects] = useState("single");
+  const [subjectCount, setSubjectCount] = useState(null);
+  const [photo, setPhoto] = useState("");
+  const [photoSketch, setPhotoSketch] = useState("");
+  const [level, setLevel] = useState(null);
+  const [styleId, setStyleId] = useState(null);
+  const [caption, setCaption] = useState("");
+  const [captionPosition, setCaptionPosition] = useState("bottom");
+  const [words, setWords] = useState("");
+  // ---- backend
   const [config, setConfig] = useState(null);
+  const [online, setOnline] = useState(null);
   const [styles, setStyles] = useState([]);
-  const [camera, setCamera] = useState("loading");
+  const [job, setJob] = useState(null);
+  // ---- ui
+  const [camera, setCamera] = useState("off");
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [cameraPermissionDenied, setCameraPermissionDenied] = useState(false);
+  const [usingPhone, setUsingPhone] = useState(false);
+  const [uploading, setUploading] = useState(false); // QR phone-upload dialog open
   const [countdown, setCountdown] = useState(null);
   const [checkingPhoto, setCheckingPhoto] = useState(false);
-  const [photoRejected, setPhotoRejected] = useState(false);
-  const [sample, setSample] = useState(false);
-  const [photo, setPhoto] = useState("");
-  const [picker, setPicker] = useState(false);
-  const [level, setLevel] = useState("");
-  const [selected, setSelected] = useState("");
-  const [words, setWords] = useState("");
-  const [caption, setCaption] = useState("");
-  const [position, setPosition] = useState("bottom");
+  const [photoError, setPhotoError] = useState("");
+  const [flash, setFlash] = useState(false);
+  const [keyboard, setKeyboard] = useState(null);
+  const [wifiOpen, setWifiOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
-  const [job, setJob] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const media = useRef(null);
+  const [toast, setToast] = useState("");
+  const [idle, setIdle] = useState(0);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [showArtwork, setShowArtwork] = useState(false);
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  const [restoring, setRestoring] = useState(true);
+
   const video = useRef(null);
-  const epoch = useRef(0);
-  const confirmed = useRef(null);
-  const experienceStarted = useRef(null);
+  const stream = useRef(null);
+  const filterCanvas = useRef(null);
+  const started = useRef(null);
+  const jobKey = useRef(null);
+  const lastActivity = useRef(Date.now());
+  const prevState = useRef(null);
+  const photoCheck = useRef(null);
+  const confirmedDraft = useRef(null);
+  const captureTiming = useRef(null);
+  const wifiButton = useRef(null);
 
-  const style = styles.find((item) => item.id === selected);
-  const example = styles.find((item) => item.id === "continuous")?.preview_url || `${API}/styles/continuous/preview`;
+  const screen = screenFor(job, phase);
+  const showWifi = wifiOpen && screen === "landing";
+  const geo = geometry(screen, job?.orientation || orientation);
+  const cardOrientation = job?.orientation || orientation;
   const demo = config?.generation === "demo";
+  const live = config?.plotting === "live";
+  const cameraWanted = !restoring && (screen === "landing" || screen === "setup");
+  const plotterMissing = live && config.plotterConnected === false;
+  const networkMissing = config?.networkAvailable === false;
+  const connectionPrompt = plotterMissing && (!job || job.state === "failed") ? "plotter"
+    : networkMissing && (!job || (job.state === "failed" && !job.artworkUrl)) ? "network"
+    : cameraWanted && camera === "unavailable" && !usingPhone && !uploading ? "camera" : null;
+  const quotedGroupCount = subjectCount > 1 ? subjectCount : null;
 
-  const stopCamera = useCallback(() => {
-    epoch.current += 1;
-    media.current?.getTracks().forEach((track) => track.stop());
-    media.current = null;
-  }, []);
-
-  const startCamera = useCallback(async () => {
-    if (media.current) {
-      if (video.current) video.current.srcObject = media.current;
-      return;
-    }
-    const token = ++epoch.current;
-    setCamera("loading");
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false, video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-      });
-      if (token !== epoch.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      media.current = stream;
-      if (video.current) video.current.srcObject = stream;
-      setCamera("ready");
-    } catch {
-      if (token === epoch.current) setCamera("unavailable");
-    }
-  }, []);
-
-  const attachVideo = useCallback((element) => {
-    video.current = element;
-    if (element && media.current) element.srcObject = media.current;
-  }, []);
-
-  useEffect(() => {
-    request("/config").then(setConfig).catch((e) => setError(e.message));
-    const prior = sessionStorage.getItem("visitor-portrait-job");
-    if (prior) request(`/jobs/${prior}`).then(setJob).catch(() => sessionStorage.removeItem("visitor-portrait-job"));
-    return stopCamera;
-  }, [stopCamera]);
-
-  useEffect(() => {
-    if ((screen === 1 || screen === 2) && !job && !sample) startCamera();
-    else stopCamera();
-  }, [screen, Boolean(job), sample, startCamera, stopCamera]);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    request(`/styles?${new URLSearchParams(options)}`, null, abort.signal)
-      .then(setStyles).catch((e) => { if (e.name !== "AbortError") setError(e.message); });
-    return () => abort.abort();
-  }, [options]);
-
-  useEffect(() => {
-    if (!job || finished.includes(job.state)) return;
-    const abort = new AbortController();
-    const poll = setInterval(() => request(`/jobs/${job.id}`, null, abort.signal)
-      .then(setJob).catch((e) => { if (e.name !== "AbortError") setError(e.message); }), 750);
-    return () => { clearInterval(poll); abort.abort(); };
-  }, [job?.id, job?.state]);
-
-  const capture = useCallback(async () => {
-    setCheckingPhoto(true);
-    setCountdown(null);
-    try {
-      let candidate;
-      if (sample) {
-        const result = await fetch(`${API}/sample-photo?subjects=${options.subjects}`);
-        if (!result.ok) throw new Error("The saved photo is unavailable.");
-        candidate = await fileURL(await result.blob());
-      } else {
-        const live = video.current;
-        if (!live?.videoWidth) throw new Error("The camera is still getting ready. Try again.");
-        const canvas = document.createElement("canvas");
-        const [paperWidth, paperHeight] = paperDimensions[options.paper_size];
-        const aspect = options.orientation === "portrait" ? paperWidth / paperHeight : paperHeight / paperWidth;
-        canvas.width = Math.round(Math.min(1440, 1440 * aspect));
-        canvas.height = Math.round(canvas.width / aspect);
-        const context = canvas.getContext("2d");
-        const scale = (options.subjects === "group" ? Math.min : Math.max)(
-          canvas.width / live.videoWidth, canvas.height / live.videoHeight,
-        );
-        const w = live.videoWidth * scale, h = live.videoHeight * scale;
-        context.fillStyle = "#fff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(live, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-        candidate = canvas.toDataURL("image/jpeg", 0.90);
-      }
-      await request("/photo-check", { photo: candidate, subjects: options.subjects });
-      setPhoto(candidate);
-      setPhotoRejected(false);
-      setPicker(false); setLevel(""); setSelected(""); setWords(""); setCaption("");
-      confirmed.current = null;
-      setScreen(3);
-    } catch (e) {
-      setPhotoRejected(Boolean(e.retakePhoto));
-      setError(e.message);
-    } finally {
-      setCheckingPhoto(false);
-    }
-  }, [sample, options]);
-
-  useEffect(() => {
-    if (countdown === null) return;
-    const timer = setTimeout(() => {
-      if (countdown === 1) capture();
-      else setCountdown(countdown - 1);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [countdown, capture]);
-
-  function change(key, value) {
-    setOptions((current) => ({ ...current, [key]: value }));
-  }
-
-  function retake() {
-    setPicker(false); setLevel(""); setError(""); setPhotoRejected(false); setScreen(2);
-  }
-
-  async function confirm() {
-    if (busy) return;
-    setError("");
-    setBusy(true);
-    try {
-      if (dialog === "generate") {
-        const id = confirmed.current ||= crypto.randomUUID();
-        const committed = await request("/jobs", { job_id: id, style: selected, ...options, photo,
-          experience_started_ms: experienceStarted.current,
-          words: style?.words_required ? words : "", caption, caption_position: position, paper_ready: true });
-        sessionStorage.setItem("visitor-portrait-job", committed.id);
-        setJob(committed);
-      } else {
-        setJob(await request(`/jobs/${job.id}/action`, { action: dialog, paper_ready: true }));
-      }
-      setDialog(null);
-    } catch (e) {
-      if (dialog === "generate" && e.retakePhoto) {
-        setDialog(null);
-        retake();
-        setPhotoRejected(true);
-      }
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function reset() {
-    sessionStorage.removeItem("visitor-portrait-job");
-    confirmed.current = null;
-    experienceStarted.current = null;
-    setJob(null); setScreen(1); setPhoto(""); setSelected(""); setError("");
-    setOptions(defaults); setSample(false); setCaption(""); setWords(""); setPosition("bottom");
-    setPhotoRejected(false);
-  }
-
-  const activeScreen = job ? finished.includes(job.state) ? 7
-    : drawingStates.includes(job.state) ? 6 : 5 : screen;
-  const cameraVideo = <video ref={attachVideo} autoPlay muted playsInline className={options.subjects === "group" ? "contained" : ""} />;
-  const startCapture = () => { setError(""); setCountdown(5); };
-  const actions = {
-    resume: ["Resume drawing?", "Confirm the same sheet is still aligned and the pen is ready."],
-    restart: ["Start again on fresh paper?", "Load the same paper size in the same position and secure the home-corner scrap tab."],
-    next_pen: ["Continue with the next pen?", `Mount the ${job?.passes?.[job.pass_index]?.name || "next"} pen. Keep the sheet and home-corner scrap tab secured.`],
-    cancel: ["Cancel this drawing?", "The plot will be removed from the queue."],
-    retry: ["Retry this sketch?", "If no generated image was saved, retrying sends a new Gemini request."],
+  const style = styles.find((s) => s.id === styleId) || null;
+  const levelRange = (l) => {
+    const list = styles.filter((s) => s.level === l && s.lowSeconds != null && s.highSeconds != null);
+    if (!list.length) return null;
+    return range(Math.min(...list.map((s) => s.lowSeconds)), Math.max(...list.map((s) => s.highSeconds)));
   };
 
-  return <main className="kiosk">
-    <header className="masthead">
-      <span>Visitor Portrait</span>
-      <div>{demo && <span className="mode">Software preview</span>}<span className="step"> {activeScreen} / 7</span></div>
-    </header>
-    {error && !dialog && <p className="error" role="alert">{error}</p>}
+  const notify = useCallback((message) => { setToast(message); sound.error(); }, []);
+  useEffect(() => () => photoCheck.current?.abort(), []);
+  useEffect(() => { if (screen !== "landing") setWifiOpen(false); }, [screen]);
 
-    {activeScreen === 1 && <section className="stack welcome">
-      <h1>Turn your photo into a drawing</h1>
-      <Diagonal label="Live camera and saved sketch example"
-        upper={<>{cameraVideo}{camera !== "ready" && <span className="camera-label">Camera preview</span>}</>}
-        lower={<img src={example} alt="Example of a continuous-line portrait" />} />
-      <button className="primary" onClick={() => { experienceStarted.current = Date.now(); setError(""); setScreen(2); }}>Start portrait</button>
-    </section>}
+  function openWifi() {
+    sound.dim();
+    setWifiOpen(true);
+  }
 
-    {activeScreen === 2 && <section className="stack">
-      <h1>Set up your photo</h1>
-      <p>Load the sheet with its long edge parallel to the plotter base. Choose the paper size and how the drawing should face.</p>
-      <div className="capture-layout">
-        <div className={`camera-box ${options.orientation}`}>
-          {sample ? <img src={`${API}/sample-photo?subjects=${options.subjects}`} alt="Saved sample photo" /> : cameraVideo}
-          {!sample && camera !== "ready" && <span className="camera-label">Camera unavailable</span>}
-          {countdown !== null && <span className="countdown" aria-live="polite">{countdown}</span>}
-        </div>
-        <div className="form" inert={countdown !== null || checkingPhoto}>
-          <Choice title="Paper size" value={options.paper_size} onChange={(v) => change("paper_size", v)}
-            options={Object.keys(paperDimensions).map((paper) => [paper, paper])} />
-          <Choice title="Drawing orientation" value={options.orientation} onChange={(v) => change("orientation", v)}
-            options={[["portrait","Portrait"],["landscape","Landscape"]]} />
-          <Choice title="Who’s in the photo?" value={options.subjects} onChange={(v) => change("subjects", v)}
-            options={[["single","Single"],["group","Group"]]} />
-          {camera === "unavailable" && !sample && <button onClick={startCamera}>Try camera again</button>}
-          {demo && <button onClick={() => setSample(!sample)}>{sample ? "Use live camera" : "Use saved sample photo"}</button>}
-          <button className="primary" onClick={startCapture} disabled={(!sample && camera !== "ready") || countdown !== null || checkingPhoto}>
-            {photoRejected ? "Retake photo" : "Take photo"}
-          </button>
+  function closeWifi() {
+    setWifiOpen(false);
+    requestAnimationFrame(() => wifiButton.current?.focus({ preventScroll: true }));
+  }
+
+  // ---- stage scaling, kiosk hardening
+  useEffect(() => {
+    const fit = () => document.documentElement.style.setProperty("--scale", String(Math.min(window.innerWidth / 1080, window.innerHeight / 1920)));
+    fit();
+    window.addEventListener("resize", fit);
+    const block = (e) => e.preventDefault();
+    window.addEventListener("contextmenu", block);
+    if (new URLSearchParams(location.search).has("kiosk")) document.documentElement.classList.add("kiosk-mode");
+    const activity = () => { lastActivity.current = Date.now(); sound.unlock(); };
+    window.addEventListener("pointerdown", activity, true);
+    return () => { window.removeEventListener("resize", fit); window.removeEventListener("contextmenu", block); window.removeEventListener("pointerdown", activity, true); };
+  }, []);
+
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(""), 6000); return () => clearTimeout(t); }, [toast]);
+
+  // ---- backend status (dot) + restore a job after a page reload
+  useEffect(() => {
+    let alive = true;
+    let retry;
+    const check = () => getConfig().then((c) => { if (alive) { setConfig(c); setOnline(true); } }).catch(() => alive && setOnline(false));
+    check();
+    const t = setInterval(check, STATUS_POLL_MS);
+    const prior = sessionStorage.getItem(STORAGE_KEY);
+    const restore = () => getJob(prior).then((j) => {
+      if (!alive) return;
+      setJob(j); setRestoring(false);
+    }).catch((error) => {
+      if (!alive) return;
+      if (error.status === 404) {
+        sessionStorage.removeItem(STORAGE_KEY); setRestoring(false);
+      } else {
+        retry = setTimeout(restore, STATUS_POLL_MS);
+      }
+    });
+    if (prior) restore(); else setRestoring(false);
+    return () => { alive = false; clearInterval(t); clearTimeout(retry); };
+  }, []);
+
+  // ---- styles for the chosen photo setup
+  useEffect(() => {
+    const abort = new AbortController();
+    getStyles({ paperSize, orientation, subjects, subjectCount: quotedGroupCount }, abort.signal)
+      .then((result) => { if (!abort.signal.aborted) setStyles(result); })
+      .catch((e) => { if (e.name !== "AbortError") setOnline(false); });
+    return () => abort.abort();
+  }, [paperSize, orientation, subjects, quotedGroupCount]);
+
+  // ---- job polling + sounds on state changes
+  useEffect(() => {
+    if (!job || FINISHED.includes(job.state)) return undefined;
+    const abort = new AbortController();
+    const t = setInterval(() => getJob(job.id, abort.signal).then((j) => { if (j) setJob(j); setOnline(true); })
+      .catch((e) => { if (e.name !== "AbortError") setOnline(false); }), JOB_POLL_MS);
+    return () => { clearInterval(t); abort.abort(); };
+  }, [job?.id, job?.state]);
+
+  useEffect(() => {
+    const s = job?.state ?? null;
+    if (s !== prevState.current) {
+      if (s === "complete") sound.done();
+      else if (["failed", "interrupted", "needs_pen"].includes(s)) sound.error();
+      prevState.current = s;
+    }
+    if (job?.id !== jobKey.current) { jobKey.current = job?.id ?? null; setPreviewReady(false); setShowArtwork(false); }
+  }, [job]);
+
+  // time-left clock: counts only while the plotter is actually drawing
+  useEffect(() => {
+    if (job?.state !== "drawing") return undefined;
+    const tick = () => setNow(Date.now() / 1000);
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [job?.state]);
+
+  // ---- camera: on for landing + setup only
+  const stopCamera = useCallback(() => {
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    if (video.current) video.current.srcObject = null;
+  }, []);
+  useEffect(() => {
+    if (!cameraWanted) { setCamera("off"); return undefined; }
+    let cancelled = false;
+    let probeTimer;
+    let startupTimer;
+    const fail = (error) => {
+      if (cancelled) return;
+      cancelled = true;
+      clearTimeout(startupTimer);
+      clearTimeout(probeTimer);
+      stopCamera();
+      setCameraPermissionDenied(error?.name === "NotAllowedError");
+      setCamera("unavailable");
+      setCountdown(null);
+    };
+    const checkFrame = () => {
+      if (cancelled) return;
+      if (!cameraHasFrame(video.current, stream.current)) {
+        probeTimer = setTimeout(checkFrame, 150);
+        return;
+      }
+      clearTimeout(startupTimer);
+      setCamera("ready");
+    };
+    setCamera("starting");
+    setCameraPermissionDenied(false);
+    const media = navigator.mediaDevices;
+    if (!media?.getUserMedia) { fail(); return undefined; }
+    startupTimer = setTimeout(fail, 8000);
+    media.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 } } })
+      .then((s) => {
+        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
+        stream.current = s;
+        for (const track of s.getVideoTracks()) track.addEventListener("ended", fail, { once: true });
+        if (video.current) video.current.srcObject = s;
+        checkFrame();
+      })
+      .catch(fail);
+    return () => {
+      cancelled = true;
+      clearTimeout(startupTimer);
+      clearTimeout(probeTimer);
+      stopCamera();
+    };
+  }, [cameraWanted, cameraAttempt, stopCamera]);
+
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!cameraWanted || camera !== "unavailable" || !media) return undefined;
+    const reconnect = () => setCameraAttempt((attempt) => attempt + 1);
+    media.addEventListener("devicechange", reconnect);
+    return () => media.removeEventListener("devicechange", reconnect);
+  }, [cameraWanted, camera]);
+
+  const attachVideo = useCallback((el) => { video.current = el; if (el && stream.current) el.srcObject = stream.current; }, []);
+
+  // ---- live pencil filter on the landing card (15 fps, low resolution)
+  useEffect(() => {
+    if (screen !== "landing" || camera !== "ready") return undefined;
+    const canvas = filterCanvas.current; if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let timer = 0;
+    const run = () => {
+      const v = video.current;
+      if (v?.videoWidth) {
+        const w = FILTER_WIDTH, h = Math.round(FILTER_WIDTH / LANDING_CARD_RATIO);
+        if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+        drawCover(ctx, v, v.videoWidth, v.videoHeight, w, h, true);
+        ctx.putImageData(pencilize(ctx.getImageData(0, 0, w, h)), 0, 0);
+      }
+      timer = setTimeout(run, 1000 / FILTER_FPS);
+    };
+    run();
+    return () => clearTimeout(timer);
+  }, [screen, camera]);
+
+  // ---- idle handling
+  useEffect(() => {
+    const watched = (!job && !uploading && ["setup", "pace", "style", "caption"].includes(phase)) || screen === "done";
+    if (!watched) { setIdle(0); return undefined; }
+    lastActivity.current = Date.now();
+    const t = setInterval(() => {
+      const secs = Math.floor((Date.now() - lastActivity.current) / 1000);
+      setIdle(secs);
+      if (secs >= IDLE_RESET_SECONDS) { lastActivity.current = Date.now(); screen === "done" ? finish() : resetAll(); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [screen, phase, Boolean(job), uploading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (idle === IDLE_PROMPT_SECONDS && screen !== "done") sound.alert(); }, [idle, screen]);
+
+  // ---- actions
+  function cancelPhotoCheck() {
+    photoCheck.current?.abort();
+    photoCheck.current = null;
+    setCheckingPhoto(false);
+    setPhotoError("");
+  }
+
+  function resetAll() {
+    cancelPhotoCheck();
+    confirmedDraft.current = null;
+    captureTiming.current = null;
+    setPhase("landing"); setPhoto(""); setPhotoSketch(""); setLevel(null); setStyleId(null);
+    setCaption(""); setCaptionPosition("bottom"); setWords(""); setKeyboard(null); setDialog(null); setCountdown(null);
+    setSubjectCount(null);
+    setPaperSize(DEFAULT_PAPER_SIZE); setOrientation("portrait"); setSubjects("single");
+    setUploading(false); setUsingPhone(false); started.current = null;
+  }
+  function finish() { // Resketch → ask for a fresh sheet
+    sessionStorage.removeItem(STORAGE_KEY);
+    setReadyPaper(job?.paperSize || paperSize);
+    setJob(null); setDialog(null); resetAll(); setPhase("getready");
+  }
+
+  // Validate the same framed image that either capture path will submit.
+  const acceptPhoto = useCallback(async (readPhoto, fromCamera) => {
+    if (photoCheck.current) return;
+    const controller = new AbortController();
+    photoCheck.current = controller;
+    setCheckingPhoto(true);
+    setPhotoError("");
+    if (fromCamera) { sound.shutter(); setFlash(true); setTimeout(() => setFlash(false), 160); }
+    try {
+      const capturedAtMs = Date.now();
+      const localStarted = performance.now();
+      const shot = await readPhoto();
+      if (controller.signal.aborted) return;
+      const check = await checkPhoto(shot, subjects, controller.signal);
+      if (controller.signal.aborted) return;
+      captureTiming.current = fromCamera ? {
+        capturedAtMs, preflightMs: Math.round(performance.now() - localStarted),
+      } : null;
+      confirmedDraft.current = null;
+      const count = check.face_count;
+      setSubjectCount(subjects === "group" && Number.isInteger(count) && count >= 1 && count <= 100 ? count : null);
+      setPhoto(shot); setLevel(null); setStyleId(null); setCaption(""); setCaptionPosition("bottom"); setWords("");
+      setPhase("pace"); setTimeout(() => sound.rise(), 120);
+      pencilFromImage(shot).then((s) => s && setPhotoSketch(s));
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setPhotoError(error.message);
+        sound.error();
+      }
+    } finally {
+      if (photoCheck.current === controller) {
+        photoCheck.current = null;
+        setCheckingPhoto(false);
+      }
+    }
+  }, [subjects]);
+
+  const capture = useCallback(() => {
+    try {
+      const v = video.current;
+      if (!cameraHasFrame(v, stream.current)) {
+        stopCamera(); setUsingPhone(false); setCamera("unavailable");
+        return;
+      }
+      acceptPhoto(() => toDataURL(v, v.videoWidth, v.videoHeight, paperSize, orientation, subjects), true);
+    } catch (e) {
+      notify(e.message || "Couldn't take the photo. Try again.");
+    } finally { setCountdown(null); }
+  }, [paperSize, subjects, orientation, notify, acceptPhoto, stopCamera]);
+
+  const acceptImage = useCallback((source) => {
+    acceptPhoto(async () => {
+      const img = new Image();
+      img.src = source;
+      try {
+        await img.decode();
+      } catch {
+        throw new Error("That photo couldn't be opened. Try another one.");
+      }
+      return toDataURL(img, img.naturalWidth, img.naturalHeight, paperSize, orientation, subjects);
+    }, false);
+  }, [paperSize, orientation, subjects, acceptPhoto]);
+
+  const acceptUpload = useCallback((dataUrl) => {
+    setUploading(false);
+    acceptImage(dataUrl);
+  }, [acceptImage]);
+
+  useEffect(() => {
+    if (countdown === null) return undefined;
+    const t = setTimeout(() => {
+      if (countdown <= 1) capture();
+      else { setCountdown(countdown - 1); sound.tick(); }
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [countdown, capture]);
+
+  function onTab() {
+    if (phase === "setup") {
+      cancelPhotoCheck();
+      setCountdown(null);
+      sound.back();
+      setPhase("landing");
+      return;
+    }
+    sound.drop(); setPhoto(""); setPhotoSketch(""); setLevel(null); setStyleId(null); setSubjectCount(null);
+    captureTiming.current = null;
+    setCaption(""); setCaptionPosition("bottom"); setWords(""); setPhase("setup");
+  }
+
+  async function onPrimary() {
+    if (busy || connectionPrompt || showWifi) return;
+    switch (screen) {
+      case "landing": sound.tap(); started.current = Date.now(); setPhase("setup"); break;
+      case "setup":
+        if (countdown !== null || checkingPhoto) return;
+        if (camera === "starting" || camera === "off") { notify("The camera is still waking up."); return; }
+        if (!cameraHasFrame(video.current, stream.current)) {
+          stopCamera(); setUsingPhone(false); setCamera("unavailable"); return;
+        }
+        sound.tick(); setCountdown(COUNTDOWN_SECONDS); break;
+      case "style": if (style) { sound.tap(); setPhase("caption"); } break;
+      case "caption":
+        if (style?.wordsRequired && !words.trim()) { notify("Add the words for this style first."); return; }
+        sound.dim(); setDialog({ kind: "generate" }); break;
+      case "creating": case "drawing": if (job && CANCEL_STATES.includes(job.state)) { sound.dim(); setDialog({ kind: "cancel" }); } break;
+      case "recovery": {
+        if (job.state === "failed") return runAction("retry");
+        if (job.state === "needs_pen") { sound.dim(); return setDialog({ kind: "next_pen" }); }
+        sound.dim(); setDialog({ kind: job.resume ? "resume" : "restart" }); break;
+      }
+      case "done": sound.tap(); finish(); break;
+      case "getready": sound.ready(); resetAll(); break;
+      default: break;
+    }
+  }
+
+  async function runAction(action) {
+    if (!job) return;
+    setBusy(true);
+    try {
+      const next = await sendAction(job.id, action);
+      setJob(next); setDialog(null); sound.confirm();
+    } catch (e) { showRequestError(e); } finally { setBusy(false); }
+  }
+
+  function showRequestError(error) {
+    if (error.code === "plotter_disconnected") {
+      setConfig((c) => ({ ...c, plotting: "live", plotterConnected: false }));
+    } else if (error.code === "network_unavailable") {
+      setConfig((c) => ({ ...c, networkAvailable: false }));
+    } else notify(error.message);
+  }
+
+  async function onConfirm() {
+    if (!dialog || busy || connectionPrompt) return;
+    if (dialog.kind !== "generate") return runAction(dialog.kind);
+    setBusy(true);
+    try {
+      const options = {
+        style: style.id, paperSize, orientation, subjects, subjectCount: quotedGroupCount,
+        words: style.wordsRequired ? words : "", caption, captionPosition, experienceStartedMs: started.current,
+        ...captureTiming.current,
+      };
+      const signature = JSON.stringify(options);
+      if (confirmedDraft.current?.signature !== signature || confirmedDraft.current?.photo !== photo) {
+        confirmedDraft.current = { signature, photo, id: crypto.randomUUID(), confirmedAtMs: Date.now() };
+      }
+      const { id: jobId, confirmedAtMs } = confirmedDraft.current;
+      const created = await createJob({ ...options, photo, jobId, confirmedAtMs });
+      sessionStorage.setItem(STORAGE_KEY, created.id);
+      setDialog(null); setKeyboard(null); setJob(created); sound.confirm(); setTimeout(() => sound.drop(), 80);
+    } catch (e) {
+      if (e.status === 422 && e.field === "body.photo") {
+        setDialog(null); setKeyboard(null); setPhase("setup"); setPhotoError(e.message);
+        sound.error();
+      } else if (e.status === 422 && e.field === "body.caption") {
+        setDialog(null); notify(e.message); setKeyboard("caption");
+      } else showRequestError(e);
+    } finally { setBusy(false); }
+  }
+
+  async function recheckConnection() {
+    if (connectionPrompt === "camera") {
+      setCameraAttempt((attempt) => attempt + 1);
+      return;
+    }
+    setBusy(true);
+    try {
+      setConfig(await getConfig());
+      setOnline(true);
+    } catch (e) { notify(e.message); } finally { setBusy(false); }
+  }
+
+  // ---- labels
+  const primaryLabel = {
+    landing: restoring ? "Reconnecting…" : "Sketch", setup: checkingPhoto ? "Checking photo…" : photoError ? "Retake photo" : "Capture",
+    pace: "Next", style: "Next", caption: "Next",
+    creating: job && CANCEL_STATES.includes(job.state) ? "Cancel" : null,
+    drawing: job && CANCEL_STATES.includes(job.state) ? "Cancel" : null,
+    recovery: job?.state === "failed" ? "Try again" : job?.state === "needs_pen" ? "Pen is ready" : job?.resume ? "Resume" : "Start again",
+    done: "Resketch", getready: "Ready",
+  }[screen];
+  const primaryDisabled = restoring || (screen === "pace") || (screen === "style" && !style)
+    || (screen === "setup" && (countdown !== null || checkingPhoto)) || busy;
+  const primarySecondary = (screen === "creating" || screen === "drawing");
+
+  const photoSrc = photo || job?.photoUrl || "";
+  const showLive = screen === "landing" || screen === "setup";
+  const teaser = (screen === "style" || screen === "caption") && style ? style.previewUrl : null;
+  const jobView = job?.state !== "cancelled" && ["creating", "drawing", "recovery", "done"].includes(screen);
+  const passElapsed = job?.state === "drawing" && job.startedSeconds != null ? Math.max(0, now - job.startedSeconds) : 0;
+  const timeLeft = job?.estimateSeconds != null ? job.estimateSeconds - (job.actualSeconds ?? 0) - passElapsed : null;
+  const card = geo.card;
+  const statusTop = card.y + card.h + 56;
+
+  return <main className="viewport">
+    <div className={`stage s-${screen}`} data-screen={screen}>
+      {screen === "landing" && <img className="doodles" src="/kiosk/img/doodles.svg" alt="" />}
+      {screen === "landing" && !connectionPrompt && <button ref={wifiButton} type="button" className="wifi-btn"
+        aria-label="Wi-Fi settings" aria-haspopup="dialog" aria-expanded={showWifi} onClick={openWifi}>
+        <WifiIcon />
+      </button>}
+
+      {/* ---------- headlines (per screen) ---------- */}
+      <Header screen={screen} job={job} />
+
+      {/* ---------- the card ---------- */}
+      <div className={`card ${card.hidden ? "hidden" : ""} ${cardOrientation}`}
+        style={{ transform: `translate(${card.x}px, ${card.y}px)`, width: card.w, height: card.h }}>
+        <div className="card-inner">
+          {showLive && <video ref={attachVideo} className={`layer live ${subjects}`} autoPlay muted playsInline />}
+          {showLive && camera !== "ready" && <div className="layer camera-msg">{camera === "unavailable" ? <>Camera not found<small>{PHONE_UPLOAD ? "Tap Sketch, then Upload photo." : ""}</small></> : "Waking the camera…"}</div>}
+          {!showLive && photoSrc && <img className="layer" src={photoSrc} alt="Your photo" />}
+          {showLive && <canvas ref={filterCanvas} className={`layer diag ${screen === "landing" && camera === "ready" ? "on" : ""}`} />}
+          {teaser && <img key={teaser} className="layer diag on pop" src={teaser} alt={`${style.title} example`} />}
+          {jobView && photoSketch && <img className={`layer diag ${previewReady ? "" : "on"}`} src={photoSketch} alt="" />}
+          {jobView && job?.previewUrl && <img key={job.previewUrl} className={`layer pen-preview diag ${previewReady ? "on full" : ""}`}
+            src={job.previewUrl} alt="Pen preview" onLoad={() => setPreviewReady(true)} />}
+          {jobView && showArtwork && job?.artworkUrl && <img className="layer generated-artwork" src={job.artworkUrl} alt="Original Gemini artwork" />}
+          {countdown !== null && <div className="countdown" key={countdown} style={{ opacity: COUNTDOWN_OPACITY }}>{countdown}</div>}
+          {flash && <div className="flash" />}
         </div>
       </div>
-      {checkingPhoto && <p role="status">Checking photo…</p>}
-    </section>}
 
-    {activeScreen === 3 && <section className="stack">
-      <h1>{picker ? "Choose a style" : "Review your photo"}</h1>
-      <div className="review-layout">
-        <div className="stack">
-          <Sheet src={photo} orientation={options.orientation} alt="Captured photo" className="photo-sheet" />
-          <button onClick={retake}>Retake photo</button>
-        </div>
-        {!picker ? <button className="primary" onClick={() => setPicker(true)}>Choose a style →</button>
-          : <div className="style-panel">
-              <div className="levels" aria-label="Drawing time categories">
-                <button className="simple" aria-pressed={level === "simple"} onClick={() => setLevel("simple")}>Simple</button>
-                <button className="complex" aria-pressed={level === "complex"} onClick={() => setLevel("complex")}>Complex</button>
+      {/* ---------- landing polaroid with the plotter ---------- */}
+      <div className={`polaroid landing-polaroid ${screen === "landing" ? "in" : ""}`}>
+        <Plotter className="plotter" /><span>Drawn by a machine, line by line.</span>
+      </div>
+      {screen === "landing" && <p className="tagline">Come curious. Go custom.</p>}
+
+      {/* ---------- setup controls ---------- */}
+      <div className={`setup-controls ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}>
+        <Toggle label="People" value={subjects} options={[["single", "Single"], ["group", "Group"]]} onChange={(v) => { sound.toggle(); setSubjects(v); }} />
+        <Toggle label="Orientation" className="toggle-orientation" value={orientation} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} onChange={(v) => { sound.toggle(); setOrientation(v); }} />
+        <Toggle label="Paper size" value={paperSize} options={PAPER_OPTIONS} withIcons={false} onChange={(v) => { sound.toggle(); setPaperSize(v); }} />
+      </div>
+      {PHONE_UPLOAD && <button className={`secondary upload-btn ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}
+        onClick={() => { sound.dim(); setUploading(true); }}>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="9" y="3" width="22" height="34" rx="5" fill="none" stroke="currentColor" strokeWidth="3.5" /><path d="M20 26V12M14 17l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        Upload photo</button>}
+      {screen === "setup" && <p className="privacy">
+        {demo ? "The photo check runs locally. The software preview uses saved artwork."
+          : "The kiosk checks your photo locally. Confirming your sketch sends the accepted photo for illustration."}
+      </p>}
+
+      {/* ---------- clipboard ---------- */}
+      <div className={`clipboard ${geo.board || (orientation === "portrait" ? "right" : "bottom")} ${geo.board ? "in" : ""}`} inert={!geo.board}>
+        <div className="board">
+          <BoardClip className="board-clip" />
+          <div className="sheet">
+            {screen === "pace" && <div className="sheet-content" key="pace">
+              <p className="step">02 · Pick a pace</p>
+              <h2>How should we draw you?</h2>
+              {subjects === "group" && subjectCount != null && <p className="group-count">{subjectCount === 1 ? "One face detected. Check everyone is in frame." : `Faces detected · ${subjectCount}`}</p>}
+              <div className="pace-tile">
+                {["simple", "complex"].map((l) => <button key={l} className={`pace ${l}`} onClick={() => { sound.pick(); setLevel(l); setStyleId(null); setPhase("style"); }}>
+                  <Sketchy shape={l === "simple" ? "upper" : "lower"} seed={l === "simple" ? 3 : 7} fill />
+                  <strong>{LEVELS[l].title}</strong><span>{levelRange(l) || "—"}</span>
+                </button>)}
               </div>
-              {level && <div className="gallery" aria-label={`${level} styles`}>
-                {styles.filter((item) => item.approximate.level === level).map((item) =>
-                  <button key={item.id} className="style-card" onClick={() => { setSelected(item.id); setError(""); setScreen(4); }}>
-                    <Sheet src={item.preview_url} orientation={options.orientation} alt={`${item.title} example`} />
-                    <strong>{item.title}</strong><span>{range(item.approximate)}</span>
-                  </button>
-                )}
-                {styles.every((item) => item.approximate.level !== level) && <p>Choose the other timing category to see more styles.</p>}
-              </div>}
             </div>}
-      </div>
-    </section>}
-
-    {activeScreen === 4 && style && <section className="stack">
-      <h1>{style.title}</h1>
-      <div className="review-layout">
-        <div className="stack">
-          <Diagonal label="Captured photo and style example" upper={<img src={photo} alt="Captured photo" />}
-            lower={<img src={style.preview_url} alt="Saved style example" />} />
-          <span className="muted">Photo and style example</span>
+            {screen === "style" && <div className="sheet-content" key="style">
+              <p className="step">03 · Pick a style <button className="chip" onClick={() => { sound.back(); setPhase("pace"); }}>← Change pace</button></p>
+              <h2>{LEVELS[level]?.title || "Styles"}</h2>
+              {subjects === "group" && <p className="group-count">Style examples use a sample portrait.</p>}
+              <div className="style-grid">
+                {styles.filter((s) => s.level === level).map((s) => <button key={s.id}
+                  className={`style-card ${level} ${styleId === s.id ? "picked" : ""}`} onClick={() => { sound.pick(); setStyleId(s.id); }}>
+                  <span className="teaser"><img src={s.previewUrl} alt="" /><Sketchy shape="rect" seed={s.id.length * 5} /></span>
+                  <strong>{s.title}</strong><span>{range(s.lowSeconds, s.highSeconds)}</span>
+                </button>)}
+                {!styles.some((s) => s.level === level) && <p className="empty">No styles here right now. Try the other pace.</p>}
+              </div>
+            </div>}
+            {screen === "caption" && <div className="sheet-content" key="caption">
+              <p className="step">04 · Sign it</p>
+              <h2>Add a caption</h2>
+              {style?.wordsRequired && <Field label="Words in your portrait" value={words} onOpen={() => { sound.keyboard(); setKeyboard("words"); }} />}
+              <Field label="Caption (optional)" value={caption} onOpen={() => { sound.keyboard(); setKeyboard("caption"); }} />
+              {caption.trim() && <div className="caption-position"><span>Place caption</span>
+                <Toggle label="Caption position" value={captionPosition} options={CAPTION_POSITIONS} withIcons={false} onChange={(value) => { sound.toggle(); setCaptionPosition(value); }} />
+              </div>}
+              <div className="caption-foot">
+                <div className="polaroid small"><Plotter className="plotter" /></div>
+                <p><strong>{style?.title}</strong><br />{range(style?.lowSeconds, style?.highSeconds)} on the plotter</p>
+              </div>
+            </div>}
+          </div>
         </div>
-        <div className="form">
-          {style.words_required && <label>Words in the portrait <input value={words} maxLength={20}
-            onChange={(e) => setWords(e.target.value)} placeholder="Up to 20 characters" /></label>}
-          <label>Caption (optional) <input value={caption} maxLength={20} onChange={(e) => setCaption(e.target.value)} placeholder="Up to 20 characters" /></label>
-          {caption.trim() && <Choice title="Caption position" options={captions.map((p) => [p, p[0].toUpperCase() + p.slice(1)])}
-            value={position} onChange={setPosition} />}
-          <div className="row"><button onClick={() => setScreen(3)}>Back</button><button onClick={retake}>Retake photo</button></div>
-          <button className="primary" disabled={style.words_required && !words.trim()} onClick={() => { setError(""); setDialog("generate"); }}>Generate</button>
-        </div>
       </div>
-    </section>}
 
-    {activeScreen === 5 && job && <section className="stack centered" aria-live="polite">
-      <h1>{job.state === "failed" ? "Your sketch needs attention" : "Creating your sketch"}</h1>
-      <Sheet src={job.photo_url} orientation={job.orientation} alt="Your captured photo" className="photo-sheet" />
-      {job.state === "failed" ? <>
-        <p className="error">{job.error}</p>
-        <div className="row"><button onClick={() => setDialog("retry")}>Retry</button><button onClick={() => setDialog("cancel")}>Cancel</button></div>
-      </> : <p>{job.state === "queued" ? "Waiting for its turn" : job.state === "preparing" ? "Preparing the SVG and drawing estimate" : "Preparing the illustration"}</p>}
-    </section>}
+      {/* ---------- creating / drawing / recovery status ---------- */}
+      {["creating", "drawing", "recovery"].includes(screen) && job && <div className="status-block" style={{ top: statusTop }}>
+        {screen !== "recovery" && <>
+          <div className="polaroid status-polaroid"><Plotter className="plotter" speed={screen === "drawing" ? 1 : 0.8} /></div>
+          <div className="status-text">
+            <p className="status-title">{job.styleTitle}</p>
+            {screen === "creating" ? <p>{job.state === "queued" ? "Waiting for its turn…" : job.state === "preparing" ? "Preparing pen paths…" : "Creating your sketch…"}</p>
+              : <><p>{job.state === "ready" ? "Waiting for the plotter" : job.simulated ? "Simulating the drawing" : "Estimated time left"}
+                {timeLeft != null && !job.simulated && job.state === "drawing" && <> · <strong>{clock(timeLeft)}</strong></>}</p>
+                {job.estimateSeconds != null && <p>SVG drawing estimate · <strong>{clock(job.estimateSeconds)}</strong></p>}
+                {live && job.state === "drawing" && <p>Use the NextDraw Pause button to interrupt the drawing.</p>}</>}
+          </div>
+        </>}
+        {screen === "recovery" && <Recovery job={job} demo={demo} busy={busy} onAction={(kind) => { sound.dim(); setDialog({ kind }); }} />}
+        {job.artworkUrl && job.state !== "failed" && <button type="button" className="test-link artifact-link" onClick={() => setShowArtwork(!showArtwork)}>{showArtwork ? (job.previewUrl ? "Show pen preview" : "Show photo") : "Show Gemini artwork"}</button>}
+      </div>}
 
-    {activeScreen === 6 && job && <section className="stack centered" aria-live="polite">
-      <h1>{job.state === "needs_pen" ? "Change the pen" : job.state === "interrupted" ? "Drawing interrupted" : job.state === "ready" ? "Ready to draw" : "Drawing your portrait"}</h1>
-      <Sheet src={job.preview_url} orientation={job.orientation} alt="Fitted pen path preview" />
-      <p>{job.style_title} · {job.paper_size} {job.orientation} · {duration(job.estimate_seconds)} drawing estimate</p>
-      {job.simulated && <p className="muted">Simulating the drawing</p>}
-      {job.state === "drawing" && !job.simulated && <p className="muted">Use the NextDraw Pause button to interrupt the drawing.</p>}
-      {job.state === "interrupted" && <div className="stack"><p className="error">{job.error}</p><div className="row">
-        {job.resume && <button onClick={() => setDialog("resume")}>Resume</button>}
-        <button onClick={() => setDialog("restart")}>Restart on fresh paper</button>
-        <button onClick={() => setDialog("cancel")}>Cancel</button>
-      </div></div>}
-      {job.state === "needs_pen" && <div className="row"><button className="primary" onClick={() => setDialog("next_pen")}>Pen is ready</button>
-        <button onClick={() => setDialog("cancel")}>Cancel</button></div>}
-    </section>}
+      {/* ---------- done ---------- */}
+      {screen === "done" && job && <div className="done-text" style={{ top: card.y + card.h + 44 }}>
+        {job.state === "cancelled" ? <p>Drawing cancelled. Tap Resketch to start again.</p>
+          : <><p>{job.simulated ? "Software preview complete." : "Take your portrait from the plotter."}</p>
+            {demo && <p className="result-timing">This preview uses saved sample artwork.</p>}
+            <div className="result-artifacts">
+              {job.svgUrl && <a className="test-link artifact-link" href={job.svgUrl} download="portrait.svg">Save SVG</a>}
+              {job.artworkUrl && <button type="button" className="test-link artifact-link" onClick={() => setShowArtwork(!showArtwork)}>{showArtwork ? "Show pen preview" : "Show Gemini artwork"}</button>}
+            </div>
+            <ResultTiming job={job} />
+          </>}
+      </div>}
 
-    {activeScreen === 7 && job && <section className="stack centered">
-      <h1>{job.state === "cancelled" ? "Drawing cancelled" : job.simulated ? "Preview complete" : "Your portrait is ready"}</h1>
-      {job.state === "complete" && <>
-        <Sheet src={job.preview_url} orientation={job.orientation} alt="Finished portrait layout" />
-        {!job.simulated && <p>
-          {job.timing?.experience_seconds != null && `Total ${duration(job.timing.experience_seconds)} · `}
-          {job.timing?.gemini_seconds != null && `Gemini ${duration(job.timing.gemini_seconds)} · `}
-          Plotter {duration(job.timing?.plot_seconds)}
-        </p>}
-        <a href={job.svg_url} download="portrait.svg">Save SVG</a>
-      </>}
-      <button className="primary" onClick={reset}>Start a new portrait</button>
-    </section>}
+      {/* ---------- get ready ---------- */}
+      {screen === "getready" && <div className="getready">
+        <PaperCheck className="paper-check big" paperSize={readyPaper} />
+        <ol>
+          <li><b>1</b>Take the finished portrait off the plotter.</li>
+          <li><b>2</b>Put a fresh {readyPaper} sheet in its place.{live && " Keep its long edge along the plotter base and secure the scrap tab."}</li>
+          <li><b>3</b>Tap Ready.</li>
+        </ol>
+      </div>}
 
-    {dialog && <div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="question">
-      {dialog === "generate" ? <>
-        <h2 id="question">Generate this portrait?</h2>
-        <p>{style?.title} · {options.paper_size} {options.orientation}</p>
-        <p>Approximate drawing time <strong>{range(style?.approximate)}</strong></p>
-        <p>{config?.plotting === "live" ? "Confirm the selected sheet size is loaded with its long edge along the plotter base, and the pen and home-corner scrap tab are ready." : "This walkthrough uses simulated plotting."}</p>
-      </> : <><h2 id="question">{actions[dialog]?.[0]}</h2><p>{actions[dialog]?.[1]}</p></>}
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="row"><button disabled={busy} onClick={() => { setDialog(null); setError(""); }}>Back</button>
-        <button className="primary" disabled={busy} onClick={confirm}>{busy ? "Working…" : "Confirm"}</button></div>
-    </section></div>}
+      {/* ---------- persistent controls ---------- */}
+      <button className={`tab ${["setup", "pace", "style", "caption"].includes(screen) ? "in" : ""}`} onClick={onTab}
+        inert={!["setup", "pace", "style", "caption"].includes(screen) || countdown !== null}>
+        <span key={phase === "setup" ? "back" : "retake"}>{phase === "setup" ? "Go back" : "Retake"}</span>
+      </button>
+
+      <button className={`primary ${primaryLabel ? "in" : ""} ${primarySecondary ? "quiet" : ""}`} disabled={primaryDisabled || !primaryLabel}
+        style={{ transform: `translate(340px, ${geo.button}px)` }} onClick={onPrimary}>
+        <span key={primaryLabel || "none"}>{primaryLabel}</span>
+      </button>
+
+      <EdgeClip className="edge-clip right" />
+      <EdgeClip className="edge-clip bottom" />
+      <span className={`status-dot ${online === false || plotterMissing || networkMissing ? "off" : live ? "live" : "sim"}`}
+        title={online === false ? "Backend unreachable" : plotterMissing ? "Plotter disconnected" : networkMissing ? "Internet unavailable" : live ? "Plotter live" : "Plotter simulated"} />
+      {config?.plotting === "simulate" && <span className="mode-label">Software preview</span>}
+
+      {(toast || (screen === "setup" && photoError)) && <div className="toast" role="alert" onPointerDown={() => { setToast(""); setPhotoError(""); }}>
+        {toast || photoError}
+      </div>}
+
+      {/* ---------- overlays ---------- */}
+      {dialog && !connectionPrompt && <Dialog dialog={dialog} job={job} style={style} paperSize={job?.paperSize || paperSize} orientation={cardOrientation} live={live} busy={busy}
+        onConfirm={onConfirm} onClose={() => { if (!busy) { sound.back(); setDialog(null); } }} />}
+
+      {uploading && <UploadDialog demo={demo} onPhoto={acceptUpload} onClose={() => { sound.back(); setUploading(false); }} />}
+
+      {keyboard && <Keyboard label={keyboard === "words" ? "Words in your portrait" : "Caption"}
+        value={keyboard === "words" ? words : caption} max={CAPTION_MAX}
+        onChange={keyboard === "words" ? setWords : setCaption}
+        onClose={() => { sound.keyboard(); setKeyboard(null); }} />}
+
+      {idle >= IDLE_PROMPT_SECONDS && screen !== "done" && <div className="overlay idle" onPointerDown={() => setIdle(0)}>
+        <div className="modal">
+          <h2>Still there?</h2>
+          <p>Tap anywhere to keep going. We'll start over in {Math.max(0, IDLE_RESET_SECONDS - idle)}s.</p>
+        </div>
+      </div>}
+      {connectionPrompt && !showWifi && <div className="overlay dim" key={connectionPrompt}>
+        <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="connection-prompt-title"
+          aria-describedby="connection-prompt-description">
+          <h2 id="connection-prompt-title">{CONNECTION_PROMPTS[connectionPrompt][0]}</h2>
+          <p id="connection-prompt-description">{connectionPrompt === "camera" && cameraPermissionDenied
+            ? "Allow camera access in the browser, then check the connection again."
+            : CONNECTION_PROMPTS[connectionPrompt][1]}</p>
+          <div className="row">
+            {connectionPrompt === "camera" && PHONE_UPLOAD && <button className="secondary" onClick={() => {
+              setUsingPhone(true);
+              if (screen === "landing") { started.current = Date.now(); setPhase("setup"); }
+              else setUploading(true);
+            }}>Use phone photo</button>}
+            <button className="primary inline" autoFocus disabled={busy} onClick={recheckConnection}>
+              {busy ? "Checking…" : "Check connection"}
+            </button>
+          </div>
+          {screen === "landing" && <button ref={wifiButton} type="button" className="chip connection-wifi"
+            aria-label="Wi-Fi settings" aria-haspopup="dialog" onClick={openWifi}>Wi-Fi settings</button>}
+        </div>
+      </div>}
+      {showWifi && <WifiDialog onClose={closeWifi} mode={config?.wifiMode} />}
+    </div>
   </main>;
+}
+
+function Header({ screen, job }) {
+  const content = {
+    landing: [null, <>Sketch yourself<br />on Custom Katte</>, "Take a photo. Our plotter draws you, line by line."],
+    setup: ["01 · Set up", "Strike a pose.", null],
+    creating: [null, "Making your sketch.", "Look at the plotter — it starts in a moment."],
+    drawing: [null, "Look at the plotter.", "Your portrait is being drawn right now."],
+    recovery: [null, job?.state === "failed" ? "That didn't work." : job?.state === "needs_pen" ? "Change the pen." : "The plotter stopped.", null],
+    done: [null, job?.state === "cancelled" ? "Drawing cancelled." : "Made at Katte. Made by you.", null],
+    getready: [null, "Get the plotter ready.", "For the next visitor."],
+  }[screen];
+  if (!content) return null;
+  const [step, title, sub] = content;
+  return <header className={`header h-${screen}`} key={screen + (typeof title === "string" ? title : "")}>
+    {step && <p className="step">{step}</p>}
+    <h1>{title}</h1>
+    {sub && <p className="sub">{sub}</p>}
+  </header>;
+}
+
+function Toggle({ label, value, options, onChange, className = "", withIcons = true }) {
+  const index = options.findIndex(([k]) => k === value);
+  return <div className={`toggle ${className}`} role="radiogroup" aria-label={label}>
+    <span className="thumb" style={{ width: `${100 / options.length}%`, transform: `translateX(${index * 100}%)` }} />
+    {options.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={value === k ? "on" : ""}
+      onClick={() => value !== k && onChange(k)}>{withIcons && <Icon name={k} />}{label}</button>)}
+  </div>;
+}
+
+function Field({ label, value, onOpen }) {
+  return <button className="field" onClick={onOpen}>
+    <span className="field-label">{label}</span>
+    <span className={`field-value ${value ? "" : "empty"}`}>{value || `Up to ${CAPTION_MAX} characters`}</span>
+    <span className="field-count">{length(value)}/{CAPTION_MAX}</span>
+  </button>;
+}
+
+function Recovery({ job, demo, busy, onAction }) {
+  const canCancel = CANCEL_STATES.includes(job.state);
+  const pen = job.passes?.[job.passIndex]?.name;
+  const aiError = job.errorCode?.startsWith("gemini_") ? job.error : null;
+  return <div className="recovery">
+    <p>{job.state === "failed" ? (aiError || (demo ? "We couldn't make your sketch this time. Tap Try again."
+      : "We couldn't make your sketch. Try again may request a new Gemini image."))
+      : job.state === "needs_pen" ? `Put the ${pen || "next"} pen in the plotter.`
+      : "Check the paper hasn't moved, then carry on."}</p>
+    <div className="row">
+      {job.state === "interrupted" && job.resume && <button className="secondary" disabled={busy} onClick={() => onAction("restart")}>Start again on fresh paper</button>}
+      {canCancel && <button className="secondary" disabled={busy} onClick={() => onAction("cancel")}>Cancel</button>}
+    </div>
+  </div>;
+}
+
+function ResultTiming({ job }) {
+  const timings = [["Total", job.timing.experience_seconds], ["Gemini", job.timing.gemini_seconds],
+    [job.simulated ? "Simulation" : "Plotter", job.timing.plot_seconds]];
+  const completed = timings.filter(([, value]) => Number.isFinite(value));
+  const captureToGemini = job.timing.capture_to_gemini_seconds;
+  return <>
+    {completed.length > 0 && <p className="result-timing">{completed.map(([label, value]) => `${label} ${clock(value)}`).join(" · ")}</p>}
+    {Number.isFinite(captureToGemini) && <p className="result-timing">Capture to Gemini {captureToGemini.toFixed(2)}s</p>}
+  </>;
+}
+
+function Dialog({ dialog, job, style, paperSize, orientation, live, busy, onConfirm, onClose }) {
+  const paperSetup = "Load the sheet with its long edge along the plotter base. Check the pen, home-corner scrap tab, and drawing area.";
+  const copy = {
+    generate: { title: "Sketch the portrait?", body: <><p>{style?.title} · {paperSize} {orientation}</p><p className="muted">Approximate drawing time</p>
+      <p className="big">{range(style?.lowSeconds, style?.highSeconds)}</p></>, paper: `I have placed the matching ${paperSize} sheet on the plotter.`, detail: paperSetup },
+    resume: { title: "Carry on drawing?", body: <p>The plotter will pick up where it stopped.</p>, paper: "Check the sheet hasn't moved", detail: "Confirm that the pen is mounted and the drawing area is clear." },
+    restart: { title: "Start again?", body: <p>Your portrait will be drawn again from the beginning.</p>, paper: `Put a fresh ${paperSize} sheet on the plotter`, detail: paperSetup },
+    next_pen: { title: "Pen ready?", body: <p>Put the {job?.passes?.[job?.passIndex]?.name || "next"} pen in the plotter.</p>, paper: "Keep the same sheet in place", detail: "Keep the home-corner scrap tab secure and the drawing area clear." },
+    cancel: { title: "Cancel this drawing?", body: <p>Your portrait won't be drawn.</p>, paper: null },
+  }[dialog.kind];
+  return <div className="overlay dim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="modal" role="dialog" aria-modal="true">
+      <h2>{copy.title}</h2>
+      {copy.body}
+      {copy.paper && <div className="paper-row"><PaperCheck className="paper-check" paperSize={paperSize} /><p>{copy.paper}</p>
+        {live && copy.detail && <p className="paper-detail">{copy.detail}</p>}</div>}
+      <div className="row">
+        <button className="secondary" disabled={busy} onClick={onClose}>{dialog.kind === "cancel" ? "Keep drawing" : "Not yet"}</button>
+        <button className="primary inline" disabled={busy} onClick={onConfirm}>{busy ? "One moment…" : dialog.kind === "cancel" ? "Yes, cancel" : "Confirm"}</button>
+      </div>
+    </div>
+  </div>;
 }

@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -14,20 +15,63 @@ import numpy as np
 from PIL import Image
 from pydantic import ValidationError
 from fastapi import HTTPException
+import requests
 
 from backend.config.environment import load_env
 from backend.config.paths import PROJECT_ROOT
+from backend.generation.gemini import GeminiRequestError, gemini_http_error
 from backend.generation.service import generate_image
+from backend.plotter.connection import connected_port
 from backend.prompts.compiler import comparison_prompts
 from backend.styles.catalog import AI_GUIDED_STYLES
-from backend.styles.gallery import MOTION_PROFILE, load_styles
-from backend.svg.artwork import live_layers, prepare
+from backend.styles.gallery import MOTION_PROFILE, PAPERS, layout, load_styles
+from backend.svg.artwork import live_layers, parse_svg, plotter_paths, prepare, validate_paper_registration
 from experiments.generators.cmyk import PENS
 from backend.server.store import Store
-from backend.server.workflow import Workflow
+from backend.server.network import GeminiConnection, NetworkUnavailable
+from backend.server.workflow import PlotterUnavailable, Workflow
 
 
 class StructureTests(unittest.TestCase):
+    def test_gemini_errors_distinguish_billing_quota_access_and_service_failure(self):
+        for status, message, expected in (
+            (402, "balance", "gemini_billing"),
+            (429, "Prepay funds depleted", "gemini_billing"),
+            (429, "Requests per minute exceeded", "gemini_quota"),
+            (400, "API key not valid", "gemini_access"),
+            (503, "Service temporarily unavailable", "gemini_unavailable"),
+        ):
+            with self.subTest(status=status, message=message):
+                response = SimpleNamespace(status_code=status,
+                                           json=lambda: {"error": {"message": message + " private-test-value"}})
+                error = gemini_http_error(response)
+                self.assertIsInstance(error, GeminiRequestError)
+                self.assertEqual(error.code, expected)
+                self.assertNotIn("private-test-value", str(error))
+
+    @patch("backend.server.network.requests.head")
+    def test_network_probe_uses_no_credentials_or_generation_and_refreshes_before_dispatch(self, head):
+        connection = GeminiConnection()
+        head.return_value.__enter__.return_value.status_code = 404
+        self.assertTrue(connection.reachable())
+        self.assertTrue(connection.reachable())
+        head.assert_called_once_with("https://generativelanguage.googleapis.com/",
+                                     timeout=(1.5, 1.5), allow_redirects=False)
+        head.side_effect = requests.ConnectionError
+        self.assertFalse(connection.reachable(fresh=True))
+        self.assertFalse(connection.reachable())
+
+    @patch.dict("os.environ", {"KIOSK_PLOTTER_PORT": ""})
+    def test_usb_detection_uses_nextdraw_identity_and_configured_pi_port(self):
+        ports = [SimpleNamespace(device="/dev/ttyUSB0", vid=1, pid=2),
+                 SimpleNamespace(device="/dev/ttyACM0", vid=0x04D8, pid=0xFD92)]
+        with patch("backend.plotter.connection.list_ports.comports", return_value=ports):
+            self.assertEqual(connected_port(), "/dev/ttyACM0")
+            ports.append(SimpleNamespace(device="/dev/ttyACM1", vid=0x04D8, pid=0xFD92))
+            self.assertIsNone(connected_port())
+            with patch.dict("os.environ", {"KIOSK_PLOTTER_PORT": "/dev/ttyACM1"}):
+                self.assertEqual(connected_port(), "/dev/ttyACM1")
+
     def test_json_migration_preserves_every_frozen_prompt(self):
         hashes = json.loads((PROJECT_ROOT / 'tests/fixtures/prompt-hashes.json').read_text())
         for key, expected in hashes.items():
@@ -89,10 +133,58 @@ class StructureTests(unittest.TestCase):
                     passes = prepare(folder, {"style": style, "subjects": "group", "paper_size": "A6",
                                               "orientation": "portrait", "caption": ""}, catalog[style], demo=False)
                 self.assertEqual([item["name"] for item in passes],
-                                 ["Cyan", "Magenta", "Yellow", "Black"] if style == "cmyk" else ["Black"])
+                                 ["Black", "Cyan", "Magenta", "Yellow"] if style == "cmyk" else ["Black"])
+                for index, item in enumerate(passes):
+                    svg = (folder / item["file"]).read_text()
+                    if index == 0:
+                        self.assertLess(svg.index('id="pen-warm-up"'), svg.index('id="branded-frame"'))
+                        self.assertLess(svg.index('id="branded-frame"'), svg.index('id="black"'))
+                    else:
+                        self.assertNotIn('id="branded-frame"', svg)
                 np.testing.assert_array_equal(cv2.imread(str(folder / "gemini.png")), artwork)
                 if style in ("spiral", "tsp"):
-                    self.assertEqual((folder / "portrait.svg").read_text().count("<path "), 1)
+                    self.assertEqual(len(parse_svg(folder / "portrait.svg")), 2)  # Frame and one artwork stroke.
+
+    @patch.dict("os.environ", {f"KIOSK_{paper}_PAPER_REGISTRATION": "" for paper in PAPERS})
+    def test_branded_frame_and_artwork_share_the_paper_center(self):
+        styles, _ = load_styles()
+        for paper in PAPERS:
+            for orientation in ("portrait", "landscape"):
+                with self.subTest(paper=paper, orientation=orientation), tempfile.TemporaryDirectory() as directory:
+                    folder = Path(directory)
+                    config = layout(paper, orientation)
+                    width, height = config["width_mm"], config["height_mm"]
+                    prepare(folder, {"paper_size": paper, "orientation": orientation,
+                                     "subjects": "single", "caption": ""}, styles["continuous"], demo=True)
+                    frame, *art = parse_svg(folder / "portrait.svg")
+                    points = np.concatenate(art)
+                    np.testing.assert_allclose((points.min(axis=0) + points.max(axis=0)) / 2,
+                                               [width / 2, height / 2], atol=0.001)
+                    inset = 11 if paper == "A6" and orientation == "landscape" else 7.5 * min(width, height) / 105
+                    for x in (inset, width - inset):
+                        edge = frame[np.isclose(frame[:, 0], x), 1]
+                        self.assertAlmostEqual((edge.min() + edge.max()) / 2, height / 2, places=3)
+                    _, machine_frame, *_ = parse_svg(folder / "pass-0.svg")
+                    expected = np.column_stack((height - frame[:, 1], frame[:, 0])) if orientation == "portrait" else frame
+                    np.testing.assert_allclose(machine_frame, expected, atol=0.001)
+
+    @patch.dict("os.environ", {"KIOSK_A6_PAPER_REGISTRATION": "2.6,6.3,0.9",
+                               "KIOSK_A5_PAPER_REGISTRATION": ""})
+    def test_a6_registration_inverts_measured_shift_and_skew_in_both_orientations(self):
+        ideal = np.array([[7.5, 7.5], [140.5, 97.5]])
+        center = np.array([74.0, 52.5])
+        angle = np.deg2rad(0.9)
+        rotation = np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+        portrait = np.column_stack((ideal[:, 1], 148 - ideal[:, 0]))
+        for orientation, points in (("portrait", portrait), ("landscape", ideal)):
+            with self.subTest(orientation=orientation):
+                validate_paper_registration("A6", orientation)
+                [corrected], width, height = plotter_paths([points], layout("A6", orientation))
+                measured = (corrected - center) @ rotation.T + center + [2.6, 4.9]
+                np.testing.assert_allclose(measured, ideal - [0, 1.4])
+                self.assertEqual((width, height), (148, 105))
+        [a5], _, _ = plotter_paths([ideal], layout("A5", "landscape"))
+        np.testing.assert_array_equal(a5, ideal)
 
     def test_saved_tonal_guide_recovery_keeps_the_original_renderer(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -148,6 +240,58 @@ class VisitorContractTests(unittest.TestCase):
         response = json.dumps(self.api.styles('A6', 'portrait', 'group', 2))
         for forbidden in ('ai_prompt', 'prompt_template', 'GEMINI_API_KEY', 'api_key'):
             self.assertNotIn(forbidden, response)
+
+    def test_disconnected_plotter_rejects_live_job_before_screening_or_queueing(self):
+        self.workflow.plotting = "live"
+        self.workflow.generation = "gemini"
+        with patch("backend.server.workflow.connected_port", return_value=None), patch.object(self.api, "checked_photo") as photo:
+            self.assertFalse(self.api.config()["plotter_connected"])
+            with self.assertRaises(HTTPException) as refused:
+                self.api.submit(self.api.Draft(**self.payload))
+            self.assertEqual(refused.exception.status_code, 503)
+            self.assertEqual(refused.exception.detail[0]["code"], "plotter_disconnected")
+            self.assertEqual(self.workflow.store.list("queued"), [])
+            photo.assert_not_called()
+
+    def test_offline_kiosk_rejects_live_generation_before_screening_or_queueing(self):
+        self.workflow.plotting = "live"
+        self.workflow.generation = "gemini"
+        with patch("backend.server.workflow.connected_port", return_value="/dev/ttyACM0"), \
+             patch.object(self.workflow.network, "reachable", return_value=False), \
+             patch.object(self.api, "checked_photo") as photo:
+            self.assertFalse(self.api.config()["network_available"])
+            with self.assertRaises(HTTPException) as refused:
+                self.api.submit(self.api.Draft(**self.payload))
+            self.assertEqual(refused.exception.status_code, 503)
+            self.assertEqual(refused.exception.detail[0]["code"], "network_unavailable")
+            self.assertIsNone(self.workflow.store.get(self.payload["job_id"]))
+            photo.assert_not_called()
+
+    def test_unplug_during_photo_check_stops_gemini_dispatch(self):
+        self.workflow.plotting = "live"
+        self.workflow.generation = "gemini"
+        with patch("backend.server.workflow.connected_port", side_effect=["/dev/ttyACM0", "/dev/ttyACM0", None]), \
+             patch.object(self.workflow.network, "reachable", return_value=True):
+            job = self.api.submit(self.api.Draft(**self.payload))
+            prior = self.workflow.store.get(job["id"])
+            with patch("backend.server.workflow.screen_photo", return_value=2), \
+                 patch("backend.generation.service.configured_key", return_value="test-only"):
+                with self.assertRaises(PlotterUnavailable):
+                    self.workflow.make_art(prior)
+            self.assertIsNone(self.workflow.store.get(job["id"])["detail"].get("gemini_dispatched_at_ms"))
+            self.assertFalse((self.workflow.folder(job["id"]) / "gemini.png").exists())
+
+    def test_network_loss_before_dispatch_stops_gemini_request(self):
+        self.workflow.generation = "gemini"
+        with patch.object(self.workflow.network, "reachable", side_effect=[True, True, False]) as network:
+            job = self.api.submit(self.api.Draft(**self.payload))
+            prior = self.workflow.store.get(job["id"])
+            with patch("backend.server.workflow.screen_photo", return_value=2), \
+                 patch("backend.generation.service.configured_key", return_value="test-only"):
+                with self.assertRaises(NetworkUnavailable):
+                    self.workflow.make_art(prior)
+            self.assertEqual(network.call_args.kwargs, {"fresh": True})
+            self.assertIsNone(self.workflow.store.get(job["id"])["detail"].get("gemini_dispatched_at_ms"))
 
     def test_catalogue_categories_and_a6_default_are_independent_of_layout(self):
         self.assertEqual(self.api.styles(), self.api.styles("A6"))

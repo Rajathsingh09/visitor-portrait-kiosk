@@ -18,7 +18,7 @@ Hashes for all 13 styles, both subject modes and the two trial phrases are store
 
 `svg/preparation.py` contains shared raster-to-path functions, dot preservation, SVG writing and simulation. `svg/words.py` contains the existing word-letter boundary renderer. Mathematical generators are located in `experiments/generators` and remain available to the experimental pipelines.
 
-`svg/artwork.py` prepares a job's final portrait and per-pen passes. A4/A5/A6, either orientation, 8 mm margins and proportional 70% fit are retained. Captions are separate shaped-text paths. Motion profiles remain 80% pen-down, 75% acceleration and 75% pen-up speed. Multi-stroke styles retain full reordering; prepared single-stroke routes are preserved. Warm-up is included in execution passes; artwork-only Style Lab estimates exclude it.
+`svg/artwork.py` prepares a job's final portrait and per-pen passes. A4/A5/A6, either orientation, 8 mm margins and proportional 70% fit are retained. Captions are separate shaped-text paths. New jobs use 100% pen-down speed, 95% pen-up speed, and 95% XY acceleration. Multi-stroke styles use full reordering and single-stroke styles preserve their prepared routes. Warm-up is included in execution passes. Style Lab estimates cover the artwork only.
 
 ## Durable jobs
 

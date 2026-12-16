@@ -12,7 +12,7 @@ Start with [the project guide](docs/START_HERE.md). Open **VisitorPortrait.code-
 | `backend/config/` | Local environment, resource locations and runtime data paths |
 | `backend/styles/` | Public gallery metadata and saved examples |
 | `backend/lab/` | Developer Style Lab server and experiment entry points |
-| `frontend/` | Next.js kiosk; `style-lab/` contains the existing developer UI |
+| `frontend/` | Sajal's integrated visitor kiosk, its phone upload relay, and the separate developer Style Lab |
 | `launchers/` | Desktop Studio and Style Lab shortcuts, device setup and Windows packaging |
 | `assets/` | Fonts, saved style examples, reference SVGs and icons |
 | `tests/` | Software checks using fixtures, mocks and the simulator |
@@ -33,7 +33,7 @@ From the project root:
 python -m backend.server.run
 ```
 
-Open <http://127.0.0.1:8800>. Defaults use saved artwork and simulated drawing, with no paid generation or physical movement. `python -m kiosk.run` remains available. Set `KIOSK_GENERATION=gemini` only for an intended live generation. Physical plotting is separately controlled by `KIOSK_PLOTTING` and job confirmation.
+Open <http://127.0.0.1:8800>. Defaults use saved artwork and simulated drawing, with no paid generation or physical movement. The launcher starts the kiosk, the Python API, and the phone upload relay. `python -m kiosk.run` remains available. Set `KIOSK_GENERATION=gemini` only for an intended live generation. Physical plotting is separately controlled by `KIOSK_PLOTTING` and job confirmation.
 
 The developer Style Lab is separate:
 

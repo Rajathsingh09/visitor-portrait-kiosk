@@ -11,16 +11,23 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from backend.generation.gemini import GeminiRequestError
 from backend.generation.service import DIRECT_GEMINI
 from backend.styles.catalog import AI_GUIDED_STYLES
-from backend.svg.artwork import generate, prepare, read_generation, write_json
+from backend.svg.artwork import generate, prepare, read_generation, validate_paper_registration, write_json
 from backend.styles.gallery import MOTION_PROFILE, OUTPUT, ROOT, load_styles
 from backend.config.environment import project_path
+from backend.plotter.connection import PLOTTER_REQUIRED, connected_port
+from .network import GeminiConnection, NetworkUnavailable
 from .photo_screening import PhotoScreeningUnavailable, screen_photo
 from .store import Store
 from backend.plotter.notifications import notify_completion
 
 LOG = logging.getLogger(__name__)
+
+
+class PlotterUnavailable(ValueError):
+    code = "plotter_disconnected"
 
 
 @contextmanager
@@ -54,6 +61,9 @@ class Workflow:
         direct = OUTPUT / "nextdraw-direct-env" / "Scripts" / "python.exe"
         self.plot_python = os.environ.get("KIOSK_NEXTDRAW_PYTHON", str(direct if direct.is_file() else sys.executable))
         self.store = Store(self.root / "jobs.sqlite3")
+        self.network = GeminiConnection()
+        self.submission_lock = threading.Lock()
+        self.wifi_switching = False
         self.stop = threading.Event()
         self.wake = threading.Event()
 
@@ -110,6 +120,17 @@ class Workflow:
         payload = row["payload"]
         return payload["generation"] == self.generation and payload["plotting"] == self.plotting
 
+    def plotter_connected(self):
+        return self.plotting == "live" and connected_port() is not None
+
+    def require_plotter(self):
+        if self.plotting == "live" and not self.plotter_connected():
+            raise PlotterUnavailable(PLOTTER_REQUIRED)
+
+    def require_network(self, *, fresh=False):
+        if self.generation == "gemini" and not self.network.reachable(fresh=fresh):
+            raise NetworkUnavailable("Check the internet connection. The kiosk must reach Gemini to generate an image.")
+
     def loop(self):
         while not self.stop.is_set():
             try:
@@ -123,6 +144,9 @@ class Workflow:
                                 self.make_art(row)
                             else:
                                 self.draw(row)
+                        except (PlotterUnavailable, NetworkUnavailable, GeminiRequestError) as error:
+                            self.store.change(row["id"], ("creating",), "failed", error=str(error),
+                                              error_code=error.code)
                         except Exception as error:
                             LOG.exception("Job %s failed", row["id"])
                             key = row["id"]
@@ -151,13 +175,23 @@ class Workflow:
     def make_art(self, row):
         key, payload = row["id"], row["payload"]
         folder = self.folder(key)
-        if not self.store.change(key, ("queued",), "creating", error=None):
+        if not self.store.change(key, ("queued",), "creating", error=None, error_code=None):
             return
         demo = payload["generation"] == "demo"
         if not demo:
             if not (folder / "gemini.png").is_file():
+                self.require_plotter()
+                self.require_network()
+                validate_paper_registration(payload["paper_size"], payload["orientation"])
                 screen_photo((folder / "capture.jpg").read_bytes(), payload["subjects"])
-            generate(folder, payload)
+
+            def record_dispatch(timestamp):
+                self.require_plotter()
+                self.require_network(fresh=True)
+                self.store.change(key, ("creating",), "creating",
+                                  gemini_dispatched_at_ms=max(timestamp, time.time_ns() // 1_000_000))
+
+            generate(folder, payload, on_dispatch=record_dispatch)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")
         self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds)

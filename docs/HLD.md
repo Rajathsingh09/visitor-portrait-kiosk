@@ -35,3 +35,5 @@ The visitor catalogue contains 13 styles. Gemini produces the finished artwork f
 ## Deployment
 
 Use loopback networking, the configured data directory and a local backend key. This checkout defaults to web port 8800 and API port 8801, separate from the Desktop master's ports. Mac Mini and Raspberry Pi remain deployment targets requiring device acceptance tests; this change does not claim certification on either device.
+
+The phone upload relay runs with the kiosk on port 3100. Its short-lived upload page is available over local Wi-Fi. Kiosk-only session collection stays on loopback, through a same-origin `/api/upload` proxy. The accepted photo follows the existing local preflight before job confirmation.

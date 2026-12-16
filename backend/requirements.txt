@@ -4,6 +4,8 @@ pillow==13.0.0
 requests>=2.32
 uharfbuzz==0.57.0
 fonttools>=4.60,<5
+pyserial>=3.5,<4
+dbus-next==0.2.3; sys_platform == "linux"
 https://software-download.bantamtools.com/nd/api/nextdraw_api.zip
 fastapi==0.166.0
 uvicorn==0.56.0

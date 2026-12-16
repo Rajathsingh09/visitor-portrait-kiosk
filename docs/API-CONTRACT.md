@@ -4,7 +4,10 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 
 | Request | Purpose |
 | --- | --- |
-| `GET /config` | Generation and plotting modes |
+| `GET /config` | Generation, plotting and Wi-Fi modes. `plotter_connected` is a boolean in live plotter mode. `network_available` is a boolean when generation uses Gemini. Each is `null` when that dependency is simulated. `wifi_mode` is `networkmanager` or `simulation`. |
+| `GET /wifi/status` | Local kiosk only. Returns `connected`, `ssid`, `signal` and `address`. |
+| `GET /wifi/scan` | Local kiosk only. Returns nearby supported networks with `ssid`, `signal`, `secure` and `current`. |
+| `POST /wifi/connect` | Local kiosk only. Accepts `ssid` and `password` with a local kiosk origin. Returns refreshed network status. |
 | `GET /styles?paper_size=A6&orientation=portrait&subjects=single` | IDs, titles, example URLs, word-input requirement, approximate time ranges and pen-pass count |
 | `GET /styles/{id}/preview` | Saved example image; no generation |
 | `GET /sample-photo` | Software-demo photo only |
@@ -15,6 +18,8 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
 
 `POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, or `A6`, with `A6` as the default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
+
+The backend checks that the caption has drawable strokes and fits the selected edge before accepting a job. A rejected caption returns a 422 error with `detail[0].field` set to `body.caption`, so the visitor can edit it before committing again.
 
 `POST /photo-check` accepts `{ "photo": "<JPEG or PNG data URL>", "subjects": "single" }` (or `"group"`). A usable photo returns `200` with `{ "accepted": true, "face_count": 1 }`, where the count may be higher. A rejected photo returns `422` with a `detail` entry containing `field` (`body.photo`), `code`, and a visitor-facing `message`. Display the message and offer **Retake photo**. A `503` means local screening is unavailable and the kiosk operator needs to check it. Job submission applies the same checks before queuing. Screening uses zero Gemini calls and never returns recognized text or stores rejected captures.
 
@@ -29,6 +34,8 @@ Use `approximate.level` for gallery grouping. `continuous`, `hatching`, `words`,
 Job responses expose the original capture as `photo_url`, the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
 
 `estimate_seconds` is predicted drawing duration. The `timing` object distinguishes `gemini_seconds`, `svg_prepare_seconds`, time spent calculating the estimate (`svg_estimate_seconds`), actual plot time (`plot_seconds`) and elapsed visitor experience. Before generation, gallery ranges are approximate; afterwards use the actual job's SVG estimate.
+
+The browser can include `photo_captured_at_ms` and `photo_preflight_ms` for webcam photos and `confirmed_at_ms` for the first submission of a draft. All are optional integers in milliseconds. Capture starts after the countdown. Preflight covers framing, encoding and the local photo check. The backend records `gemini_dispatched_at_ms` immediately before initiating the HTTP request. Job timing separates `photo_preflight_seconds`, `photo_review_seconds`, `confirm_to_gemini_seconds`, and `capture_to_gemini_seconds`. Webcam capture timings are unavailable for phone uploads and Gemini dispatch timings are unavailable in demo mode.
 
 Actions have the body `{ "action": "resume|restart|next_pen|cancel|retry", "paper_ready": true }`. Paper readiness is required for resume, restart and next pen. A resume without a usable checkpoint returns a conflict. Restart and resume reuse saved artwork/SVGs; retry after a failed generation can request a new paid image and must be intentional.
 

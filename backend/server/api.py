@@ -5,20 +5,24 @@ import io
 import json
 import time
 from contextlib import asynccontextmanager
+from threading import Thread
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image, ImageOps
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from backend.svg.artwork import write_atomic
+from backend.svg.artwork import validate_caption, validate_paper_registration, write_atomic
 from backend.styles.gallery import DEFAULT_PAPER, ROOT
+from backend.config.environment import port
+from .network import NetworkUnavailable
 from .photo_quality import PhotoRejected
-from .photo_screening import PhotoScreeningUnavailable, screen_photo
-from .workflow import Workflow
+from .photo_screening import PhotoScreeningUnavailable, preload_screening_models, screen_photo
+from .workflow import PlotterUnavailable, Workflow
+from .wifi import WifiError, open_manager, wifi_mode
 
 API = "/api/kiosk"
 Paper = Literal["A4", "A5", "A6"]
@@ -31,6 +35,7 @@ service = Workflow()
 @asynccontextmanager
 async def lifespan(app):
     with service.running():
+        Thread(target=preload_screening_models, name="screening-preload", daemon=True).start()
         yield
 
 
@@ -73,12 +78,21 @@ class Draft(BaseModel):
     words: str = Field(default="", max_length=20)
     paper_ready: Literal[True]
     experience_started_ms: int | None = Field(default=None, ge=0)
+    photo_captured_at_ms: int | None = Field(default=None, ge=0)
+    photo_preflight_ms: int | None = Field(default=None, ge=0)
+    confirmed_at_ms: int | None = Field(default=None, ge=0)
 
 
 class Action(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["resume", "restart", "next_pen", "cancel", "retry"]
     paper_ready: bool = False
+
+
+class WifiJoin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ssid: str = Field(min_length=1, max_length=32)
+    password: SecretStr = Field(max_length=63)
 
 
 def normal_photo(data):
@@ -116,6 +130,10 @@ def result_for(key):
     return row
 
 
+def elapsed_ms(start, end):
+    return round((end - start) / 1000, 3) if start is not None and end is not None and end >= start else None
+
+
 def public(row):
     key, detail, payload = row["id"], row["detail"], row["payload"]
     base = f"{API}/jobs/{key}"
@@ -127,11 +145,22 @@ def public(row):
                 "photo_url": base + "/assets/capture.jpg"}
     started = payload.get("experience_started_ms")
     completed = row["updated"] if row["state"] == "complete" else None
+    captured = payload.get("photo_captured_at_ms")
+    preflight_ms = payload.get("photo_preflight_ms")
+    confirmed = payload.get("confirmed_at_ms")
+    dispatched = detail.get("gemini_dispatched_at_ms")
     response["timing"] = {
         "experience_started_ms": started,
         "submitted_at": row["created"],
         "completed_at": completed,
         "experience_seconds": round((completed or time.time()) - started / 1000, 2) if started else None,
+        "photo_captured_at_ms": captured,
+        "gemini_dispatched_at_ms": dispatched,
+        "photo_preflight_seconds": elapsed_ms(0, preflight_ms),
+        "photo_review_seconds": elapsed_ms(captured + preflight_ms, confirmed)
+        if captured is not None and preflight_ms is not None else None,
+        "capture_to_gemini_seconds": elapsed_ms(captured, dispatched),
+        "confirm_to_gemini_seconds": elapsed_ms(confirmed, dispatched),
         "gemini_seconds": detail.get("gemini_seconds"),
         "svg_prepare_seconds": detail.get("svg_prepare_seconds"),
         "svg_estimate_seconds": detail.get("svg_estimate_seconds"),
@@ -150,7 +179,76 @@ def public(row):
 
 @app.get(API + "/config")
 def config():
-    return {"generation": service.generation, "plotting": service.plotting}
+    return {"generation": service.generation, "plotting": service.plotting,
+            "plotter_connected": service.plotter_connected() if service.plotting == "live" else None,
+            "network_available": service.network.reachable() if service.generation == "gemini" else None,
+            "wifi_mode": wifi_mode()}
+
+
+def require_local_wifi(request):
+    hosts = {f"{host}:{number}" for host in ("127.0.0.1", "localhost")
+             for number in (port("KIOSK_WEB_PORT", 8800), port("KIOSK_API_PORT", 8801))}
+    origin = request.headers.get("origin")
+    if (not request.client or request.client.host not in ("127.0.0.1", "::1")
+            or request.headers.get("host") not in hosts
+            or (origin is not None and origin not in {f"http://{host}" for host in hosts})
+            or (request.method == "POST" and not origin)):
+        raise HTTPException(403, "Wi-Fi controls are available on the kiosk only.")
+
+
+def wifi_response_error(error):
+    status = 503 if error.code in ("unavailable", "scan_failed", "timeout") else 409
+    return HTTPException(status, [{"code": error.code, "message": str(error)}])
+
+
+@app.get(API + "/wifi/status")
+async def wireless_status(request: Request):
+    require_local_wifi(request)
+    try:
+        async with open_manager() as manager:
+            return await manager.status()
+    except WifiError as error:
+        raise wifi_response_error(error) from None
+
+
+@app.get(API + "/wifi/scan")
+async def wireless_scan(request: Request):
+    require_local_wifi(request)
+    try:
+        async with open_manager() as manager:
+            return await manager.scan()
+    except WifiError as error:
+        raise wifi_response_error(error) from None
+
+
+@app.post(API + "/wifi/connect")
+async def wireless_connect(request: Request, credentials: WifiJoin):
+    require_local_wifi(request)
+    password = credentials.password.get_secret_value()
+    if "\0" in credentials.ssid or "\0" in password or len(credentials.ssid.encode("utf-8")) > 32:
+        raise HTTPException(422, "Enter a valid Wi-Fi network and password.")
+    with service.submission_lock:
+        if service.wifi_switching or service.store.list("queued", "creating", "preparing", "ready", "drawing",
+                                                        "interrupted", "needs_pen"):
+            raise HTTPException(409, "Finish the active portrait or cancel it before changing Wi-Fi.")
+        service.wifi_switching = True
+    try:
+        async with open_manager() as manager:
+            return await manager.connect(credentials.ssid, password)
+    except WifiError as error:
+        raise wifi_response_error(error) from None
+    finally:
+        with service.submission_lock:
+            service.wifi_switching = False
+
+
+def require_generation_connections(*, saved_artwork=False):
+    try:
+        service.require_plotter()
+        if not saved_artwork:
+            service.require_network()
+    except (PlotterUnavailable, NetworkUnavailable) as error:
+        raise HTTPException(503, [{"code": error.code, "message": str(error)}]) from error
 
 
 @app.get(API + "/styles")
@@ -196,6 +294,9 @@ def submit(draft: Draft):
     if draft.style != "words" and draft.words:
         raise HTTPException(422, "Words in the portrait apply to Word sketching.")
     payload = draft.model_dump(mode="json", exclude={"photo", "paper_ready", "job_id"})
+    for name in ("photo_captured_at_ms", "photo_preflight_ms", "confirmed_at_ms"):
+        if payload[name] is None:
+            del payload[name]
     if payload["experience_started_ms"] and payload["experience_started_ms"] > (time.time() + 5) * 1000:
         raise HTTPException(422, "The kiosk clock is ahead of the server. Start a new portrait.")
     payload.update(generation=service.generation, plotting=service.plotting)
@@ -208,6 +309,15 @@ def submit(draft: Draft):
         if previous["fingerprint"] != fingerprint:
             raise HTTPException(409, "This job was already confirmed with different information.")
         return public(previous)
+    require_generation_connections()
+    try:
+        validate_paper_registration(draft.paper_size, draft.orientation)
+    except ValueError as error:
+        raise HTTPException(503, str(error)) from error
+    try:
+        validate_caption(payload)
+    except ValueError as error:
+        raise HTTPException(422, [{"field": "body.caption", "message": str(error)}]) from error
     photo, _ = checked_photo(draft.photo, draft.subjects)
 
     def save():
@@ -216,7 +326,10 @@ def submit(draft: Draft):
         write_atomic(folder / "capture.jpg", photo)
 
     try:
-        row = service.store.add(key, payload, fingerprint, save)
+        with service.submission_lock:
+            if service.wifi_switching:
+                raise HTTPException(503, "Wait for the kiosk to finish changing Wi-Fi.")
+            row = service.store.add(key, payload, fingerprint, save)
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
     service.wake.set()
@@ -245,11 +358,16 @@ def job_action(key: UUID, action: Action):
     elif name == "cancel":
         old, new = ("queued", "ready", "interrupted", "needs_pen", "failed"), "cancelled"
     elif name == "retry":
+        if row["state"] == "failed":
+            require_generation_connections(saved_artwork=(service.folder(str(key)) / "gemini.png").is_file())
         old, new = ("failed",), "queued"
     else:
         raise HTTPException(409, "That action is unavailable for this job.")
-    if not service.store.change(str(key), old, new, **info):
-        raise HTTPException(409, "This job changed. Check its current status.")
+    with service.submission_lock:
+        if service.wifi_switching and name != "cancel":
+            raise HTTPException(503, "Wait for the kiosk to finish changing Wi-Fi.")
+        if not service.store.change(str(key), old, new, **info):
+            raise HTTPException(409, "This job changed. Check its current status.")
     service.wake.set()
     return public(result_for(key))
 
