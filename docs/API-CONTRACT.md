@@ -14,7 +14,7 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | `POST /photo-check` | Local photo checks and retake feedback before style selection |
 | `POST /jobs` | Confirm and queue one job |
 | `GET /jobs/{uuid}` | Current state, image URLs, timing and available progress |
-| `POST /jobs/{uuid}/action` | Resume, restart, next pen, retry or cancel |
+| `POST /jobs/{uuid}/action` | Pause, stop, retake, resume, restart, next pen, retry or cancel |
 | `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
 
 `POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, or `A6`, with `A6` as the default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
@@ -37,6 +37,8 @@ Job responses expose the original capture as `photo_url`, the unchanged generate
 
 The browser can include `photo_captured_at_ms` and `photo_preflight_ms` for webcam photos and `confirmed_at_ms` for the first submission of a draft. All are optional integers in milliseconds. Capture starts after the countdown. Preflight covers framing, encoding and the local photo check. The backend records `gemini_dispatched_at_ms` immediately before initiating the HTTP request. Job timing separates `photo_preflight_seconds`, `photo_review_seconds`, `confirm_to_gemini_seconds`, and `capture_to_gemini_seconds`. Webcam capture timings are unavailable for phone uploads and Gemini dispatch timings are unavailable in demo mode.
 
-Actions have the body `{ "action": "resume|restart|next_pen|cancel|retry", "paper_ready": true }`. Paper readiness is required for resume, restart and next pen. A resume without a usable checkpoint returns a conflict. Restart and resume reuse saved artwork/SVGs; retry after a failed generation can request a new paid image and must be intentional.
+An action request sends the action name in `action`. Resume, restart and next pen also require `paper_ready: true`. Resume requires a usable checkpoint. Restart and resume reuse the saved SVG. Retry after failed generation can request a new paid image.
+
+While drawing, pause, stop and retake set `control` on the job. Keep polling until the plotter acknowledges the request. A successful pause moves the job to `paused`, with a checkpoint in `resume`, and holds the queue. Stop ends the job. Retake ends the job and sets `retake: true` so the kiosk can return to the camera. During generation or SVG preparation, stop and retake can end the job immediately. A Gemini request already sent may still finish. A hardware interruption without a confirmed stop follows the existing recovery flow.
 
 The visual artist can replace the components and animations in `frontend/app/`. Preserve these fields, state handling and confirmation requirements. No Rust middleware is required.

@@ -22,7 +22,7 @@ const PAPER_OPTIONS = Object.keys(PAPER_SIZES).map((size) => [size, size]);
 const CAPTION_POSITIONS = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 const STORAGE_KEY = "visitor-portrait-job";
 const CREATING = ["queued", "creating", "preparing"];
-const DRAWING = ["ready", "drawing"];
+const DRAWING = ["ready", "drawing", "paused"];
 const RECOVERY = ["interrupted", "needs_pen", "failed"];
 const FINISHED = ["complete", "cancelled"];
 const CONNECTION_PROMPTS = {
@@ -225,7 +225,12 @@ export default function Kiosk() {
   useEffect(() => {
     if (!job || FINISHED.includes(job.state)) return undefined;
     const abort = new AbortController();
-    const t = setInterval(() => getJob(job.id, abort.signal).then((j) => { if (j) setJob(j); setOnline(true); })
+    const t = setInterval(() => getJob(job.id, abort.signal).then((j) => {
+      if (!abort.signal.aborted && j) {
+        setJob((current) => current?.id === j.id && (j.updated ?? 0) >= (current.updated ?? 0) ? j : current);
+        setOnline(true);
+      }
+    })
       .catch((e) => { if (e.name !== "AbortError") setOnline(false); }), JOB_POLL_MS);
     return () => { clearInterval(t); abort.abort(); };
   }, [job?.id, job?.state]);
@@ -239,6 +244,17 @@ export default function Kiosk() {
     }
     if (job?.id !== jobKey.current) { jobKey.current = job?.id ?? null; setPreviewReady(false); setShowArtwork(false); }
   }, [job]);
+
+  useEffect(() => {
+    if (!job?.retake || !FINISHED.includes(job.state)) return;
+    sessionStorage.removeItem(STORAGE_KEY);
+    setPaperSize(job.paperSize);
+    setOrientation(job.orientation);
+    setSubjects(job.subjects || "single");
+    setJob(null);
+    returnToCamera();
+    started.current = Date.now();
+  }, [job]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // time-left clock: counts only while the plotter is actually drawing
   useEffect(() => {
@@ -454,8 +470,17 @@ export default function Kiosk() {
       setPhase("landing");
       return;
     }
-    sound.drop(); setPhoto(""); setPhotoSketch(""); setLevel(null); setStyleId(null); setSubjectCount(null);
+    sound.drop();
+    returnToCamera();
+  }
+
+  function returnToCamera() {
+    cancelPhotoCheck();
+    confirmedDraft.current = null;
     captureTiming.current = null;
+    setPhoto(""); setPhotoSketch(""); setLevel(null); setStyleId(null); setSubjectCount(null);
+    setDialog(null); setKeyboard(null); setCountdown(null); setToast("");
+    setUploading(false); setUsingPhone(false);
     setCaption(""); setCaptionPosition("bottom"); setWords(""); setPhase("setup");
   }
 
@@ -474,7 +499,6 @@ export default function Kiosk() {
       case "caption":
         if (style?.wordsRequired && !words.trim()) { notify("Add the words for this style first."); return; }
         sound.dim(); setDialog({ kind: "generate" }); break;
-      case "creating": case "drawing": if (job && CANCEL_STATES.includes(job.state)) { sound.dim(); setDialog({ kind: "cancel" }); } break;
       case "recovery": {
         if (job.state === "failed") return runAction("retry");
         if (job.state === "needs_pen") { sound.dim(); return setDialog({ kind: "next_pen" }); }
@@ -491,7 +515,8 @@ export default function Kiosk() {
     setBusy(true);
     try {
       const next = await sendAction(job.id, action);
-      setJob(next); setDialog(null); sound.confirm();
+      setJob((current) => current?.id === next.id && (next.updated ?? 0) >= (current.updated ?? 0) ? next : current);
+      setDialog(null); sound.confirm();
     } catch (e) { showRequestError(e); } finally { setBusy(false); }
   }
 
@@ -547,14 +572,11 @@ export default function Kiosk() {
   const primaryLabel = {
     landing: restoring ? "Reconnecting…" : "Sketch", setup: checkingPhoto ? "Checking photo…" : photoError ? "Retake photo" : "Capture",
     pace: "Next", style: "Next", caption: "Next",
-    creating: job && CANCEL_STATES.includes(job.state) ? "Cancel" : null,
-    drawing: job && CANCEL_STATES.includes(job.state) ? "Cancel" : null,
     recovery: job?.state === "failed" ? "Try again" : job?.state === "needs_pen" ? "Pen is ready" : job?.resume ? "Resume" : "Start again",
     done: "Resketch", getready: "Ready",
   }[screen];
   const primaryDisabled = restoring || (screen === "pace") || (screen === "style" && !style)
     || (screen === "setup" && (countdown !== null || checkingPhoto)) || busy;
-  const primarySecondary = (screen === "creating" || screen === "drawing");
 
   const photoSrc = photo || job?.photoUrl || "";
   const showLive = screen === "landing" || screen === "setup";
@@ -664,14 +686,21 @@ export default function Kiosk() {
       {/* ---------- creating / drawing / recovery status ---------- */}
       {["creating", "drawing", "recovery"].includes(screen) && job && <div className="status-block" style={{ top: statusTop }}>
         {screen !== "recovery" && <>
-          <div className="polaroid status-polaroid"><Plotter className="plotter" speed={screen === "drawing" ? 1 : 0.8} /></div>
+          <div className="polaroid status-polaroid"><Plotter className="plotter" speed={job.state === "paused" ? 0 : screen === "drawing" ? 1 : 0.8} /></div>
           <div className="status-text">
             <p className="status-title">{job.styleTitle}</p>
             {screen === "creating" ? <p>{job.state === "queued" ? "Waiting for its turn…" : job.state === "preparing" ? "Preparing pen paths…" : "Creating your sketch…"}</p>
-              : <><p>{job.state === "ready" ? "Waiting for the plotter" : job.simulated ? "Simulating the drawing" : "Estimated time left"}
-                {timeLeft != null && !job.simulated && job.state === "drawing" && <> · <strong>{clock(timeLeft)}</strong></>}</p>
-                {job.estimateSeconds != null && <p>SVG drawing estimate · <strong>{clock(job.estimateSeconds)}</strong></p>}
-                {live && job.state === "drawing" && <p>Use the NextDraw Pause button to interrupt the drawing.</p>}</>}
+              : <><p role="status">{job.control ? (job.control === "pause" ? "Pausing the plotter…" : "Stopping the plotter…")
+                : job.state === "paused" ? "Drawing paused" : job.state === "ready" ? "Waiting for the plotter"
+                  : job.simulated ? "Simulating the drawing" : "Estimated time left"}
+                {timeLeft != null && !job.simulated && !job.control && job.state === "drawing" && <> · <strong>{clock(timeLeft)}</strong></>}</p>
+                {job.estimateSeconds != null && <p>SVG drawing estimate · <strong>{clock(job.estimateSeconds)}</strong></p>}</>}
+          </div>
+          <div className="row drawing-actions">
+            {job.state === "drawing" && <button className="secondary" disabled={busy || !!job.control} onClick={() => runAction("pause")}>Pause</button>}
+            {job.state === "paused" && <button className="secondary" disabled={busy} onClick={() => setDialog({ kind: "resume" })}>Resume</button>}
+            <button className="secondary" disabled={busy || !!job.control} onClick={() => setDialog({ kind: "stop" })}>Stop</button>
+            <button className="secondary" disabled={busy || !!job.control} onClick={() => setDialog({ kind: "retake" })}>Retake</button>
           </div>
         </>}
         {screen === "recovery" && <Recovery job={job} demo={demo} busy={busy} onAction={(kind) => { sound.dim(); setDialog({ kind }); }} />}
@@ -707,7 +736,7 @@ export default function Kiosk() {
         <span key={phase === "setup" ? "back" : "retake"}>{phase === "setup" ? "Go back" : "Retake"}</span>
       </button>
 
-      <button className={`primary ${primaryLabel ? "in" : ""} ${primarySecondary ? "quiet" : ""}`} disabled={primaryDisabled || !primaryLabel}
+      <button className={`primary ${primaryLabel ? "in" : ""}`} disabled={primaryDisabled || !primaryLabel}
         style={{ transform: `translate(340px, ${geo.button}px)` }} onClick={onPrimary}>
         <span key={primaryLabel || "none"}>{primaryLabel}</span>
       </button>
@@ -813,6 +842,7 @@ function Recovery({ job, demo, busy, onAction }) {
     <div className="row">
       {job.state === "interrupted" && job.resume && <button className="secondary" disabled={busy} onClick={() => onAction("restart")}>Start again on fresh paper</button>}
       {canCancel && <button className="secondary" disabled={busy} onClick={() => onAction("cancel")}>Cancel</button>}
+      <button className="secondary" disabled={busy} onClick={() => onAction("retake")}>Retake</button>
     </div>
   </div>;
 }
@@ -837,6 +867,8 @@ function Dialog({ dialog, job, style, paperSize, orientation, live, busy, onConf
     restart: { title: "Start again?", body: <p>Your portrait will be drawn again from the beginning.</p>, paper: `Put a fresh ${paperSize} sheet on the plotter`, detail: paperSetup },
     next_pen: { title: "Pen ready?", body: <p>Put the {job?.passes?.[job?.passIndex]?.name || "next"} pen in the plotter.</p>, paper: "Keep the same sheet in place", detail: "Keep the home-corner scrap tab secure and the drawing area clear." },
     cancel: { title: "Cancel this drawing?", body: <p>Your portrait won't be drawn.</p>, paper: null },
+    stop: { title: "Stop this drawing?", body: <p>This ends the current portrait.</p>, paper: null, confirm: "Stop drawing" },
+    retake: { title: "Retake the photo?", body: <p>The current portrait will end and the kiosk will return to the camera.</p>, paper: null, confirm: "Retake photo" },
   }[dialog.kind];
   return <div className="overlay dim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="modal" role="dialog" aria-modal="true">
@@ -846,7 +878,7 @@ function Dialog({ dialog, job, style, paperSize, orientation, live, busy, onConf
         {live && copy.detail && <p className="paper-detail">{copy.detail}</p>}</div>}
       <div className="row">
         <button className="secondary" disabled={busy} onClick={onClose}>{dialog.kind === "cancel" ? "Keep drawing" : "Not yet"}</button>
-        <button className="primary inline" disabled={busy} onClick={onConfirm}>{busy ? "One moment…" : dialog.kind === "cancel" ? "Yes, cancel" : "Confirm"}</button>
+        <button className="primary inline" disabled={busy} onClick={onConfirm}>{busy ? "One moment…" : copy.confirm || (dialog.kind === "cancel" ? "Yes, cancel" : "Confirm")}</button>
       </div>
     </div>
   </div>;

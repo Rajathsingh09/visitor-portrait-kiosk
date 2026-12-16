@@ -30,6 +30,10 @@ class PlotterUnavailable(ValueError):
     code = "plotter_disconnected"
 
 
+class JobCancelled(Exception):
+    pass
+
+
 @contextmanager
 def queue_owner(file):
     with file.open("a+b") as stream:
@@ -87,7 +91,9 @@ class Workflow:
     def recover(self):
         for row in self.store.list("creating", "preparing", "drawing"):
             state, key = row["state"], row["id"]
-            if row["payload"]["generation"] == "demo" or state == "preparing" or (
+            if state == "drawing" and row["detail"].get("simulated"):
+                self.finish_drawing(key, {"error": "Simulation stopped.", "controlled": True, "resume": "simulation"})
+            elif state == "preparing" or (state == "creating" and row["payload"]["generation"] == "demo") or (
                     state == "creating" and (self.folder(key) / "gemini.png").is_file()):
                 self.store.change(key, (state,), "queued")
             elif state == "creating":
@@ -98,13 +104,9 @@ class Workflow:
                 result = self.folder(key) / name if name else None
                 if result and result.is_file():
                     data = json.loads(result.read_text(encoding="utf-8"))
-                    if not data.get("error"):
-                        self.finish_pass(row, data)
-                        continue
-                    resume = data.get("resume")
-                else:
-                    resume = None
-                self.store.change(key, (state,), "interrupted", resume=resume,
+                    self.finish_drawing(key, data)
+                    continue
+                self.store.change(key, (state,), "interrupted", resume=None, control=None,
                                   error="Plotting stopped before completion could be verified.")
 
     def quote(self, payload):
@@ -134,7 +136,7 @@ class Workflow:
     def loop(self):
         while not self.stop.is_set():
             try:
-                held = self.store.list("needs_pen", "interrupted")
+                held = self.store.list("needs_pen", "interrupted", "paused")
                 if not any(self.current_mode(row) for row in held):
                     rows = [row for row in self.store.list("ready", "queued") if self.current_mode(row)]
                     if rows:
@@ -147,6 +149,8 @@ class Workflow:
                         except (PlotterUnavailable, NetworkUnavailable, GeminiRequestError) as error:
                             self.store.change(row["id"], ("creating",), "failed", error=str(error),
                                               error_code=error.code)
+                        except JobCancelled:
+                            pass
                         except Exception as error:
                             LOG.exception("Job %s failed", row["id"])
                             key = row["id"]
@@ -154,16 +158,18 @@ class Workflow:
                                        else "The job could not continue.")
                             self.store.change(key, ("queued", "creating", "preparing", "ready"),
                                               "failed", error=message)
-                            self.store.change(key, ("drawing",), "interrupted", error=message)
+                            self.store.change(key, ("drawing",), "interrupted", error=message, control=None)
                         continue
             except Exception:
                 LOG.exception("Queue processing failed")
             self.wake.wait(0.4)
             self.wake.clear()
 
-    def driver(self, folder, file, result, action):
+    def driver(self, folder, file, result, action, *, job_id=None):
         command = [self.plot_python, '-m', 'backend.plotter.worker', action,
                    str(folder / file), str(folder / "profile.json"), str(folder / result)]
+        if job_id:
+            command.extend((str(self.store.path), job_id))
         with (folder / "driver.log").open("ab") as logs:
             environment = dict(os.environ, NEXTDRAW_COMPLETION_ALERTS="0")
             subprocess.run(command, stdout=logs, stderr=logs, check=True,
@@ -188,18 +194,22 @@ class Workflow:
             def record_dispatch(timestamp):
                 self.require_plotter()
                 self.require_network(fresh=True)
-                self.store.change(key, ("creating",), "creating",
-                                  gemini_dispatched_at_ms=max(timestamp, time.time_ns() // 1_000_000))
+                if not self.store.change(key, ("creating",), "creating",
+                                         gemini_dispatched_at_ms=max(timestamp, time.time_ns() // 1_000_000)):
+                    raise JobCancelled()
 
             generate(folder, payload, on_dispatch=record_dispatch)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")
-        self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds)
+        if not self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds):
+            return
         prepare_started = time.monotonic()
         passes = prepare(folder, payload, self.styles[payload["style"]], demo)
         estimate_started = time.monotonic()
         estimates = []
         for index, item in enumerate(passes):
+            if self.store.get(key)["state"] != "preparing":
+                return
             value = self.driver(folder, item["file"], f"estimate-{index}.json", "estimate")
             if value.get("error"):
                 raise ValueError(value["error"])
@@ -219,23 +229,48 @@ class Workflow:
         key, detail = row["id"], row["detail"]
         folder = self.folder(key)
         if detail["simulated"]:
-            if not self.store.change(key, ("ready",), "drawing", started=time.time()):
+            if not self.store.change(key, ("ready",), "drawing", started=time.time(), control=None):
                 return
-            if not self.stop.wait(5):
-                self.store.change(key, ("drawing",), "complete", actual_seconds=5)
+            started = time.monotonic()
+            remaining = max(0.0, 5 - detail.get("actual_seconds", 0))
+            while time.monotonic() - started < remaining:
+                if self.stop.wait(.1):
+                    return
+                if self.store.get(key)["detail"].get("control"):
+                    self.finish_drawing(key, {"error": "Paused", "controlled": True, "resume": "simulation",
+                                              "elapsed_seconds": round(time.monotonic() - started, 2)})
+                    return
+            self.finish_drawing(key, {"seconds": remaining, "elapsed_seconds": remaining})
             return
         item = detail["passes"][detail["pass_index"]]
         source = detail.get("resume") or item["file"]
         action = "resume" if detail.get("resume") else "plot"
         destination = f"plot-{uuid.uuid4().hex}.json"
-        if not self.store.change(key, ("ready",), "drawing", started=time.time(), driver_result=destination):
+        if not self.store.change(key, ("ready",), "drawing", started=time.time(), driver_result=destination, control=None):
             return
-        result = self.driver(folder, source, destination, action)
-        if result.get("error"):
-            self.store.change(key, ("drawing",), "interrupted", resume=result.get("resume"), error=result["error"],
-                              actual_seconds=detail.get("actual_seconds", 0) + result.get("elapsed_seconds", 0))
-            return
-        self.finish_pass(row, result)
+        self.finish_drawing(key, self.driver(folder, source, destination, action, job_id=key))
+
+    def finish_drawing(self, key, result):
+        with self.submission_lock:
+            row = self.store.get(key)
+            if not row or row["state"] != "drawing":
+                return
+            detail = row["detail"]
+            control = detail.get("control")
+            error = result.get("error")
+            resume = result.get("resume")
+            elapsed = detail.get("actual_seconds", 0) + result.get("elapsed_seconds", result.get("seconds", 0))
+            if control in ("stop", "retake") and (not error or result.get("controlled")):
+                self.store.change(key, ("drawing",), "cancelled", resume=None, error=None, control=None,
+                                  retake=control == "retake", actual_seconds=elapsed)
+            elif error:
+                paused = control == "pause" and result.get("controlled") and resume
+                self.store.change(key, ("drawing",), "paused" if paused else "interrupted",
+                                  resume=resume, error=None if paused else error, control=None, actual_seconds=elapsed)
+            elif detail.get("simulated"):
+                self.store.change(key, ("drawing",), "complete", actual_seconds=elapsed, resume=None, control=None)
+            else:
+                self.finish_pass(row, result)
 
     def finish_pass(self, row, result):
         detail, key = row["detail"], row["id"]
@@ -243,8 +278,9 @@ class Workflow:
         next_index = detail["pass_index"] + 1
         if next_index < len(detail["passes"]):
             self.store.change(key, ("drawing",), "needs_pen", pass_index=next_index, actual_seconds=elapsed,
-                              resume=None, error=None)
+                              resume=None, error=None, control=None)
         else:
-            changed = self.store.change(key, ("drawing",), "complete", actual_seconds=elapsed, resume=None, error=None)
+            changed = self.store.change(key, ("drawing",), "complete", actual_seconds=elapsed, resume=None, error=None,
+                                        control=None)
             if changed and not detail.get("simulated"):
                 notify_completion(self.folder(key) / "portrait.svg", elapsed)

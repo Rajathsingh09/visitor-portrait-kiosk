@@ -5,6 +5,8 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -339,6 +341,67 @@ class VisitorContractTests(unittest.TestCase):
         row = self.workflow.store.get(key)
         self.assertEqual(row['state'], 'interrupted')
         self.assertIsNone(row['detail']['resume'])
+
+    def test_plot_controls_pause_resume_and_stop_a_simulation(self):
+        job_id = self.api.Draft(**self.payload).job_id
+        key = str(job_id)
+        self.api.submit(self.api.Draft(**self.payload))
+        store = self.workflow.store
+        store.change(key, ('queued',), 'ready', simulated=True, actual_seconds=0)
+
+        def start_drawing():
+            thread = threading.Thread(target=self.workflow.draw, args=(store.get(key),), daemon=True)
+            self.addCleanup(thread.join, 6)
+            thread.start()
+            deadline = time.monotonic() + 3
+            while store.get(key)['state'] != 'drawing' and time.monotonic() < deadline:
+                time.sleep(.02)
+            self.assertEqual(store.get(key)['state'], 'drawing')
+            return thread
+
+        drawing = start_drawing()
+        self.api.job_action(job_id, self.api.Action(action='pause'))
+        drawing.join(3)
+        self.assertEqual(store.get(key)['state'], 'paused')
+        self.assertEqual(store.get(key)['detail']['resume'], 'simulation')
+        with self.assertRaises(HTTPException) as error:
+            self.api.job_action(job_id, self.api.Action(action='resume'))
+        self.assertEqual(error.exception.status_code, 422)
+
+        self.api.job_action(job_id, self.api.Action(action='resume', paper_ready=True))
+        drawing = start_drawing()
+        self.api.job_action(job_id, self.api.Action(action='stop'))
+        drawing.join(3)
+        job = self.api.job(job_id)
+        self.assertEqual(job['state'], 'cancelled')
+        self.assertFalse(job['retake'])
+        self.assertIsNone(job['control'])
+
+    def test_retake_can_leave_generation_and_waits_for_a_running_plot(self):
+        draft = self.api.Draft(**self.payload)
+        job_id, key = draft.job_id, str(draft.job_id)
+        self.api.submit(draft)
+        store = self.workflow.store
+        store.change(key, ('queued',), 'creating')
+        job = self.api.job_action(job_id, self.api.Action(action='retake'))
+        self.assertEqual(job['state'], 'cancelled')
+        self.assertTrue(job['retake'])
+
+        store.change(key, ('cancelled',), 'drawing', retake=False)
+        job = self.api.job_action(job_id, self.api.Action(action='retake'))
+        self.assertEqual(job['state'], 'drawing')
+        self.assertEqual(job['control'], 'retake')
+        self.assertFalse(job['retake'])
+        self.workflow.finish_drawing(key, {'error': 'USB disconnected', 'controlled': False})
+        job = self.api.job(job_id)
+        self.assertEqual(job['state'], 'interrupted')
+        self.assertFalse(job['retake'])
+
+        store.change(key, ('interrupted',), 'drawing', control='retake')
+        self.workflow.finish_drawing(key, {'error': 'Software pause', 'controlled': True})
+        job = self.api.job(job_id)
+        self.assertEqual(job['state'], 'cancelled')
+        self.assertTrue(job['retake'])
 
 
 if __name__ == '__main__':

@@ -85,7 +85,7 @@ class Draft(BaseModel):
 
 class Action(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["resume", "restart", "next_pen", "cancel", "retry"]
+    action: Literal["resume", "restart", "next_pen", "cancel", "retry", "pause", "stop", "retake"]
     paper_ready: bool = False
 
 
@@ -229,7 +229,7 @@ async def wireless_connect(request: Request, credentials: WifiJoin):
         raise HTTPException(422, "Enter a valid Wi-Fi network and password.")
     with service.submission_lock:
         if service.wifi_switching or service.store.list("queued", "creating", "preparing", "ready", "drawing",
-                                                        "interrupted", "needs_pen"):
+                                                        "paused", "interrupted", "needs_pen"):
             raise HTTPException(409, "Finish the active portrait or cancel it before changing Wi-Fi.")
         service.wifi_switching = True
     try:
@@ -343,33 +343,48 @@ def job(key: UUID):
 
 @app.post(API + "/jobs/{key}/action", status_code=202)
 def job_action(key: UUID, action: Action):
-    row = result_for(key)
-    name, detail = action.action, row["detail"]
+    name = action.action
     if name in ("resume", "restart", "next_pen") and not action.paper_ready:
         raise HTTPException(422, "Confirm the paper and pen are ready.")
-    info = {"error": None}
-    if name == "resume" and detail.get("resume"):
-        old, new = ("interrupted",), "ready"
-    elif name == "restart":
-        old, new = ("interrupted", "needs_pen"), "ready"
-        info.update(resume=None, pass_index=0, actual_seconds=0)
-    elif name == "next_pen":
-        old, new = ("needs_pen",), "ready"
-    elif name == "cancel":
-        old, new = ("queued", "ready", "interrupted", "needs_pen", "failed"), "cancelled"
-    elif name == "retry":
-        if row["state"] == "failed":
-            require_generation_connections(saved_artwork=(service.folder(str(key)) / "gemini.png").is_file())
-        old, new = ("failed",), "queued"
-    else:
-        raise HTTPException(409, "That action is unavailable for this job.")
     with service.submission_lock:
-        if service.wifi_switching and name != "cancel":
+        if service.wifi_switching and name not in ("pause", "stop", "retake", "cancel"):
             raise HTTPException(503, "Wait for the kiosk to finish changing Wi-Fi.")
-        if not service.store.change(str(key), old, new, **info):
+        for _ in range(3):
+            row = result_for(key)
+            state, detail = row["state"], row["detail"]
+            new, info = plot_action(name, state, detail)
+            if name == "retry":
+                require_generation_connections(saved_artwork=(service.folder(str(key)) / "gemini.png").is_file())
+            if service.store.change(str(key), (state,), new, **info):
+                break
+        else:
             raise HTTPException(409, "This job changed. Check its current status.")
     service.wake.set()
     return public(result_for(key))
+
+
+def plot_action(name, state, detail):
+    if state == "drawing" and name in ("pause", "stop", "retake"):
+        pending = detail.get("control")
+        if not pending or pending == "pause" or pending == name:
+            return state, {"control": name}
+    if state == "paused" and name == "pause":
+        return state, {}
+    if name == "retake" and state in ("complete", "cancelled"):
+        return state, {"retake": True}
+    if name == "resume" and state in ("paused", "interrupted") and detail.get("resume"):
+        return "ready", {"error": None}
+    if name == "restart" and state in ("paused", "interrupted", "needs_pen"):
+        return "ready", {"resume": None, "pass_index": 0, "actual_seconds": 0, "error": None}
+    if name == "next_pen" and state == "needs_pen":
+        return "ready", {"error": None}
+    if name == "retry" and state == "failed":
+        return "queued", {"error": None}
+    cancellable = ("queued", "ready", "interrupted", "needs_pen", "failed", "paused")
+    if (name in ("cancel", "stop", "retake") and state in cancellable) or (
+            name in ("stop", "retake") and state in ("creating", "preparing")):
+        return "cancelled", {"retake": name == "retake", "control": None, "resume": None, "error": None}
+    raise HTTPException(409, "That action is unavailable for this job.")
 
 
 @app.get(API + "/jobs/{key}/assets/{name}")

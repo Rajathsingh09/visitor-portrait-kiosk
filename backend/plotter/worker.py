@@ -1,5 +1,6 @@
 """Isolated NextDraw process. The estimate action never opens a serial port."""
 import json
+import sqlite3
 import sys
 import time
 from pathlib import Path
@@ -11,6 +12,34 @@ from nextdrawcore.nextdraw import NextDraw as CoreNextDraw
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.plotter.notifications import notify_completion
 from backend.plotter.connection import connected_port
+from backend.server.store import Store
+
+
+class KioskNextDraw(NextDraw):
+    """Read kiosk controls through the driver's software pause check during motion."""
+
+    def monitor_controls(self, database, job_id, result_name):
+        self.kiosk_control = (Store(database, timeout=.05), job_id, result_name)
+        self.next_control_check = 0
+        self.kiosk_pause = False
+
+    def receive_pause_request(self):
+        if super().receive_pause_request():
+            return True
+        control = getattr(self, "kiosk_control", None)
+        if control is None or time.monotonic() < self.next_control_check:
+            return False
+        self.next_control_check = time.monotonic() + .15
+        store, job_id, result_name = control
+        try:
+            row = store.get(job_id)
+        except sqlite3.Error:
+            return False
+        if row and row["state"] == "drawing":
+            detail = row["detail"]
+            self.kiosk_pause = detail.get("driver_result") == result_name and detail.get("control") in (
+                "pause", "stop", "retake")
+        return self.kiosk_pause
 
 
 def publish(path, value):
@@ -20,11 +49,13 @@ def publish(path, value):
 
 
 def main():
-    action, file, profile, result = sys.argv[1:]
+    action, file, profile, result, *control = sys.argv[1:]
     svg, result = Path(file), Path(result)
     settings = json.loads(Path(profile).read_text(encoding="utf-8"))
     progress = result.with_suffix(".progress.json")
-    job = NextDraw()
+    job = KioskNextDraw()
+    if control:
+        job.monitor_controls(*control, result.name)
     job.plot_setup(str(svg))
     for key, value in settings.items():
         setattr(job.options, key, value)
@@ -87,7 +118,9 @@ def main():
                 job.document.write(str(pending), encoding="utf-8", xml_declaration=True)
                 pending.replace(resume)
                 resume_name = resume.name
-        publish(result, {"error": str(error), "resume": resume_name, "elapsed_seconds": round(time.monotonic() - started, 2)})
+        publish(result, {"error": str(error), "resume": resume_name,
+                         "controlled": getattr(job, "kiosk_pause", False) and job.errors.code in (102, 103),
+                         "elapsed_seconds": round(time.monotonic() - started, 2)})
 
 
 if __name__ == "__main__":

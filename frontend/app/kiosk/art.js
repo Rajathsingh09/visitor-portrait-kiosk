@@ -45,7 +45,7 @@ const FACE = "M60 22 C34 22 24 48 25 74 C26 104 42 132 60 134 C78 132 94 104 95 
 export function Plotter({ className = "", speed = 1 }) {
   const path = useRef(null), arm = useRef(null), carriage = useRef(null), ink = useRef(null);
   useEffect(() => {
-    const p = path.current; if (!p) return undefined;
+    const p = path.current; if (!p || speed === 0) return undefined;
     const length = p.getTotalLength();
     ink.current.style.strokeDasharray = `${length}`;
     let frame = 0, start = performance.now(), last = 0;

@@ -249,6 +249,7 @@ canvas.layer { background: #eee; }
 /* ---------- creating / drawing / recovery ---------- */
 .status-block { left: 60px; right: 60px; display: flex; flex-direction: column; align-items: center; gap: 30px; animation: rise var(--t) var(--ease) both; }
 .status-polaroid { width: 270px; transform: rotate(-2deg); }
+.drawing-actions { flex-wrap: wrap; }
 .status-text { text-align: center; font-size: 34px; font-weight: 500; line-height: 1.4; }
 .status-title { font-family: var(--display); font-size: 48px; text-transform: uppercase; color: var(--blue); }
 .recovery { display: flex; flex-direction: column; align-items: center; gap: 34px; text-align: center; }

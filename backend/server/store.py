@@ -6,12 +6,13 @@ from contextlib import contextmanager
 
 
 class Store:
-    def __init__(self, path):
+    def __init__(self, path, *, timeout=10):
         self.path = path
+        self.timeout = timeout
 
     @contextmanager
     def connect(self):
-        connection = sqlite3.connect(self.path, timeout=10)
+        connection = sqlite3.connect(self.path, timeout=self.timeout)
         connection.row_factory = sqlite3.Row
         try:
             with connection:

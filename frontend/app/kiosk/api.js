@@ -74,10 +74,12 @@ function normaliseJob(job) {
   if (!job) return null;
   return {
     id: job.id,
+    updated: number(job.updated),
     state: job.state || "queued",
     style: job.style,
     styleTitle: job.style_title || job.style || "",
     paperSize: job.paper_size,
+    subjects: job.subjects,
     orientation: job.orientation === "landscape" ? "landscape" : "portrait",
     photoUrl: job.photo_url || null,
     artworkUrl: job.artwork_url || null,
@@ -90,6 +92,8 @@ function normaliseJob(job) {
     passes: Array.isArray(job.passes) ? job.passes : [],
     passIndex: job.pass_index ?? 0,
     resume: job.resume || null,
+    control: job.control || null,
+    retake: Boolean(job.retake),
     error: job.error || null,
     errorCode: job.error_code || null,
     simulated: Boolean(job.simulated),
