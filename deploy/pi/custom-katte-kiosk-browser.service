@@ -1,0 +1,14 @@
+[Unit]
+Description=Custom Katte kiosk browser (Chromium full screen)
+Wants=custom-katte-kiosk.service
+After=custom-katte-kiosk.service
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/custom-katte-kiosk/bin/kiosk-browser.sh
+# A crash restarts the kiosk. A clean exit (for example a maintenance close) stays closed.
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15

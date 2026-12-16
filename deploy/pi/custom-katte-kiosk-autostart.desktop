@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Custom Katte Kiosk
+Comment=Start the full-screen visitor kiosk after desktop auto-login
+Exec=/home/admin/.local/share/custom-katte-kiosk/bin/kiosk-session-start.sh
+Terminal=false
+X-GNOME-Autostart-enabled=true
