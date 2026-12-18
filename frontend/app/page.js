@@ -19,7 +19,7 @@ import WifiDialog, { WifiIcon } from "./kiosk/WifiDialog";
 import { currentVisit, endVisit, reasonFor, restoreVisit, startVisit, track } from "./kiosk/analytics";
 
 const LANDING_CARD_RATIO = 148 / 210;
-const PAPER_OPTIONS = Object.keys(PAPER_SIZES).map((size) => [size, size]);
+const PAPER_OPTIONS = Object.entries(PAPER_SIZES).map(([size, [w, h]]) => [size, size, `${w} × ${h} mm`]);
 const CAPTION_POSITIONS = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 const STORAGE_KEY = "visitor-portrait-job";
 const CREATING = ["queued", "creating", "preparing"];
@@ -662,7 +662,8 @@ export default function Kiosk() {
       <div className={`setup-controls ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}>
         <Toggle label="People" value={subjects} options={[["single", "Single"], ["group", "Group"]]} onChange={(v) => { sound.toggle(); setSubjects(v); }} />
         <Toggle label="Orientation" className="toggle-orientation" value={orientation} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} onChange={(v) => { sound.toggle(); setOrientation(v); }} />
-        <Toggle label="Paper size" value={paperSize} options={PAPER_OPTIONS} withIcons={false} onChange={(v) => { sound.toggle(); setPaperSize(v); }} />
+        <Dropdown label="Paper size" value={paperSize} options={PAPER_OPTIONS} active={screen === "setup" && countdown === null && !checkingPhoto}
+          onChange={(v) => { sound.toggle(); setPaperSize(v); }} />
       </div>
       {PHONE_UPLOAD && <button className={`secondary upload-btn ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}
         onClick={() => { sound.dim(); setUploading(true); }}>
@@ -855,6 +856,42 @@ function Toggle({ label, value, options, onChange, className = "", withIcons = t
     <span className="thumb" style={{ width: `${100 / options.length}%`, transform: `translateX(${index * 100}%)` }} />
     {options.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={value === k ? "on" : ""}
       onClick={() => value !== k && onChange(k)}>{withIcons && <Icon name={k} />}{label}</button>)}
+  </div>;
+}
+
+// Touch dropdown in the toggle style: a big button, and a list that opens upwards over the photo card.
+// A tap outside lands on a backdrop that stays until the click ends, so it never also presses what is underneath.
+function Dropdown({ label, value, options, onChange, active = true }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef(null);
+  const list = useRef(null);
+  const current = options.find(([k]) => k === value) || options[0];
+  useEffect(() => { if (!active) setOpen(false); }, [active]);
+  useEffect(() => { if (open) list.current?.querySelector('[aria-selected="true"]')?.focus(); }, [open]);
+  const close = () => { setOpen(false); button.current?.focus(); };
+  const pick = (k) => { close(); if (k !== value) onChange(k); };
+  const move = (e) => {
+    const items = [...(list.current?.querySelectorAll('[role="option"]') || [])];
+    const i = items.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(); }
+    else if (to !== undefined) { e.preventDefault(); items[Math.max(0, Math.min(items.length - 1, to))]?.focus(); }
+    else if ((e.key === "Enter" || e.key === " ") && i >= 0) { e.preventDefault(); pick(items[i].dataset.value); }
+  };
+  return <div className={`dropdown ${open ? "open" : ""}`}>
+    <button ref={button} type="button" className="dropdown-button" aria-haspopup="listbox" aria-expanded={open}
+      aria-label={`${label}: ${current[1]}, ${current[2]}`} onClick={() => setOpen(!open)}
+      onKeyDown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOpen(true); } }}>
+      <span className="dropdown-value">{current[1]}<small>{current[2]}</small></span>
+      <svg className="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
+    {open && <>
+      <div className="dropdown-backdrop" onClick={close} />
+      <ul ref={list} role="listbox" aria-label={label} className="dropdown-list" onKeyDown={move}>
+        {options.map(([k, text, sub]) => <li key={k} role="option" tabIndex={-1} data-value={k} aria-selected={k === value}
+          className={k === value ? "on" : ""} onClick={() => pick(k)}><strong>{text}</strong><span>{sub}</span></li>)}
+      </ul>
+    </>}
   </div>;
 }
 

@@ -117,6 +117,21 @@ canvas.layer { background: #eee; }
 .toggle button { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 30px; font-weight: 700; color: #555; white-space: nowrap; }
 .toggle button.on { color: var(--black); }
 .toggle-orientation button { gap: 8px; font-size: 28px; }
+.setup-controls:has(.dropdown.open) { z-index: 20; }
+.dropdown { position: relative; }
+.dropdown-button { width: 100%; height: 116px; padding: 0 22px 0 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--white); color: var(--black); border: 4px solid var(--black); border-radius: 60px; box-shadow: 8px 8px 0 var(--black); }
+.dropdown-button:active, .dropdown.open .dropdown-button { background: var(--yellow); }
+.dropdown-value { display: flex; flex-direction: column; align-items: flex-start; font-size: 38px; font-weight: 800; line-height: 1; }
+.dropdown-value small { margin-top: 6px; font-size: 18px; font-weight: 600; color: #444; white-space: nowrap; }
+.dropdown .chevron { flex: none; width: 34px; height: 34px; transition: transform 180ms var(--ease); }
+.dropdown.open .chevron { transform: rotate(180deg); }
+.dropdown-backdrop { position: fixed; inset: 0; z-index: 1; }
+.dropdown-list { position: absolute; right: 0; bottom: calc(100% + 18px); z-index: 2; width: 330px; margin: 0; padding: 10px; list-style: none; background: var(--white); border: 4px solid var(--black); border-radius: 36px; box-shadow: 8px 8px 0 var(--black); animation: fade 160ms ease both; }
+.dropdown-list li { min-height: 104px; padding: 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 26px; font-size: 24px; color: #444; }
+.dropdown-list li + li { margin-top: 6px; }
+.dropdown-list li strong { font-size: 38px; font-weight: 800; color: var(--black); }
+.dropdown-list li.on { background: var(--yellow); outline: 4px solid var(--black); outline-offset: -4px; color: var(--black); }
+.dropdown-list li:focus-visible, .dropdown-button:focus-visible { outline: 5px solid var(--blue); outline-offset: 4px; }
 .toggle-orientation .icon { width: 34px; height: 34px; }
 .icon { width: 40px; height: 40px; flex: none; }
 .upload-btn { left: 340px; top: 1598px; width: 400px; height: 96px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 32px;
