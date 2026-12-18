@@ -235,6 +235,14 @@ canvas.layer { background: #eee; }
 /* style cards: sample cut diagonally to keep the tease */
 .style-grid { display: grid; grid-template-columns: repeat(2, 340px); gap: 30px; overflow: auto; padding: 4px 14px 40px 4px; scrollbar-width: none; }
 .right .style-grid { display: flex; overflow-x: auto; }
+/* Landscape (clipboard at the bottom): the sheet runs ~100 px past the 1920 px stage, so the style list is a
+   column that ends at the stage edge and scrolls vertically only, in two columns that fit the sheet. */
+.bottom .sheet-content:has(> .style-grid) { bottom: 100px; display: flex; flex-direction: column; }
+.bottom .sheet-content:has(> .style-grid) > :not(.style-grid) { flex: none; }
+.bottom .style-grid { flex: 1; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 16px 16px 48px; }
+.bottom .style-card { width: auto; min-width: 0; }
+.bottom .teaser { width: 100%; height: auto; aspect-ratio: 340 / 400; }
 .style-grid::-webkit-scrollbar { display: none; }
 .style-card { flex: 0 0 340px; width: 340px; border: 0; background: none; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 6px; }
 .teaser { position: relative; width: 340px; height: 400px; border-radius: 14px; background: var(--grey-1); --line: var(--orange); transition: transform 120ms ease; }
