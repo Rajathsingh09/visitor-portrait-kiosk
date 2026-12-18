@@ -17,7 +17,7 @@ class NetworkManagerTests(unittest.IsolatedAsyncioTestCase):
         manager = NetworkManager(None, None, None, lambda signature, value: value)
         manager.device = "/device"
         manager.visible_points = AsyncMock(return_value=[AccessPoint("/ap", b"Venue", 84, "wpa-psk")])
-        manager.read = AsyncMock(side_effect=["/old-active", "/old-profile"])
+        manager.read = AsyncMock(side_effect=["/old-active", 100, "/old-profile"])
         manager.call = AsyncMock(side_effect=[["/new-profile", "/new-active", {}], [], []])
         return manager
 
@@ -43,7 +43,21 @@ class NetworkManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(manager.call.await_args_list[2].args,
                          (ROOT, NM, "ActivateConnection", "ooo", "/old-profile", "/device", "/"))
         self.assertEqual(manager.read.await_args_list[0].args, ("/device", DEVICE, "ActiveConnection"))
-        self.assertEqual(manager.read.await_args_list[1].args, ("/old-active", ACTIVE, "Connection"))
+        self.assertEqual(manager.read.await_args_list[1].args, ("/device", DEVICE, "State"))
+        self.assertEqual(manager.read.await_args_list[2].args, ("/old-active", ACTIVE, "Connection"))
+
+    async def test_failed_switch_does_not_force_back_a_network_that_was_already_failing(self):
+        # Seen on the Pi on 18 Dec 2026: a hotspot dropped, NetworkManager was retrying it (device state 50,
+        # config), the operator tried another join, and the rollback forced the dead hotspot back on.
+        manager = self.manager()
+        manager.read = AsyncMock(side_effect=["/retrying-active", 50])
+        manager.call = AsyncMock(side_effect=[["/new-profile", "/new-active", {}], []])
+        manager.wait_until_connected = AsyncMock(side_effect=WifiError("connection_failed"))
+        with self.assertRaises(WifiError):
+            await manager.connect("Venue", "demo-passphrase")
+        self.assertEqual(manager.call.await_args_list[1].args, ("/new-profile", PROFILE, "Delete"))
+        self.assertEqual(len(manager.call.await_args_list), 2)  # no ActivateConnection of the failing profile
+        self.assertEqual(manager.read.await_count, 2)  # never read the failing profile as a rollback target
 
 
 class WifiEndpointTests(unittest.IsolatedAsyncioTestCase):

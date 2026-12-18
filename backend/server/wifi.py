@@ -160,8 +160,12 @@ class NetworkManager:
         point = max(points, key=lambda item: item.signal)
         if point.security != "open" and not 8 <= len(password) <= 63:
             raise WifiError("wrong_password")
+        # Roll back only to a connection that was working when the switch began. A profile that was already
+        # failing or retrying (a phone hotspot that went away) is left to NetworkManager's autoconnect,
+        # instead of being forced back on and leaving the kiosk with no Wi-Fi.
         active_before = await self.read(self.device, DEVICE, "ActiveConnection")
-        previous = await self.read(active_before, ACTIVE, "Connection") if active_before != "/" else "/"
+        working = active_before != "/" and await self.read(self.device, DEVICE, "State") == 100
+        previous = await self.read(active_before, ACTIVE, "Connection") if working else "/"
         profile = None
         try:
             profile, active, _ = await self.call(ROOT, NM, "AddAndActivateConnection2", "a{sa{sv}}ooa{sv}",
