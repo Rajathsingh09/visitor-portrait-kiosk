@@ -17,6 +17,8 @@ sudo install -d -m 0755 /etc/chromium/policies/managed
 sudo install -m 0644 "$HERE/chromium-kiosk-policy.json" /etc/chromium/policies/managed/custom-katte-kiosk.json
 
 systemctl --user daemon-reload
+python3 "$HERE/install-kiosk-exit.py"
 echo "Installed. Reboot to verify, or run: $KIOSK_HOME/bin/kiosk-session-start.sh"
 echo "Maintenance boot to desktop: touch ~/.config/custom-katte-kiosk/maintenance"
+echo "Leave kiosk from the physical keyboard: Ctrl+Alt+Q"
 echo "Leave kiosk now (over SSH): systemctl --user stop custom-katte-kiosk-browser.service"
