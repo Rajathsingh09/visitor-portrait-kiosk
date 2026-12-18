@@ -16,6 +16,7 @@ import { drawCover, pencilFromImage, pencilize } from "./kiosk/pencil";
 import { BoardClip, EdgeClip, Icon, PaperCheck, Plotter } from "./kiosk/art";
 import Keyboard from "./kiosk/Keyboard";
 import WifiDialog, { WifiIcon } from "./kiosk/WifiDialog";
+import { currentVisit, endVisit, reasonFor, restoreVisit, startVisit, track } from "./kiosk/analytics";
 
 const LANDING_CARD_RATIO = 148 / 210;
 const PAPER_OPTIONS = Object.keys(PAPER_SIZES).map((size) => [size, size]);
@@ -138,6 +139,7 @@ export default function Kiosk() {
   const confirmedDraft = useRef(null);
   const captureTiming = useRef(null);
   const wifiButton = useRef(null);
+  const stageSeen = useRef({ stage: null, at: 0 });
 
   const screen = screenFor(job, phase);
   const showWifi = wifiOpen && screen === "landing";
@@ -189,6 +191,21 @@ export default function Kiosk() {
 
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(""), 6000); return () => clearTimeout(t); }, [toast]);
 
+  // ---- private on-device analytics (observes the flow; never changes it)
+  useEffect(() => {
+    const prior = stageSeen.current;
+    if (prior.stage === screen) return;
+    if (screen === "setup" && !currentVisit()) startVisit();
+    const at = Date.now();
+    track("stage", prior.stage ? { stage: screen, from_stage: prior.stage, from_ms: at - prior.at } : { stage: screen }, job?.id ?? null);
+    stageSeen.current = { stage: screen, at };
+  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (camera === "unavailable") track("camera_unavailable", { permission_denied: cameraPermissionDenied }); }, [camera]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (connectionPrompt) track("connection_prompt", { prompt: connectionPrompt }); }, [connectionPrompt]);
+  useEffect(() => { if (uploading) track("upload_open"); }, [uploading]);
+  useEffect(() => { if (level) track("pace_select", { level }); }, [level]);
+  useEffect(() => { if (styleId) track("style_preview", { style: styleId, level }); }, [styleId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- backend status (dot) + restore a job after a page reload
   useEffect(() => {
     let alive = true;
@@ -197,6 +214,8 @@ export default function Kiosk() {
     check();
     const t = setInterval(check, STATUS_POLL_MS);
     const prior = sessionStorage.getItem(STORAGE_KEY);
+    restoreVisit();
+    track("page_load", { restored: Boolean(prior) });
     const restore = () => getJob(prior).then((j) => {
       if (!alive) return;
       setJob(j); setRestoring(false);
@@ -251,6 +270,7 @@ export default function Kiosk() {
     setPaperSize(job.paperSize);
     setOrientation(job.orientation);
     setSubjects(job.subjects || "single");
+    track("retake", { stage: "done", trigger: "after_job" }, job.id);
     setJob(null);
     returnToCamera();
     started.current = Date.now();
@@ -355,7 +375,7 @@ export default function Kiosk() {
     const t = setInterval(() => {
       const secs = Math.floor((Date.now() - lastActivity.current) / 1000);
       setIdle(secs);
-      if (secs >= IDLE_RESET_SECONDS) { lastActivity.current = Date.now(); screen === "done" ? finish() : resetAll(); }
+      if (secs >= IDLE_RESET_SECONDS) { lastActivity.current = Date.now(); endVisit("idle_reset", screen); screen === "done" ? finish() : resetAll(); }
     }, 1000);
     return () => clearInterval(t);
   }, [screen, phase, Boolean(job), uploading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -380,6 +400,7 @@ export default function Kiosk() {
     setUploading(false); setUsingPhone(false); started.current = null;
   }
   function finish() { // Resketch → ask for a fresh sheet
+    endVisit("finished", "done");
     sessionStorage.removeItem(STORAGE_KEY);
     setReadyPaper(job?.paperSize || paperSize);
     setJob(null); setDialog(null); resetAll(); setPhase("getready");
@@ -393,6 +414,9 @@ export default function Kiosk() {
     setCheckingPhoto(true);
     setPhotoError("");
     if (fromCamera) { sound.shutter(); setFlash(true); setTimeout(() => setFlash(false), 160); }
+    const source = fromCamera ? "webcam" : "phone";
+    const checkStarted = performance.now();
+    track("capture_attempt", { source });
     try {
       const capturedAtMs = Date.now();
       const localStarted = performance.now();
@@ -405,12 +429,16 @@ export default function Kiosk() {
       } : null;
       confirmedDraft.current = null;
       const count = check.face_count;
+      track("capture_result", { source, outcome: "accepted", check_ms: Math.round(performance.now() - checkStarted),
+        subjects, group_size: Number.isInteger(count) ? count : null });
       setSubjectCount(subjects === "group" && Number.isInteger(count) && count >= 1 && count <= 100 ? count : null);
       setPhoto(shot); setLevel(null); setStyleId(null); setCaption(""); setCaptionPosition("bottom"); setWords("");
       setPhase("pace"); setTimeout(() => sound.rise(), 120);
       pencilFromImage(shot).then((s) => s && setPhotoSketch(s));
     } catch (error) {
       if (!controller.signal.aborted) {
+        track("capture_result", { source, outcome: error?.status === 422 ? "rejected" : "error", reason: reasonFor(error),
+          check_ms: Math.round(performance.now() - checkStarted), subjects });
         setPhotoError(error.message);
         sound.error();
       }
@@ -466,11 +494,13 @@ export default function Kiosk() {
     if (phase === "setup") {
       cancelPhotoCheck();
       setCountdown(null);
+      endVisit("back_to_landing", "setup");
       sound.back();
       setPhase("landing");
       return;
     }
     sound.drop();
+    track("retake", { stage: screen, trigger: "back_to_camera" });
     returnToCamera();
   }
 
@@ -515,6 +545,7 @@ export default function Kiosk() {
     setBusy(true);
     try {
       const next = await sendAction(job.id, action);
+      track("job_action", { action, state: job.state }, job.id);
       setJob((current) => current?.id === next.id && (next.updated ?? 0) >= (current.updated ?? 0) ? next : current);
       setDialog(null); sound.confirm();
     } catch (e) { showRequestError(e); } finally { setBusy(false); }
@@ -545,9 +576,14 @@ export default function Kiosk() {
       const { id: jobId, confirmedAtMs } = confirmedDraft.current;
       const created = await createJob({ ...options, photo, jobId, confirmedAtMs });
       sessionStorage.setItem(STORAGE_KEY, created.id);
+      track("job_submit", { style: style.id, paper_size: paperSize, orientation, subjects,
+        group_size: quotedGroupCount ?? (subjects === "single" ? 1 : null), has_caption: Boolean(caption),
+        caption_position: captionPosition, has_words: Boolean(style.wordsRequired && words) }, created.id);
       setDialog(null); setKeyboard(null); setJob(created); sound.confirm(); setTimeout(() => sound.drop(), 80);
     } catch (e) {
+      track("job_submit_failed", { reason: reasonFor(e) });
       if (e.status === 422 && e.field === "body.photo") {
+        track("retake", { stage: "caption", trigger: "photo_rejected" });
         setDialog(null); setKeyboard(null); setPhase("setup"); setPhotoError(e.message);
         sound.error();
       } else if (e.status === 422 && e.field === "body.caption") {

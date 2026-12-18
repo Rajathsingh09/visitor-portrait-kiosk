@@ -9,6 +9,14 @@ class Store:
     def __init__(self, path, *, timeout=10):
         self.path = path
         self.timeout = timeout
+        self.on_change = None  # analytics hook: (key, old_state, new_state, detail, payload, at); must not block
+
+    def _notify(self, *args):
+        if self.on_change:
+            try:
+                self.on_change(*args)
+            except Exception:  # job state must never depend on analytics
+                pass
 
     @contextmanager
     def connect(self):
@@ -54,6 +62,7 @@ class Store:
             now = time.time()
             db.execute("INSERT INTO jobs (id,state,payload,fingerprint,created,updated) VALUES (?,?,?,?,?,?)",
                        (key, "queued", json.dumps(payload), fingerprint, now, now))
+        self._notify(key, None, "queued", {}, payload, now)
         return self.get(key)
 
     def change(self, key, expected, state, **detail):
@@ -63,9 +72,11 @@ class Store:
             if row is None or row["state"] not in expected:
                 return False
             row["detail"].update(detail)
+            now = time.time()
             db.execute("UPDATE jobs SET state=?,detail=?,updated=? WHERE id=?",
-                       (state, json.dumps(row["detail"]), time.time(), key))
-            return True
+                       (state, json.dumps(row["detail"]), now, key))
+        self._notify(key, row["state"], state, row["detail"], row["payload"], now)
+        return True
 
     def list(self, *states):
         placeholders = ",".join("?" for _ in states)

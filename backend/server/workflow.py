@@ -11,6 +11,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from backend.analytics.events import Recorder, mode_name
 from backend.generation.gemini import GeminiRequestError
 from backend.generation.service import DIRECT_GEMINI
 from backend.styles.catalog import AI_GUIDED_STYLES
@@ -65,6 +66,9 @@ class Workflow:
         direct = OUTPUT / "nextdraw-direct-env" / "Scripts" / "python.exe"
         self.plot_python = os.environ.get("KIOSK_NEXTDRAW_PYTHON", str(direct if direct.is_file() else sys.executable))
         self.store = Store(self.root / "jobs.sqlite3")
+        self.analytics = Recorder(self.root / "analytics.sqlite3", mode=mode_name(self.generation, self.plotting),
+                                  styles=self.styles)
+        self.store.on_change = self.analytics.job_changed
         self.network = GeminiConnection()
         self.submission_lock = threading.Lock()
         self.wifi_switching = False
@@ -78,6 +82,8 @@ class Workflow:
     def running(self):
         with queue_owner(self.root / "worker.lock"):
             self.store.initialize()
+            self.analytics.start()
+            self.analytics.record("service_start")
             self.recover()
             thread = threading.Thread(target=self.loop, name="portrait-queue", daemon=True)
             thread.start()
@@ -87,6 +93,7 @@ class Workflow:
                 self.stop.set()
                 self.wake.set()
                 thread.join(timeout=2)
+                self.analytics.close()
 
     def recover(self):
         for row in self.store.list("creating", "preparing", "drawing"):
@@ -191,14 +198,30 @@ class Workflow:
                 validate_paper_registration(payload["paper_size"], payload["orientation"])
                 screen_photo((folder / "capture.jpg").read_bytes(), payload["subjects"])
 
+            dispatched = []
+
             def record_dispatch(timestamp):
                 self.require_plotter()
                 self.require_network(fresh=True)
                 if not self.store.change(key, ("creating",), "creating",
                                          gemini_dispatched_at_ms=max(timestamp, time.time_ns() // 1_000_000)):
                     raise JobCancelled()
+                dispatched.append(time.monotonic())
 
-            generate(folder, payload, on_dispatch=record_dispatch)
+            outcome, code = "failure", "other"
+            try:
+                generate(folder, payload, on_dispatch=record_dispatch)
+                outcome, code = "success", None
+            except JobCancelled:
+                outcome, code = "cancelled", None
+                raise
+            except GeminiRequestError as error:
+                code = error.code
+                raise
+            finally:
+                if dispatched:  # count only requests that were actually sent to Gemini
+                    self.analytics.record("gemini_call", job_id=key, outcome=outcome, error_code=code,
+                                          duration_ms=(time.monotonic() - dispatched[0]) * 1000)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")
         if not self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds):

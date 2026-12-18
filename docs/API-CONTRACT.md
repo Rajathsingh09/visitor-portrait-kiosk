@@ -42,3 +42,5 @@ An action request sends the action name in `action`. Resume, restart and next pe
 While drawing, pause, stop and retake set `control` on the job. Keep polling until the plotter acknowledges the request. A successful pause moves the job to `paused`, with a checkpoint in `resume`, and holds the queue. Stop ends the job. Retake ends the job and sets `retake: true` so the kiosk can return to the camera. During generation or SVG preparation, stop and retake can end the job immediately. A Gemini request already sent may still finish. A hardware interruption without a confirmed stop follows the existing recovery flow.
 
 The visual artist can replace the components and animations in `frontend/app/`. Preserve these fields, state handling and confirmation requirements. No Rust middleware is required.
+
+The screen may also send anonymous, allowlisted usage events to `POST /api/kiosk/analytics/events`. This is accepted from the kiosk screen only, and sending is fire-and-forget. See [ANALYTICS.md](ANALYTICS.md). Never put photos, captions, words or other visitor text in event data.

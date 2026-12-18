@@ -89,6 +89,24 @@ class Action(BaseModel):
     paper_ready: bool = False
 
 
+EventValue = bool | int | float | Annotated[str, Field(max_length=40)] | None
+
+
+class ClientEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    kind: str = Field(max_length=40)
+    at_ms: int | None = Field(default=None, ge=0)
+    visit_id: UUID | None = None
+    job_id: UUID | None = None
+    data: dict[Annotated[str, Field(max_length=40)], EventValue] = Field(default_factory=dict)
+
+
+class EventBatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    events: list[ClientEvent] = Field(max_length=100)
+
+
 class WifiJoin(BaseModel):
     model_config = ConfigDict(extra="forbid")
     ssid: str = Field(min_length=1, max_length=32)
@@ -185,7 +203,7 @@ def config():
             "wifi_mode": wifi_mode()}
 
 
-def require_local_wifi(request):
+def require_local_wifi(request, message="Wi-Fi controls are available on the kiosk only."):
     hosts = {f"{host}:{number}" for host in ("127.0.0.1", "localhost")
              for number in (port("KIOSK_WEB_PORT", 8800), port("KIOSK_API_PORT", 8801))}
     origin = request.headers.get("origin")
@@ -193,7 +211,7 @@ def require_local_wifi(request):
             or request.headers.get("host") not in hosts
             or (origin is not None and origin not in {f"http://{host}" for host in hosts})
             or (request.method == "POST" and not origin)):
-        raise HTTPException(403, "Wi-Fi controls are available on the kiosk only.")
+        raise HTTPException(403, message)
 
 
 def wifi_response_error(error):
@@ -281,8 +299,30 @@ def sample_photo(subjects: Subjects = "single"):
 
 @app.post(API + "/photo-check")
 def photo_check(request: PhotoCheck) -> PhotoCheckResult:
-    _, face_count = checked_photo(request.photo, request.subjects)
-    return PhotoCheckResult(face_count=face_count)
+    started = time.monotonic()
+    outcome, reason, face_count = "error", "other", None
+    try:
+        _, face_count = checked_photo(request.photo, request.subjects)
+        outcome, reason = "accepted", None
+        return PhotoCheckResult(face_count=face_count)
+    except HTTPException as error:
+        if error.status_code == 503:
+            reason = "screening_unavailable"
+        elif isinstance(error.detail, list) and error.detail:
+            outcome, reason = "rejected", error.detail[0].get("code")
+        raise
+    finally:
+        service.analytics.record("screening", outcome=outcome, reason=reason, subjects=request.subjects,
+                                 group_size=face_count, duration_ms=(time.monotonic() - started) * 1000)
+
+
+@app.post(API + "/analytics/events", status_code=202)
+def analytics_events(request: Request, batch: EventBatch):
+    # Kiosk screen only: loopback client, kiosk Host and Origin. Never reachable through the phone relay.
+    require_local_wifi(request, "Analytics are recorded by the kiosk only.")
+    if any(len(event.data) > 20 for event in batch.events):
+        raise HTTPException(422, "Too many event fields.")
+    return {"accepted": service.analytics.ingest_client([event.model_dump(mode="json") for event in batch.events])}
 
 
 @app.post(API + "/jobs", status_code=202)
