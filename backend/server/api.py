@@ -96,7 +96,7 @@ class ClientEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: UUID
     kind: str = Field(max_length=40)
-    at_ms: int | None = Field(default=None, ge=0)
+    at_ms: int | None = Field(default=None, ge=0, le=4_102_444_800_000)  # before 2100; server re-checks skew
     visit_id: UUID | None = None
     job_id: UUID | None = None
     data: dict[Annotated[str, Field(max_length=40)], EventValue] = Field(default_factory=dict)

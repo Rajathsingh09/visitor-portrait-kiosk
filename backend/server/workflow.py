@@ -219,11 +219,16 @@ class Workflow:
                 code = error.code
                 raise
             finally:
-                if dispatched:  # count only requests that were actually sent to Gemini
+                # Count only requests actually sent. Failures and cancellations time dispatch -> error here;
+                # a success is recorded below with Gemini's own saved timing (request + image decode only).
+                if dispatched and outcome != "success":
                     self.analytics.record("gemini_call", job_id=key, outcome=outcome, error_code=code,
                                           duration_ms=(time.monotonic() - dispatched[0]) * 1000)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")
+        if not demo and dispatched:
+            saved = gemini_seconds if isinstance(gemini_seconds, (int, float)) else time.monotonic() - dispatched[0]
+            self.analytics.record("gemini_call", job_id=key, outcome="success", duration_ms=saved * 1000)
         if not self.store.change(key, ("creating",), "preparing", gemini_seconds=gemini_seconds):
             return
         prepare_started = time.monotonic()
@@ -289,7 +294,8 @@ class Workflow:
             elif error:
                 paused = control == "pause" and result.get("controlled") and resume
                 self.store.change(key, ("drawing",), "paused" if paused else "interrupted",
-                                  resume=resume, error=None if paused else error, control=None, actual_seconds=elapsed)
+                                  resume=resume, error=None if paused else error, control=None, actual_seconds=elapsed,
+                                  error_code=None if paused else result.get("error_code"))
             elif detail.get("simulated"):
                 self.store.change(key, ("drawing",), "complete", actual_seconds=elapsed, resume=None, control=None)
             else:

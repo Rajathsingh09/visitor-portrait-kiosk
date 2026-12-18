@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import sqlite3
 import statistics
 import sys
@@ -19,12 +20,20 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .events import BUCKETS, KINDS, clean, default_data_root, error_code, group_bucket, mode_name, prune, retention_days
+from .events import KINDS, clean, default_data_root, error_code, group_bucket, mode_name, prune, retention_days
 
 FUNNEL = ("setup", "pace", "style", "caption", "creating", "drawing", "done")
-CATEGORY = {"plotter_disconnected": "usb_plotter", "plot_interrupted": "usb_plotter", "network_unavailable": "network",
-            "screening_unavailable": "local_screening", "invalid_photo": "local_screening",
-            "estimate_failed": "svg_estimate"}
+# Failure categories are derived from allowlisted codes only, never from message text.
+CATEGORY = {"plotter_disconnected": "usb", "plotter_connect_failed": "usb", "plotter_usb_lost": "usb",
+            "plotter_power_lost": "power", "plotter_homing_failed": "plotter", "plot_interrupted": "plotter",
+            "plotter_button_pause": "plotter", "plot_keyboard_interrupt": "plotter",
+            "network_unavailable": "network", "screening_unavailable": "local_screening",
+            "invalid_photo": "local_screening", "estimate_failed": "svg_estimate", "job_error": "other",
+            "other": "other"}
+
+
+def category(code):
+    return CATEGORY.get(code) or ("gemini_api" if code.startswith("gemini_") else "other")
 JOB_FIELDS = ("estimate_seconds", "actual_seconds", "gemini_seconds", "svg_prepare_seconds", "svg_estimate_seconds",
               "simulated", "error_code", "pen_lifts")
 
@@ -158,6 +167,9 @@ def visitor_metrics(events, jobs_by_id):
         "capture_results": {f"{s}/{o}": n for (s, o), n in outcomes.items()},
         "capture_rejection_reasons": dict(reasons),
         "capture_attempts_per_visit": stats(attempts_per_visit),
+        "retakes_total": sum(retakes_per_visit),
+        "retakes_by_trigger": dict(Counter(e["data"].get("trigger", "unknown") for v in started.values()
+                                           for e in v["events"] if e["kind"] == "retake")),
         "retakes_per_visit": stats(retakes_per_visit),
         "solo_group_jobs": dict(subjects),
         "group_size_bucket_jobs": dict(buckets),
@@ -198,7 +210,7 @@ def operational_metrics(events, jobs):
             if new in ("failed", "interrupted"):
                 code = d.get("error_code", "other")
                 failures[f"{old or '?'} -> {new}: {code}"] += 1
-                categories[CATEGORY.get(code, "gemini_api" if code.startswith("gemini") else code)] += 1
+                categories[category(code)] += 1
             if old in ("failed", "interrupted", "paused", "needs_pen") and new in ("queued", "ready"):
                 recoveries[f"{old} -> {new}"] += 1
         first_queued = next((e["at"] for e in items if e["data"].get("state") == "queued"), None)
@@ -287,7 +299,11 @@ def flatten(report):
 
 def write_csv(folder, report, events, jobs):
     folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(folder, 0o700)
+    except OSError:
+        pass
     with (folder / "summary.csv").open("w", newline="", encoding="utf-8") as output:
         writer = csv.writer(output)
         writer.writerow(("mode", "section", "metric", "group", "value"))
@@ -304,6 +320,11 @@ def write_csv(folder, report, events, jobs):
         writer = csv.DictWriter(output, fieldnames=names)
         writer.writeheader()
         writer.writerows(jobs)
+    for name in ("summary.csv", "events.csv", "jobs.csv"):
+        try:
+            os.chmod(folder / name, 0o600)
+        except OSError:
+            pass
     return folder
 
 
@@ -317,9 +338,6 @@ def verify(data_root):
             problems.append(f"{e['id']}: unknown kind {e['kind']}")
             continue
         raw = dict(e["data"])
-        bucket = raw.pop("group_bucket", None)
-        if bucket is not None and (bucket not in BUCKETS or "group_size" not in KINDS[e["kind"]]):
-            problems.append(f"{e['id']}: invalid group bucket")
         if clean(e["kind"], raw, styles) != raw:
             problems.append(f"{e['id']}: fields outside the allowlist")
     ids = [e["id"] for e in events]

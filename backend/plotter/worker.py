@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.plotter.notifications import notify_completion
 from backend.plotter.connection import connected_port
 from backend.server.store import Store
+from backend.analytics.events import DRIVER_CODES
 
 
 class KioskNextDraw(NextDraw):
@@ -66,7 +67,8 @@ def main():
     if not job.options.preview:
         port = connected_port()
         if port is None:
-            publish(result, {"error": "Connect one NextDraw and verify the selected USB port."})
+            publish(result, {"error": "Connect one NextDraw and verify the selected USB port.",
+                             "error_code": "plotter_disconnected"})
             return
         job.options.port = port
         job.options.port_config = 2
@@ -118,7 +120,10 @@ def main():
                 job.document.write(str(pending), encoding="utf-8", xml_declaration=True)
                 pending.replace(resume)
                 resume_name = resume.name
+        code = getattr(job.errors, "code", None)
         publish(result, {"error": str(error), "resume": resume_name,
+                         # Allowlisted driver code for analytics (104 lost USB, 105 lost power, ...); text stays local.
+                         "error_code": DRIVER_CODES.get(code, "plot_interrupted") if not job.options.preview else None,
                          "controlled": getattr(job, "kiosk_pause", False) and job.errors.code in (102, 103),
                          "elapsed_seconds": round(time.monotonic() - started, 2)})
 

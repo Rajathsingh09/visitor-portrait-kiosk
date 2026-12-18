@@ -45,6 +45,55 @@ Run these on the Pi, inside the release folder, with the release virtual environ
   - Time from capture to Gemini request, screening time, SVG preparation and estimate time, queue wait.
   - Actual plot time against the estimate, and full visit time.
 
+## Timing definitions
+
+| Metric | Measured from → to | Source |
+|---|---|---|
+| Gemini call, success | Request sent → response decoded into an image. Excludes saving `gemini.png`/`generation.json` | Gemini client's saved `seconds` |
+| Gemini call, failure or cancelled | Dispatch (`on_dispatch`) → error raised | Backend monotonic clock |
+| Gemini call count | Only requests actually sent. Checks that fail before dispatch are not counted | Backend |
+| Capture → Gemini request | Webcam capture after the countdown → `gemini_dispatched_at_ms` (webcam photos only) | Job record |
+| Screening | Local photo check in `/photo-check` (decode, quality, content, text) | Backend |
+| Photo check, screen view | Tap → check result, including framing and encoding | Kiosk screen |
+| SVG prepare / estimate | Pen-path preparation / NextDraw estimate runs | Job record |
+| Queue wait | First `queued` → first `creating` | Job state events |
+| Seconds in job state | Time between consecutive job state changes | Job state events |
+| Actual plot | Summed elapsed drawing time across passes and resumes (`actual_seconds`) | Job record |
+| Actual vs estimate | `actual_seconds / estimate_seconds` and the difference, completed jobs only | Job record |
+| Visit (screen) | Sketch tap → visit end (Resketch, idle reset or back to landing) | Kiosk screen |
+| Visit (job) | `experience_started_ms` → job completion | Job record |
+
+## Failure categories
+
+Categories are derived from allowlisted codes only, never from message text:
+
+- `usb`: `plotter_disconnected`, `plotter_connect_failed` (driver 101), `plotter_usb_lost` (driver 104).
+- `power`: `plotter_power_lost` (driver 105).
+- `plotter`: `plotter_homing_failed` (106), `plotter_button_pause` (102), `plot_keyboard_interrupt` (103), and `plot_interrupted`, the generic fallback when the driver gave no code.
+- `network`: `network_unavailable`.
+- `gemini_api`: any `gemini_*` code (billing, quota, access, unavailable, request, timeout, no image).
+- `local_screening`: `screening_unavailable`, `invalid_photo`.
+- `svg_estimate`: `estimate_failed`.
+- `other`: `job_error` and anything unrecognised.
+
+The plot worker adds `error_code` to its result file. The driver's message text stays in the local job record for the operator and is never copied into analytics.
+
+## Retakes
+
+`retakes_total` counts every retake in the period. `retakes_by_trigger` splits them:
+
+- `photo_rejected`: "Retake photo" tapped after a local photo-check rejection.
+- `back_to_camera`: the back tab from pace, style or caption.
+- `after_job`: Retake during or after drawing.
+
+`retakes_per_visit` gives the spread per visit.
+
+## Privacy on disk
+
+- `analytics.sqlite3` (and its `-wal`/`-shm` files) are set to owner-only (`0600`).
+- Export folders are `0700` and CSV files `0600`.
+- On the Pi, the kiosk data folder is already owner-only.
+
 ## Settings
 
 | Variable | Default | Meaning |

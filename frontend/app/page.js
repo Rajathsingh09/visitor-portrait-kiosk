@@ -524,6 +524,7 @@ export default function Kiosk() {
         if (!cameraHasFrame(video.current, stream.current)) {
           stopCamera(); setUsingPhone(false); setCamera("unavailable"); return;
         }
+        if (photoError) track("retake", { stage: "setup", trigger: "photo_rejected" }); // "Retake photo" tap
         sound.tick(); setCountdown(COUNTDOWN_SECONDS); break;
       case "style": if (style) { sound.tap(); setPhase("caption"); } break;
       case "caption":
@@ -583,7 +584,6 @@ export default function Kiosk() {
     } catch (e) {
       track("job_submit_failed", { reason: reasonFor(e) });
       if (e.status === 422 && e.field === "body.photo") {
-        track("retake", { stage: "caption", trigger: "photo_rejected" });
         setDialog(null); setKeyboard(null); setPhase("setup"); setPhotoError(e.message);
         sound.error();
       } else if (e.status === 422 && e.field === "body.caption") {

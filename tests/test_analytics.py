@@ -70,6 +70,31 @@ class RecorderTests(unittest.TestCase):
         self.recorder.flush()
         self.assertEqual(len(self.rows()), 2)
 
+    def test_colliding_data_keys_cannot_break_ingest(self):
+        visit = str(uuid4())
+        hostile = {"origin": "server", "event_id": "x", "job_id": "y", "kind": "gemini_call", "at": 1,
+                   "visit_id": "z", "mode": "live", "source": "phone"}
+        self.assertEqual(self.recorder.ingest_client([client_event("capture_attempt", visit, hostile)]), 1)
+        self.recorder.flush()
+        with connect(self.recorder.path) as db:
+            row = db.execute("SELECT kind, origin, mode, data, visit_id FROM events").fetchone()
+        self.assertEqual(tuple(row), ("capture_attempt", "client", "live", '{"source": "phone"}', visit))
+
+    def test_group_size_survives_ingest_as_bucket_only(self):
+        visit = str(uuid4())
+        self.recorder.ingest_client([client_event("capture_result", visit, {"outcome": "accepted", "group_size": 6})])
+        self.recorder.flush()
+        self.assertEqual(json.loads(self.rows()[0][1]), {"outcome": "accepted", "group_bucket": "5-8"})
+
+    def test_absurd_client_clock_falls_back_to_server_time(self):
+        visit = str(uuid4())
+        for at_ms in (10**30, 0, float("inf")):
+            self.recorder.ingest_client([client_event("session_start", visit, at_ms=at_ms)])
+        self.recorder.flush()
+        with connect(self.recorder.path) as db:
+            times = [row[0] for row in db.execute("SELECT at FROM events")]
+        self.assertTrue(all(abs(value - time.time()) < 60 for value in times))
+
     def test_server_only_kinds_and_bad_ids_are_refused_from_the_screen(self):
         visit = str(uuid4())
         accepted = self.recorder.ingest_client([
@@ -204,6 +229,8 @@ class JobHookAndReportTests(unittest.TestCase):
         self.assertEqual(visitor["capture_attempts_by_source"], {"webcam": 1, "phone": 1})
         self.assertEqual(visitor["capture_rejection_reasons"], {"too_dark": 1})
         self.assertEqual(visitor["retakes_per_visit"]["max"], 1)
+        self.assertEqual(visitor["retakes_total"], 1)
+        self.assertEqual(visitor["retakes_by_trigger"], {"photo_rejected": 1})
         self.assertEqual(visitor["dropoff_last_stage_without_job"], {"style": 1})
         self.assertEqual(visitor["distinct_styles_previewed_per_visit"]["max"], 2)
         self.assertEqual(visitor["style_selected"], {"contour": 1})
@@ -235,6 +262,29 @@ class JobHookAndReportTests(unittest.TestCase):
                        "value": "1"}, rows)
         self.assertTrue(report.verify(self.root)["ok"])
 
+    def test_driver_codes_distinguish_usb_and_power_loss(self):
+        for code in ("plotter_usb_lost", "plotter_power_lost", None):
+            key, now_ms = self.add_job()
+            self.store.change(key, ("queued",), "drawing")
+            self.store.change(key, ("drawing",), "interrupted", error="driver text 104", error_code=code)
+        self.recorder.flush()
+        ops = report.build(self.root)[0]["modes"]["live"]["operational"]
+        self.assertEqual(ops["failures_by_category"], {"usb": 1, "power": 1, "plotter": 1})
+        self.assertEqual(sorted(ops["failures_by_stage_and_cause"]),
+                         ["drawing -> interrupted: plot_interrupted", "drawing -> interrupted: plotter_power_lost",
+                          "drawing -> interrupted: plotter_usb_lost"])
+        self.assertNotIn("driver text", json.dumps(report.build(self.root)[1]))
+
+    @unittest.skipIf(__import__("os").name == "nt", "POSIX permissions")
+    def test_store_and_exports_are_owner_only(self):
+        self.recorder.record("service_start")
+        self.recorder.flush()
+        initialize(self.recorder.path)
+        folder = report.write_csv(self.root / "export", *report.build(self.root))
+        self.assertEqual((self.recorder.path.stat().st_mode & 0o777), 0o600)
+        self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+        self.assertEqual((folder / "events.csv").stat().st_mode & 0o777, 0o600)
+
     def test_date_filter_excludes_other_days(self):
         self.recorder.record("service_start", at=time.time() - 10 * 86_400)
         self.recorder.record("service_start")
@@ -250,6 +300,80 @@ class JobHookAndReportTests(unittest.TestCase):
             self.assertEqual(report.main(["--data-dir", str(self.root), "--csv", str(self.root / "out")]), 0)
             self.assertEqual(report.main(["--data-dir", str(self.root), "--verify"]), 0)
         self.assertEqual({p.name for p in (self.root / "out").iterdir()}, {"summary.csv", "events.csv", "jobs.csv"})
+
+
+class WorkflowAnalyticsTests(unittest.TestCase):
+    def setUp(self):
+        from backend.server.workflow import Workflow
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        with patch.dict("os.environ", {"KIOSK_DATA_DIR": self.temp.name, "KIOSK_GENERATION": "gemini",
+                                       "KIOSK_PLOTTING": "live"}):
+            self.workflow = Workflow()
+        self.workflow.store.initialize()
+        initialize(self.workflow.analytics.path)
+
+    def events(self, kind):
+        self.workflow.analytics.flush()
+        with connect(self.workflow.analytics.path) as db:
+            return [json.loads(row[0]) for row in db.execute("SELECT data FROM events WHERE kind=?", (kind,))]
+
+    def test_plot_result_code_reaches_the_job_and_analytics(self):
+        key = str(uuid4())
+        self.workflow.store.add(key, {"generation": "gemini", "plotting": "live", "style": "contour"}, "f", lambda: None)
+        self.workflow.store.change(key, ("queued",), "drawing", actual_seconds=0, control=None)
+        self.workflow.finish_drawing(key, {"error": "Lost power (driver text)", "error_code": "plotter_power_lost",
+                                           "elapsed_seconds": 12})
+        row = self.workflow.store.get(key)
+        self.assertEqual((row["state"], row["detail"]["error_code"]), ("interrupted", "plotter_power_lost"))
+        interrupted = [e for e in self.events("job_state") if e.get("state") == "interrupted"]
+        self.assertEqual(interrupted[0]["error_code"], "plotter_power_lost")
+
+    def test_successful_gemini_call_uses_saved_request_timing(self):
+        key = str(uuid4())
+        folder = self.workflow.folder(key)
+        folder.mkdir()
+        (folder / "capture.jpg").write_bytes(b"fixture")
+        payload = {"generation": "gemini", "plotting": "live", "style": "contour", "paper_size": "A6",
+                   "orientation": "portrait", "subjects": "single"}
+        self.workflow.store.add(key, payload, "f", lambda: None)
+
+        def fake_generate(target, job, on_dispatch):
+            on_dispatch(int(time.time() * 1000))
+            time.sleep(0.3)  # stands in for artefact writes that must not count as Gemini time
+            (target / "generation.json").write_text(json.dumps({"seconds": 0.05}), encoding="utf-8")
+
+        with patch("backend.server.workflow.generate", side_effect=fake_generate), \
+                patch("backend.server.workflow.read_generation", return_value={"seconds": 0.05}), \
+                patch("backend.server.workflow.prepare", side_effect=RuntimeError("stop after generation")), \
+                patch.object(self.workflow, "require_plotter"), patch.object(self.workflow, "require_network"), \
+                patch("backend.server.workflow.validate_paper_registration"), \
+                patch("backend.server.workflow.screen_photo"):
+            with self.assertRaises(RuntimeError):
+                self.workflow.make_art(self.workflow.store.get(key))
+        self.assertEqual(self.events("gemini_call"), [{"duration_ms": 50, "outcome": "success"}])
+
+    def test_failed_gemini_call_records_code_and_duration(self):
+        from backend.generation.gemini import GeminiRequestError
+        key = str(uuid4())
+        self.workflow.folder(key).mkdir()
+        (self.workflow.folder(key) / "capture.jpg").write_bytes(b"fixture")
+        self.workflow.store.add(key, {"generation": "gemini", "plotting": "live", "style": "contour",
+                                      "paper_size": "A6", "orientation": "portrait", "subjects": "single"},
+                                "f", lambda: None)
+
+        def failing(target, job, on_dispatch):
+            on_dispatch(int(time.time() * 1000))
+            raise GeminiRequestError("gemini_quota")
+
+        with patch("backend.server.workflow.generate", side_effect=failing), \
+                patch.object(self.workflow, "require_plotter"), patch.object(self.workflow, "require_network"), \
+                patch("backend.server.workflow.validate_paper_registration"), \
+                patch("backend.server.workflow.screen_photo"):
+            with self.assertRaises(GeminiRequestError):
+                self.workflow.make_art(self.workflow.store.get(key))
+        calls = self.events("gemini_call")
+        self.assertEqual([(c["outcome"], c["error_code"]) for c in calls], [("failure", "gemini_quota")])
 
 
 class EndpointTests(unittest.TestCase):

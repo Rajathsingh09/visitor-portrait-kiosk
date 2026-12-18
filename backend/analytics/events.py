@@ -20,6 +20,7 @@ LOG = logging.getLogger(__name__)
 NAMESPACE = uuid.UUID("5b0f8a8e-8f43-4c55-9d43-6b7a0d0c4a11")
 DEFAULT_RETENTION_DAYS = 365
 MAX_MS = 86_400_000
+PRIVATE_FILE = 0o600
 UUID_TEXT = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 STAGES = ("landing", "setup", "pace", "style", "caption", "creating", "drawing", "recovery", "done", "getready")
@@ -30,7 +31,12 @@ REASONS = ("too_dark", "too_blurry", "no_face", "explicit_content", "graphic_con
            "instruction_text", "invalid_photo", "screening_unavailable", "network", "timeout", "other")
 ERROR_CODES = ("plotter_disconnected", "network_unavailable", "gemini_billing", "gemini_quota", "gemini_access",
                "gemini_unavailable", "gemini_request", "gemini_timeout", "gemini_no_image", "screening_unavailable",
-               "invalid_photo", "estimate_failed", "plot_interrupted", "job_error", "other")
+               "invalid_photo", "estimate_failed", "plotter_connect_failed", "plotter_button_pause",
+               "plot_keyboard_interrupt", "plotter_usb_lost", "plotter_power_lost", "plotter_homing_failed",
+               "plot_interrupted", "job_error", "other")
+# NextDraw driver exit codes (nextdrawcore): passed through as allowlisted codes, never as driver text.
+DRIVER_CODES = {101: "plotter_connect_failed", 102: "plotter_button_pause", 103: "plot_keyboard_interrupt",
+                104: "plotter_usb_lost", 105: "plotter_power_lost", 106: "plotter_homing_failed"}
 BUCKETS = ("1", "2", "3-4", "5-8", "9+")
 SOURCES = ("webcam", "phone")
 LEVELS = ("simple", "complex")
@@ -93,6 +99,9 @@ def clean(kind, data, styles):
     allowed = KINDS[kind]
     result = {}
     for name, value in (data or {}).items():
+        if name == "group_bucket" and "group_size" in allowed and value in BUCKETS:
+            result[name] = value  # already bucketed: keeps clean() idempotent
+            continue
         rule = allowed.get(name)
         if rule is None or value is None:
             continue
@@ -153,6 +162,16 @@ def initialize(path):
         db.execute("CREATE INDEX IF NOT EXISTS events_at ON events(at)")
         db.execute("CREATE INDEX IF NOT EXISTS events_visit ON events(visit_id)")
         db.execute("CREATE INDEX IF NOT EXISTS events_job ON events(job_id)")
+    make_private(path)
+
+
+def make_private(path):
+    """Owner-only permissions for the store and its WAL files (no-op where chmod is unsupported)."""
+    for suffix in ("", "-wal", "-shm"):
+        try:
+            os.chmod(f"{path}{suffix}", PRIVATE_FILE)
+        except OSError:
+            pass
 
 
 def prune(path, retention_days):
@@ -211,6 +230,11 @@ class Recorder:
 
     # ---- producers
     def record(self, kind, *, origin="server", visit_id=None, job_id=None, at=None, event_id=None, mode=None, **data):
+        return self._enqueue(kind, data, origin=origin, visit_id=visit_id, job_id=job_id, at=at,
+                             event_id=event_id, mode=mode)
+
+    def _enqueue(self, kind, data, *, origin, visit_id=None, job_id=None, at=None, event_id=None, mode=None):
+        """Data is a plain dict, so caller-supplied keys can never collide with these parameters."""
         if not self.enabled or kind not in KINDS:
             return False
         try:
@@ -237,10 +261,14 @@ class Recorder:
             if kind not in CLIENT_KINDS or not isinstance(event_id, str) or not UUID_TEXT.match(event_id):
                 continue
             at_ms = item.get("at_ms")
-            at = at_ms / 1000 if isinstance(at_ms, (int, float)) and abs(at_ms / 1000 - now) < 86_400 else now
+            try:
+                at = at_ms / 1000 if isinstance(at_ms, (int, float)) and abs(at_ms / 1000 - now) < 86_400 else now
+            except (OverflowError, ValueError):
+                at = now
             data = item.get("data") if isinstance(item.get("data"), dict) else {}
-            accepted += self.record(kind, origin="client", visit_id=item.get("visit_id"), job_id=item.get("job_id"),
-                                    at=at, event_id=event_id, **data)
+            accepted += self._enqueue(kind, clean(kind, data, self.styles), origin="client",
+                                      visit_id=item.get("visit_id"), job_id=item.get("job_id"), at=at,
+                                      event_id=event_id)
         return accepted
 
     # ---- job hook (Store.on_change)
