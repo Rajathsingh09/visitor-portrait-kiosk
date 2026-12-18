@@ -107,7 +107,8 @@ export default function UploadDialog({ demo, onPhoto, onClose }) {
           <li><b>2</b>Pick one photo</li>
           <li><b>3</b>It appears here</li>
         </ol>
-        {state === "waiting" && session && <p className="muted">Your phone must be on the same Wi-Fi as the kiosk · code expires in {mmss(session.expiresAt - now)}</p>}
+        {state === "waiting" && session && <p className="muted">{session.network === "internet"
+          ? "Works on mobile data or any Wi-Fi" : "Your phone must be on the same Wi-Fi as the kiosk"} · code expires in {mmss(session.expiresAt - now)}</p>}
         <div className="row">
           <button className="secondary" onClick={onClose}>Cancel</button>
           {(state === "expired" || state === "error") && <button className="primary inline" onClick={() => { sound.tap(); start(); }}>New code</button>}

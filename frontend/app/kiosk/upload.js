@@ -26,14 +26,18 @@ function phoneReachable(uploadUrl) {
   } catch { return false; }
 }
 
-// -> { id, uploadUrl, expiresAt (ms) }
+// -> { id, uploadUrl, expiresAt (ms), network: "internet" (hosted relay, any connection) | "local" (same Wi-Fi) }
 export async function createUploadSession() {
   const s = await call("/sessions", { method: "POST" });
-  if (!s?.id || (!mock() && !phoneReachable(s.upload_url))) { // mocks may use any URL
+  // A hosted-relay code on loopback only comes from the local simulation: the Pi bridge accepts a non-https
+  // relay only with its loopback test flag. Real codes are https links on the configured relay.
+  const simulated = s?.network === "internet" && /^http:\/\/127\.0\.0\.1:\d+\/u\//.test(s?.upload_url || "");
+  if (!s?.id || (!mock() && !simulated && !phoneReachable(s.upload_url))) { // mocks may use any URL
     if (s?.id) closeUploadSession(s.id);
     throw Object.assign(new Error(OFFLINE), { status: 503 });
   }
-  return { id: s.id, uploadUrl: s.upload_url, expiresAt: Date.parse(s.expires_at) || Date.now() + 300000 };
+  return { id: s.id, uploadUrl: s.upload_url, expiresAt: Date.parse(s.expires_at) || Date.now() + 300000,
+    network: s.network === "internet" ? "internet" : "local" };
 }
 // -> { state: "waiting" | "received" | "expired", photo: data URL | null }
 export async function getUploadSession(id) {

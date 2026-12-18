@@ -44,3 +44,5 @@ While drawing, pause, stop and retake set `control` on the job. Keep polling unt
 The visual artist can replace the components and animations in `frontend/app/`. Preserve these fields, state handling and confirmation requirements. No Rust middleware is required.
 
 The screen may also send anonymous, allowlisted usage events to `POST /api/kiosk/analytics/events`. This is accepted from the kiosk screen only, and sending is fire-and-forget. See [ANALYTICS.md](ANALYTICS.md). Never put photos, captions, words or other visitor text in event data.
+
+Phone upload uses the relay contract at `/api/upload` (`POST /sessions`, `GET` and `DELETE /sessions/:id`). `POST /sessions` also returns `network`: `internet` for a hosted HTTPS relay code, `local` for a same-Wi-Fi code. `GET` can be repeated; the photo is erased by `DELETE`, a new code or expiry. Modes and security: [Phone upload relay](PHONE-UPLOAD-RELAY.md).

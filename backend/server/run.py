@@ -42,11 +42,8 @@ def main():
     processes = []
     try:
         for command, directory in commands:
-            child_environment = environment if directory == root else {
-                key: value for key, value in environment.items()
-                if key not in ('GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENAI_API_KEY')
-            }
-            processes.append(subprocess.Popen(command, cwd=directory, env=child_environment))
+            env = child_environment(environment, python=directory == root, relay=command[1].endswith('server.mjs'))
+            processes.append(subprocess.Popen(command, cwd=directory, env=env))
         print(f'Visitor Kiosk · http://127.0.0.1:{web_port}', flush=True)
         while all(process.poll() is None for process in processes):
             time.sleep(.3)
@@ -63,6 +60,22 @@ def main():
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+
+
+PROVIDER_KEYS = ('GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENAI_API_KEY')
+RELAY_SECRETS = ('RELAY_KIOSK_TOKEN', 'RELAY_KIOSK_TOKEN_FILE')
+
+
+def child_environment(environment, *, python, relay):
+    """Provider keys go only to the Python API; the phone relay's kiosk token only to the relay.
+
+    Every other child gets the relay secrets as empty strings on purpose: the API re-reads the project .env at
+    import with setdefault, and an empty value already present stops a token there from coming back.
+    """
+    env = {key: value for key, value in environment.items() if python or key not in PROVIDER_KEYS}
+    if not relay:
+        env.update({key: '' for key in RELAY_SECRETS})
+    return env
 
 
 if __name__ == "__main__":
