@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
+from xml.etree import ElementTree as ET
 
 import cv2
 import numpy as np
@@ -166,6 +167,10 @@ class StructureTests(unittest.TestCase):
                     for x in (inset, width - inset):
                         edge = frame[np.isclose(frame[:, 0], x), 1]
                         self.assertAlmostEqual((edge.min() + edge.max()) / 2, height / 2, places=3)
+                    if paper == "POSTCARD":
+                        self.assertEqual((width, height), (90, 140) if orientation == "portrait" else (140, 90))
+                        machine_page = ET.parse(folder / "pass-0.svg").getroot()
+                        self.assertEqual((machine_page.attrib["width"], machine_page.attrib["height"]), ("140mm", "90mm"))
                     _, machine_frame, *_ = parse_svg(folder / "pass-0.svg")
                     expected = np.column_stack((height - frame[:, 1], frame[:, 0])) if orientation == "portrait" else frame
                     np.testing.assert_allclose(machine_frame, expected, atol=0.001)

@@ -47,7 +47,7 @@ BOOL = "bool"
 COUNT = "count"
 GROUP_SIZE = "group_size"  # converted to a bucket on the way in; the exact number is not stored
 
-COMMON_JOB = {"style": STYLE, "paper_size": ("A4", "A5", "A6"), "orientation": ("portrait", "landscape"),
+COMMON_JOB = {"style": STYLE, "paper_size": ("A4", "A5", "A6", "POSTCARD"), "orientation": ("portrait", "landscape"),
               "subjects": ("single", "group"), "group_size": GROUP_SIZE}
 KINDS = {
     # ---- kiosk screen (origin "client")

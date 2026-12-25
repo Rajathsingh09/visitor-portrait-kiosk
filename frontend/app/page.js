@@ -9,7 +9,8 @@ import UploadDialog from "./kiosk/UploadDialog";
 import Sketchy from "./kiosk/Sketchy";
 import {
   CANCEL_STATES, CAPTION_MAX, COUNTDOWN_OPACITY, COUNTDOWN_SECONDS, DEFAULT_PAPER_SIZE, FILTER_FPS, FILTER_WIDTH,
-  IDLE_PROMPT_SECONDS, IDLE_RESET_SECONDS, JOB_POLL_MS, LEVELS, PAPER_SIZES, PHONE_UPLOAD, STATUS_POLL_MS,
+  IDLE_PROMPT_SECONDS, IDLE_RESET_SECONDS, JOB_POLL_MS, LEVELS, PAPER_SIZES, PHONE_UPLOAD, POSTCARD_MODE,
+  POSTCARD_DIMENSIONS, POSTCARD_PAPER, STATUS_POLL_MS, paperLabel, paperStock,
 } from "./kiosk/settings";
 import { sound } from "./kiosk/sound";
 import { drawCover, pencilFromImage, pencilize } from "./kiosk/pencil";
@@ -19,7 +20,7 @@ import WifiDialog, { WifiIcon } from "./kiosk/WifiDialog";
 import { currentVisit, endVisit, reasonFor, restoreVisit, startVisit, track } from "./kiosk/analytics";
 
 const LANDING_CARD_RATIO = 148 / 210;
-const PAPER_OPTIONS = Object.entries(PAPER_SIZES).map(([size, [w, h]]) => [size, size, `${w} × ${h} mm`]);
+const PAPER_OPTIONS = Object.entries(PAPER_SIZES).filter(([size]) => size !== POSTCARD_PAPER).map(([size, [w, h]]) => [size, size, `${w} × ${h} mm`]);
 const CAPTION_POSITIONS = [["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 const STORAGE_KEY = "visitor-portrait-job";
 const CREATING = ["queued", "creating", "preparing"];
@@ -72,9 +73,21 @@ function clock(seconds) {
 }
 const length = (text) => Array.from(text).length;
 
-function toDataURL(source, sw, sh, paperSize, orientation, subjects) {
+function paperAspect(paperSize, orientation) {
   const [width, height] = PAPER_SIZES[paperSize];
-  const aspect = orientation === "portrait" ? width / height : height / width;
+  return orientation === "portrait" ? width / height : height / width;
+}
+
+function fitPostcardCard(card, orientation) {
+  const aspect = paperAspect(POSTCARD_PAPER, orientation);
+  const frame = 24; // 12 px of border on each side of the image.
+  const width = Math.min(card.w - frame, (card.h - frame) * aspect);
+  const w = width + frame, h = width / aspect + frame;
+  return { ...card, w, h, x: card.x + (card.w - w) / 2, y: card.y + (card.h - h) / 2 };
+}
+
+function toDataURL(source, sw, sh, paperSize, orientation, subjects) {
+  const aspect = paperAspect(paperSize, orientation);
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(Math.min(1440, 1440 * aspect));
   canvas.height = Math.round(canvas.width / aspect);
@@ -90,14 +103,16 @@ function toDataURL(source, sw, sh, paperSize, orientation, subjects) {
 export default function Kiosk() {
   // ---- visitor choices
   const [phase, setPhase] = useState("landing");
-  const [paperSize, setPaperSize] = useState(DEFAULT_PAPER_SIZE);
+  const [selectedPaperSize, setPaperSize] = useState(DEFAULT_PAPER_SIZE);
+  const paperSize = POSTCARD_MODE ? POSTCARD_PAPER : selectedPaperSize;
   const [readyPaper, setReadyPaper] = useState(DEFAULT_PAPER_SIZE);
   const [orientation, setOrientation] = useState("portrait");
   const [subjects, setSubjects] = useState("single");
   const [subjectCount, setSubjectCount] = useState(null);
   const [photo, setPhoto] = useState("");
   const [photoSketch, setPhotoSketch] = useState("");
-  const [level, setLevel] = useState(null);
+  const [chosenLevel, setLevel] = useState(null);
+  const level = POSTCARD_MODE ? "simple" : chosenLevel;
   const [styleId, setStyleId] = useState(null);
   const [caption, setCaption] = useState("");
   const [captionPosition, setCaptionPosition] = useState("bottom");
@@ -203,7 +218,7 @@ export default function Kiosk() {
   useEffect(() => { if (camera === "unavailable") track("camera_unavailable", { permission_denied: cameraPermissionDenied }); }, [camera]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (connectionPrompt) track("connection_prompt", { prompt: connectionPrompt }); }, [connectionPrompt]);
   useEffect(() => { if (uploading) track("upload_open"); }, [uploading]);
-  useEffect(() => { if (level) track("pace_select", { level }); }, [level]);
+  useEffect(() => { if (!POSTCARD_MODE && level) track("pace_select", { level }); }, [level]);
   useEffect(() => { if (styleId) track("style_preview", { style: styleId, level }); }, [styleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- backend status (dot) + restore a job after a page reload
@@ -433,7 +448,7 @@ export default function Kiosk() {
         subjects, group_size: Number.isInteger(count) ? count : null });
       setSubjectCount(subjects === "group" && Number.isInteger(count) && count >= 1 && count <= 100 ? count : null);
       setPhoto(shot); setLevel(null); setStyleId(null); setCaption(""); setCaptionPosition("bottom"); setWords("");
-      setPhase("pace"); setTimeout(() => sound.rise(), 120);
+      setPhase(POSTCARD_MODE ? "style" : "pace"); setTimeout(() => sound.rise(), 120);
       pencilFromImage(shot).then((s) => s && setPhotoSketch(s));
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -620,7 +635,7 @@ export default function Kiosk() {
   const jobView = job?.state !== "cancelled" && ["creating", "drawing", "recovery", "done"].includes(screen);
   const passElapsed = job?.state === "drawing" && job.startedSeconds != null ? Math.max(0, now - job.startedSeconds) : 0;
   const timeLeft = job?.estimateSeconds != null ? job.estimateSeconds - (job.actualSeconds ?? 0) - passElapsed : null;
-  const card = geo.card;
+  const card = screen !== "landing" && (job?.paperSize || paperSize) === POSTCARD_PAPER ? fitPostcardCard(geo.card, cardOrientation) : geo.card;
   const statusTop = card.y + card.h + 56;
 
   return <main className="viewport">
@@ -662,8 +677,10 @@ export default function Kiosk() {
       <div className={`setup-controls ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}>
         <Toggle label="People" value={subjects} options={[["single", "Single"], ["group", "Group"]]} onChange={(v) => { sound.toggle(); setSubjects(v); }} />
         <Toggle label="Orientation" className="toggle-orientation" value={orientation} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} onChange={(v) => { sound.toggle(); setOrientation(v); }} />
-        <Dropdown label="Paper size" value={paperSize} options={PAPER_OPTIONS} active={screen === "setup" && countdown === null && !checkingPhoto}
-          onChange={(v) => { sound.toggle(); setPaperSize(v); }} />
+        {POSTCARD_MODE
+          ? <p className="fixed-paper"><strong>Postcard</strong><span>{POSTCARD_DIMENSIONS}</span></p>
+          : <Dropdown label="Paper size" value={paperSize} options={PAPER_OPTIONS} active={screen === "setup" && countdown === null && !checkingPhoto}
+            onChange={(v) => { sound.toggle(); setPaperSize(v); }} />}
       </div>
       {PHONE_UPLOAD && <button className={`secondary upload-btn ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}
         onClick={() => { sound.dim(); setUploading(true); }}>
@@ -691,20 +708,23 @@ export default function Kiosk() {
               </div>
             </div>}
             {screen === "style" && <div className="sheet-content" key="style">
-              <p className="step">03 · Pick a style <button className="chip" onClick={() => { sound.back(); setPhase("pace"); }}>← Change pace</button></p>
-              <h2>{LEVELS[level]?.title || "Styles"}</h2>
-              {subjects === "group" && <p className="group-count">Style examples use a sample portrait.</p>}
+              <p className="step">{POSTCARD_MODE ? "02" : "03"} · Pick a style {!POSTCARD_MODE && <button className="chip" onClick={() => { sound.back(); setPhase("pace"); }}>← Change pace</button>}</p>
+              <h2>{POSTCARD_MODE ? "Simple styles" : LEVELS[level]?.title || "Styles"}</h2>
+              {subjects === "group" && <p className="group-count">
+                {POSTCARD_MODE && subjectCount != null && (subjectCount === 1 ? "One face detected. Check everyone is in frame. " : "Faces detected · " + subjectCount + ". ")}
+                Style examples use a sample portrait.
+              </p>}
               <div className="style-grid">
                 {styles.filter((s) => s.level === level).map((s) => <button key={s.id}
                   className={`style-card ${level} ${styleId === s.id ? "picked" : ""}`} onClick={() => { sound.pick(); setStyleId(s.id); }}>
                   <span className="teaser"><img src={s.previewUrl} alt="" /><Sketchy shape="rect" seed={s.id.length * 5} /></span>
                   <strong>{s.title}</strong><span>{range(s.lowSeconds, s.highSeconds)}</span>
                 </button>)}
-                {!styles.some((s) => s.level === level) && <p className="empty">No styles here right now. Try the other pace.</p>}
+                {!styles.some((s) => s.level === level) && <p className="empty">{POSTCARD_MODE ? "Styles are unavailable right now." : "No styles here right now. Try the other pace."}</p>}
               </div>
             </div>}
             {screen === "caption" && <div className="sheet-content" key="caption">
-              <p className="step">04 · Sign it</p>
+              <p className="step">{POSTCARD_MODE ? "03" : "04"} · Sign it</p>
               <h2>Add a caption</h2>
               {style?.wordsRequired && <Field label="Words in your portrait" value={words} onOpen={() => { sound.keyboard(); setKeyboard("words"); }} />}
               <Field label="Caption (optional)" value={caption} onOpen={() => { sound.keyboard(); setKeyboard("caption"); }} />
@@ -762,7 +782,7 @@ export default function Kiosk() {
         <PaperCheck className="paper-check big" paperSize={readyPaper} />
         <ol>
           <li><b>1</b>Take the finished portrait off the plotter.</li>
-          <li><b>2</b>Put a fresh {readyPaper} sheet in its place.{live && " Keep its long edge along the plotter base and secure the scrap tab."}</li>
+          <li><b>2</b>Put a fresh {paperStock(readyPaper)} in its place.{live && " Keep its long edge along the plotter base and secure the scrap tab."}</li>
           <li><b>3</b>Tap Ready.</li>
         </ol>
       </div>}
@@ -932,12 +952,13 @@ function ResultTiming({ job }) {
 }
 
 function Dialog({ dialog, job, style, paperSize, orientation, live, busy, onConfirm, onClose }) {
+  const paper = paperLabel(paperSize);
   const paperSetup = "Load the sheet with its long edge along the plotter base. Check the pen, home-corner scrap tab, and drawing area.";
   const copy = {
-    generate: { title: "Sketch the portrait?", body: <><p>{style?.title} · {paperSize} {orientation}</p><p className="muted">Approximate drawing time</p>
-      <p className="big">{range(style?.lowSeconds, style?.highSeconds)}</p></>, paper: `I have placed the matching ${paperSize} sheet on the plotter.`, detail: paperSetup },
+    generate: { title: "Sketch the portrait?", body: <><p>{style?.title} · {paper} · {orientation}</p><p className="muted">Approximate drawing time</p>
+      <p className="big">{range(style?.lowSeconds, style?.highSeconds)}</p></>, paper: `I have placed the matching ${paperStock(paperSize)} on the plotter.`, detail: paperSetup },
     resume: { title: "Carry on drawing?", body: <p>The plotter will pick up where it stopped.</p>, paper: "Check the sheet hasn't moved", detail: "Confirm that the pen is mounted and the drawing area is clear." },
-    restart: { title: "Start again?", body: <p>Your portrait will be drawn again from the beginning.</p>, paper: `Put a fresh ${paperSize} sheet on the plotter`, detail: paperSetup },
+    restart: { title: "Start again?", body: <p>Your portrait will be drawn again from the beginning.</p>, paper: `Put a fresh ${paperStock(paperSize)} on the plotter`, detail: paperSetup },
     next_pen: { title: "Pen ready?", body: <p>Put the {job?.passes?.[job?.passIndex]?.name || "next"} pen in the plotter.</p>, paper: "Keep the same sheet in place", detail: "Keep the home-corner scrap tab secure and the drawing area clear." },
     cancel: { title: "Cancel this drawing?", body: <p>Your portrait won't be drawn.</p>, paper: null },
     stop: { title: "Stop this drawing?", body: <p>This ends the current portrait.</p>, paper: null, confirm: "Stop drawing" },

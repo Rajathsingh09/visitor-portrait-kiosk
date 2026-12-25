@@ -11,7 +11,7 @@ from backend.config.environment import project_path
 
 ROOT = PROJECT_ROOT
 OUTPUT = DATA_ROOT
-PAPERS = {"A4": (210, 297), "A5": (148, 210), "A6": (105, 148)}
+PAPERS = {"A4": (210, 297), "A5": (148, 210), "A6": (105, 148), "POSTCARD": (90, 140)}
 DEFAULT_PAPER = "A6"
 MARGIN = 8
 COVERAGE = 0.70

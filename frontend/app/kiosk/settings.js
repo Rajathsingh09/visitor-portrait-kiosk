@@ -1,8 +1,21 @@
 // Visitor Portrait — Draft 1 settings.
 // Everything a non-developer may want to tune lives here.
 
-export const DEFAULT_PAPER_SIZE = "A6";
-export const PAPER_SIZES = { A6: [105, 148], A5: [148, 210], A4: [210, 297] };
+export const POSTCARD_PAPER = "POSTCARD";
+export const POSTCARD_MODE = process.env.NEXT_PUBLIC_KIOSK_POSTCARD_MODE === "1";
+export const DEFAULT_PAPER_SIZE = POSTCARD_MODE ? POSTCARD_PAPER : "A6";
+export const PAPER_SIZES = { A6: [105, 148], A5: [148, 210], A4: [210, 297], [POSTCARD_PAPER]: [90, 140] };
+
+const [postcardShort, postcardLong] = PAPER_SIZES[POSTCARD_PAPER];
+export const POSTCARD_DIMENSIONS = [postcardLong, postcardShort].join(" × ") + " mm";
+
+export function paperLabel(paper) {
+  return paper === POSTCARD_PAPER ? POSTCARD_DIMENSIONS + " postcard" : paper;
+}
+
+export function paperStock(paper) {
+  return paper === POSTCARD_PAPER ? paperLabel(paper) : paper + " sheet";
+}
 
 // Labels for the backend's two timing levels ("simple" / "complex").
 export const LEVELS = {

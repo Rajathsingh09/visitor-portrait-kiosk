@@ -25,7 +25,7 @@ from .workflow import PlotterUnavailable, Workflow
 from .wifi import WifiError, open_manager, wifi_mode
 
 API = "/api/kiosk"
-Paper = Literal["A4", "A5", "A6"]
+Paper = Literal["A4", "A5", "A6", "POSTCARD"]
 Orientation = Literal["portrait", "landscape"]
 Subjects = Literal["single", "group"]
 Photo = Annotated[str, Field(min_length=24, max_length=6_000_000)]

@@ -86,15 +86,17 @@ export function Plotter({ className = "", speed = 1 }) {
 
 // "Check the paper is on the plotter": top view of the bed with a sheet sliding in.
 export function PaperCheck({ className = "", paperSize }) {
+  const postcard = paperSize === "POSTCARD";
+  const height = postcard ? 122 : 134;
   return <svg className={className} viewBox="0 0 520 280" aria-hidden="true">
     <rect x="30" y="30" width="400" height="230" rx="18" fill="#06308C" />
     <rect x="22" y="22" width="400" height="230" rx="18" fill="none" stroke="#000" strokeWidth="4" />
     <rect x="22" y="36" width="34" height="210" rx="8" fill="#FACA02" stroke="#000" strokeWidth="3" />
     <rect x="22" y="76" width="380" height="16" rx="4" fill="#FACA02" stroke="#000" strokeWidth="3" />
     <g className="paper-in">
-      <rect x="150" y="104" width="190" height="134" fill="#000" transform="translate(7 7)" />
-      <rect x="150" y="104" width="190" height="134" fill="#F8F8F6" stroke="#000" strokeWidth="3" />
-      <text x="245" y="182" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="800" fontSize="34" fill="#000">{paperSize}</text>
+      <rect x="150" y="104" width="190" height={height} fill="#000" transform="translate(7 7)" />
+      <rect x="150" y="104" width="190" height={height} fill="#F8F8F6" stroke="#000" strokeWidth="3" />
+      <text x="245" y="182" textAnchor="middle" fontFamily="Inter, sans-serif" fontWeight="800" fontSize={postcard ? 25 : 34} fill="#000">{postcard ? "Postcard" : paperSize}</text>
       <rect x="150" y="104" width="28" height="22" fill="#E7DBC3" stroke="#000" strokeWidth="2" />
     </g>
     <g transform="translate(410 70)">

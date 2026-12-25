@@ -17,7 +17,7 @@ Base path: `/api/kiosk`. The frontend calls this same-origin path; Next.js forwa
 | `POST /jobs/{uuid}/action` | Pause, stop, retake, resume, restart, next pen, retry or cancel |
 | `GET /jobs/{uuid}/assets/{name}` | Allowlisted job image/SVG files |
 
-`POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, or `A6`, with `A6` as the default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
+`POST /jobs` accepts: `job_id` (UUID), `style` (gallery ID), optional `paper_size` (`A4`, `A5`, `A6`, or `POSTCARD`, with `A6` as the API default), `orientation` (`portrait`, `landscape`), `subjects` (`single`, `group`), optional `subject_count`, JPEG/PNG data-URL `photo`, optional `caption` (20 characters), `caption_position` (`top`, `bottom`, `left`, `right`), `words` for Word Sketch (20 characters), `paper_ready: true`, and optional `experience_started_ms`.
 
 The backend checks that the caption has drawable strokes and fits the selected edge before accepting a job. A rejected caption returns a 422 error with `detail[0].field` set to `body.caption`, so the visitor can edit it before committing again.
 
@@ -27,7 +27,7 @@ Retake codes are `invalid_photo`, `too_dark`, `too_blurry`, `no_face`, `explicit
 
 Unknown fields are rejected. The client cannot submit prompt text, API keys, filesystem paths or a model override. Use the same UUID for an accidental identical resubmission. A changed payload with that UUID returns 409.
 
-The `orientation` field controls how the portrait faces on the sheet. Load A4, A5, and A6 with the long edge parallel to the plotter base for either orientation.
+The `orientation` field controls how the portrait faces on the sheet. Load all supported paper sizes with the long edge parallel to the plotter base for either orientation. `POSTCARD` is 140 × 90 mm in machine coordinates and supports portrait (90 × 140 mm) and landscape (140 × 90 mm) artwork.
 
 Use `approximate.level` for gallery grouping. `continuous`, `hatching`, `words`, and `contour` are Simple. All other style IDs are Complex. The grouping is independent of the duration estimate.
 

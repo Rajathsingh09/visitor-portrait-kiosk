@@ -112,6 +112,9 @@ canvas.layer { background: #eee; }
   transition: opacity var(--t) ease, transform var(--t) var(--ease);
 }
 .setup-controls.in { opacity: 1; transform: none; pointer-events: auto; }
+.fixed-paper { align-self: center; margin: 0; display: grid; gap: 5px; text-align: center; color: var(--black); }
+.fixed-paper strong { font-size: 28px; }
+.fixed-paper span { font-size: 21px; }
 .toggle { position: relative; flex: 1; height: 116px; display: flex; background: var(--white); border: 4px solid var(--black); border-radius: 60px; box-shadow: 8px 8px 0 var(--black); overflow: hidden; }
 .toggle .thumb { position: absolute; left: 0; top: 0; width: 50%; height: 100%; background: var(--yellow); border-right: 4px solid var(--black); border-left: 4px solid var(--black); border-radius: 56px; transition: transform 180ms var(--ease); margin-left: -4px; }
 .toggle button { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 30px; font-weight: 700; color: #555; white-space: nowrap; }
