@@ -33,6 +33,55 @@ const CONNECTION_PROMPTS = {
   camera: ["Connect the camera", "The camera needs to be ready before the kiosk can take a photo."],
 };
 
+// Use the same drag for direct touch and the Pi’s mouse emulation.
+function StyleRow({ children }) {
+  const gesture = useRef(null);
+
+  function start(e) {
+    if (!e.isPrimary || e.button !== 0) return;
+    const row = e.currentTarget;
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: row.scrollLeft,
+      scale: row.getBoundingClientRect().width / row.offsetWidth, dragged: false };
+  }
+
+  function move(e) {
+    const drag = gesture.current;
+    if (!drag || drag.id !== e.pointerId || !(e.buttons & 1)) return;
+    const dx = drag.x - e.clientX;
+    const row = e.currentTarget;
+    if (!drag.dragged) {
+      if (Math.abs(dx) < 10) return;
+      drag.dragged = true;
+      row.setPointerCapture(e.pointerId);
+    }
+    row.scrollLeft = drag.left + dx / drag.scale;
+  }
+
+  // Chromium can omit the touch click after dragging against the end of the row.
+  // Activate once on finger-up, then ignore any duplicate compatibility click.
+  function finish(e) {
+    const drag = gesture.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    gesture.current = null;
+    if (e.pointerType === "mouse" || drag.dragged) return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 10) return;
+    const card = e.target.closest(".style-card");
+    if (card && card.contains(document.elementFromPoint(e.clientX, e.clientY))) card.click();
+  }
+
+  function suppressDragClick(e) {
+    if (e.detail > 0 && ["touch", "pen"].includes(e.nativeEvent.pointerType)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  return <div className="style-grid" onPointerDown={start} onPointerMove={move} onPointerUp={finish}
+    onPointerCancel={() => { gesture.current = null; }} onClickCapture={suppressDragClick}>
+    {children}
+  </div>;
+}
+
 function cameraHasFrame(video, stream) {
   return video?.srcObject === stream && video?.readyState >= 2 && video.videoWidth > 0 &&
     stream?.getVideoTracks().some((track) => track.readyState === "live" && !track.muted);
@@ -706,20 +755,20 @@ export default function Kiosk() {
               </div>
             </div>}
             {screen === "style" && <div className="sheet-content" key="style">
-              <p className="step">{POSTCARD_MODE ? "02" : "03"} · Pick a style {!POSTCARD_MODE && <button className="chip" onClick={() => { sound.back(); setPhase("pace"); }}>← Change pace</button>}</p>
+              <p className="step">{POSTCARD_MODE ? "02" : "03"} · Pick a style {POSTCARD_MODE && <span className="swipe-hint">← Swipe left</span>}{!POSTCARD_MODE && <button className="chip" onClick={() => { sound.back(); setPhase("pace"); }}>← Change pace</button>}</p>
               <h2>{POSTCARD_MODE ? "Simple styles" : LEVELS[level]?.title || "Styles"}</h2>
               {subjects === "group" && <p className="group-count">
                 {POSTCARD_MODE && subjectCount != null && (subjectCount === 1 ? "One face detected. Check everyone is in frame. " : "Faces detected · " + subjectCount + ". ")}
                 Style examples use a sample portrait.
               </p>}
-              <div className="style-grid">
+              <StyleRow>
                 {styles.filter((s) => s.level === level).map((s) => <button key={s.id}
                   className={`style-card ${level} ${styleId === s.id ? "picked" : ""}`} onClick={() => { sound.pick(); setStyleId(s.id); }}>
                   <span className="teaser"><img src={s.previewUrl} alt="" /><Sketchy shape="rect" seed={s.id.length * 5} /></span>
                   <strong>{s.title}</strong><span>{range(s.lowSeconds, s.highSeconds)}</span>
                 </button>)}
                 {!styles.some((s) => s.level === level) && <p className="empty">{POSTCARD_MODE ? "Styles are unavailable right now." : "No styles here right now. Try the other pace."}</p>}
-              </div>
+              </StyleRow>
             </div>}
             {screen === "caption" && <div className="sheet-content" key="caption">
               <p className="step">{POSTCARD_MODE ? "03" : "04"} · Sign it</p>
