@@ -10,7 +10,7 @@ import Sketchy from "./kiosk/Sketchy";
 import {
   CANCEL_STATES, CAPTION_MAX, COUNTDOWN_OPACITY, COUNTDOWN_SECONDS, DEFAULT_PAPER_SIZE, FILTER_FPS, FILTER_WIDTH,
   IDLE_PROMPT_SECONDS, IDLE_RESET_SECONDS, JOB_POLL_MS, LEVELS, PAPER_SIZES, PHONE_UPLOAD, POSTCARD_MODE,
-  POSTCARD_DIMENSIONS, POSTCARD_PAPER, STATUS_POLL_MS, paperLabel, paperStock,
+  POSTCARD_PAPER, STATUS_POLL_MS, paperLabel, paperStock,
 } from "./kiosk/settings";
 import { sound } from "./kiosk/sound";
 import { drawCover, pencilFromImage, pencilize } from "./kiosk/pencil";
@@ -674,12 +674,10 @@ export default function Kiosk() {
       {screen === "landing" && <p className="tagline">Come curious. Go custom.</p>}
 
       {/* ---------- setup controls ---------- */}
-      <div className={`setup-controls ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}>
+      <div className={`setup-controls ${POSTCARD_MODE ? "fixed-size" : ""} ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}>
         <Toggle label="People" value={subjects} options={[["single", "Single"], ["group", "Group"]]} onChange={(v) => { sound.toggle(); setSubjects(v); }} />
         <Toggle label="Orientation" className="toggle-orientation" value={orientation} options={[["portrait", "Portrait"], ["landscape", "Landscape"]]} onChange={(v) => { sound.toggle(); setOrientation(v); }} />
-        {POSTCARD_MODE
-          ? <p className="fixed-paper"><strong>Postcard</strong><span>{POSTCARD_DIMENSIONS}</span></p>
-          : <Dropdown label="Paper size" value={paperSize} options={PAPER_OPTIONS} active={screen === "setup" && countdown === null && !checkingPhoto}
+        {!POSTCARD_MODE && <Dropdown label="Paper size" value={paperSize} options={PAPER_OPTIONS} active={screen === "setup" && countdown === null && !checkingPhoto}
             onChange={(v) => { sound.toggle(); setPaperSize(v); }} />}
       </div>
       {PHONE_UPLOAD && <button className={`secondary upload-btn ${screen === "setup" ? "in" : ""}`} inert={screen !== "setup" || countdown !== null || checkingPhoto}

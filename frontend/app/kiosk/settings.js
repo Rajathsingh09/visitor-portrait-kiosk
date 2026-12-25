@@ -7,7 +7,7 @@ export const DEFAULT_PAPER_SIZE = POSTCARD_MODE ? POSTCARD_PAPER : "A6";
 export const PAPER_SIZES = { A6: [105, 148], A5: [148, 210], A4: [210, 297], [POSTCARD_PAPER]: [90, 140] };
 
 const [postcardShort, postcardLong] = PAPER_SIZES[POSTCARD_PAPER];
-export const POSTCARD_DIMENSIONS = [postcardLong, postcardShort].join(" × ") + " mm";
+const POSTCARD_DIMENSIONS = [postcardLong, postcardShort].join(" × ") + " mm";
 
 export function paperLabel(paper) {
   return paper === POSTCARD_PAPER ? POSTCARD_DIMENSIONS + " postcard" : paper;
