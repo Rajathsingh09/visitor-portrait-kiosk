@@ -1,6 +1,6 @@
 # Project guide
 
-This is the **recent exe** checkout. Style Refiner, the Desktop master, Culture Test and Sajal's existing ZIP are separate and were not edited by this organisation change.
+For the current Raspberry Pi visitor flow, build flags, hardware settings and examples of all 13 styles, see the [postcard kiosk guide](POSTCARD-KIOSK.md). This page covers the internal request flow and prompt history.
 
 ## Follow one request
 
