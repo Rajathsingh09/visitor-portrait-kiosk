@@ -40,7 +40,7 @@ The on-screen keyboard is English-only for both text fields. The drawing keeps t
 | 6 | Drawing dashboard | Show the fitted pen preview and the updated drawing estimate. When the original Gemini artwork is available, give the visitor a separate view. Once the SVG passes validation, start the plot automatically when the machine is available. Show waiting status if another job owns the plotter. |
 | 7 | Finished | Confirm the sheet is ready, offer the SVG, and provide a way to start a new session. Show measured experience, generation, and plot timings when available. |
 
-A committed job uses the separate pause and recovery flow for hardware interruptions. Keep the photo, generated artwork, and SVG with the job so plot recovery can reuse them. If generation or plot preparation fails, surface the failure and retain whatever work completed.
+A committed job uses the separate pause and recovery flow for hardware interruptions. Once the illustration is saved, recovery uses that artwork without the original photo. The kiosk clears finished files after 30 minutes and failed or interrupted files after 24 hours. Cancellation clears files as soon as the worker releases them.
 
 ## Timing before and after generation
 

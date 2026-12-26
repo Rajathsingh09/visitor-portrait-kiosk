@@ -4,6 +4,16 @@ import sqlite3
 import time
 from contextlib import contextmanager
 
+# Retention marker per job. NULL marks a job created before automatic cleanup existed: it is never purged.
+TRACKED, PURGING, PURGED = "tracked", "purging", "purged"
+# Anonymous fields that outlive a purge for timing quotes and reports. Captions, words, the photo
+# fingerprint, error text and file names are dropped.
+KEPT_PAYLOAD = ("generation", "plotting", "style", "paper_size", "orientation", "subjects", "subject_count",
+                "experience_started_ms", "photo_captured_at_ms")
+KEPT_DETAIL = ("motion_profile", "generation_pipeline", "simulated", "retake", "estimate_seconds",
+               "actual_seconds", "gemini_seconds", "svg_prepare_seconds", "svg_estimate_seconds", "pen_lifts",
+               "gemini_dispatched_at_ms", "error_code")
+
 
 class Store:
     def __init__(self, path, *, timeout=10):
@@ -36,6 +46,10 @@ class Store:
                 fingerprint TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}',
                 created REAL NOT NULL, updated REAL NOT NULL)""")
             db.execute("CREATE INDEX IF NOT EXISTS jobs_queue ON jobs(state, created)")
+            if "retention" not in {row["name"] for row in db.execute("PRAGMA table_info(jobs)")}:
+                # Existing rows stay NULL, so cleanup never deletes anything saved before this update.
+                db.execute("ALTER TABLE jobs ADD COLUMN retention TEXT")
+            db.execute("CREATE INDEX IF NOT EXISTS jobs_retention ON jobs(retention, state)")
 
     @staticmethod
     def read(row):
@@ -60,8 +74,8 @@ class Store:
                 return prior
             save_photo()
             now = time.time()
-            db.execute("INSERT INTO jobs (id,state,payload,fingerprint,created,updated) VALUES (?,?,?,?,?,?)",
-                       (key, "queued", json.dumps(payload), fingerprint, now, now))
+            db.execute("INSERT INTO jobs (id,state,payload,fingerprint,created,updated,retention) "
+                       "VALUES (?,?,?,?,?,?,?)", (key, "queued", json.dumps(payload), fingerprint, now, now, TRACKED))
         self._notify(key, None, "queued", {}, payload, now)
         return self.get(key)
 
@@ -83,6 +97,33 @@ class Store:
         with self.connect() as db:
             rows = db.execute(f"SELECT * FROM jobs WHERE state IN ({placeholders}) ORDER BY created", states)
             return [self.read(row) for row in rows]
+
+    def due(self, complete_before, recovery_before):
+        """Tracked jobs whose retention ended, plus purges whose files still need removing."""
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT * FROM jobs WHERE retention=? OR (retention=? AND (state='cancelled' "
+                "OR (state='complete' AND updated<=?) OR (state IN ('failed','interrupted') AND updated<=?))) "
+                "ORDER BY created", (PURGING, TRACKED, complete_before, recovery_before))
+            return [self.read(row) for row in rows]
+
+    def expire(self, key, state, updated):
+        """Scrub a tracked job unless it changed since it was read. Not a visitor event, so no analytics."""
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = self.read(db.execute("SELECT * FROM jobs WHERE id=?", (key,)).fetchone())
+            if row is None or row["retention"] != TRACKED or row["state"] != state or row["updated"] != updated:
+                return False
+            payload = {name: row["payload"][name] for name in KEPT_PAYLOAD if name in row["payload"]}
+            detail = {name: row["detail"][name] for name in KEPT_DETAIL if name in row["detail"]}
+            detail["expired"] = True
+            db.execute("UPDATE jobs SET payload=?,detail=?,fingerprint='',retention=? WHERE id=?",
+                       (json.dumps(payload), json.dumps(detail), PURGING, key))
+        return True
+
+    def purged(self, key):
+        with self.connect() as db:
+            db.execute("UPDATE jobs SET retention=? WHERE id=? AND retention=?", (PURGED, key, PURGING))
 
     def get_drawing_range(self, payload, motion_profile, *, generation_pipeline=None):
         with self.connect() as db:

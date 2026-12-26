@@ -67,8 +67,7 @@ Known limits:
 
 The page shows one of two notices, depending on the code:
 
-- Hosted (`internet`) codes: "Your photo goes through this kiosk's secure upload link to this kiosk only, to draw your portrait. The upload link keeps it only until the kiosk takes it, and never longer than this code lasts."
-- Local codes, unchanged: "Your photo goes only to this kiosk to draw your portrait and is deleted afterwards."
+Both upload pages explain the transport, the use of Google Gemini for illustration and the kiosk’s local retention window. A session expiring clears only the relay copy. See [local file retention](DEPLOYMENT.md#local-file-retention).
 
 Update the hosted notice if the operator or retention changes.
 

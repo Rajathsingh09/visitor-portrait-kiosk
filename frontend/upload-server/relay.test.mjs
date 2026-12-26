@@ -113,6 +113,9 @@ test("local mode: one-time grant is separate from the kiosk id; polls repeat unt
 
   const pageView = await call(r.port, "GET", `/u/${grant}`);
   assert.equal(pageView.status, 200);
+  assert.match(pageView.text, /removes the local photo once the artwork is saved/);
+  assert.match(pageView.text, /Google Gemini/);
+  assert.doesNotMatch(pageView.text, /deleted afterwards|only to this kiosk/i);
   assert.equal(pageView.headers["cache-control"], "no-store");
   assert.match(pageView.headers["content-security-policy"], /script-src 'nonce-/);
   assert.doesNotMatch(pageView.text, /<script[^>]+src=|https?:\/\/(?!127\.0\.0\.1)/); // no third-party scripts or hosts

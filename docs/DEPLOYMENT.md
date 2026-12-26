@@ -33,3 +33,11 @@ Phone uploads use the local relay on port 3100. The kiosk and Python API remain 
 Desktop setup and launch scripts are under `launchers/`. Refresh existing Mac or Pi desktop shortcuts by rerunning `bash launchers/setup-device.sh` from the new checkout. The kiosk command `python -m kiosk.run` remains available. Run `python -m tools.release` to build a source ZIP. The archive includes the launchers, prompts and assets, and excludes credentials, visitor data and development build output. It is separate from Sajal's previously supplied ZIP.
 
 No production-readiness claim is based solely on a folder refactor. Device installation, repeated camera/API trials, paper alignment, USB interruption and power-loss recovery require acceptance testing on the chosen hardware.
+
+## Local file retention
+
+The kiosk tracks new jobs only. Installing the update leaves pre-existing job files untouched. Review older data and any backups separately. No external provider deletion is implied.
+
+After saving the generated image and its metadata, the worker removes the original capture. The demo removes it after preparation. Cancellation clears job files when the worker releases the job. Completed files expire after 30 minutes, and failed or interrupted files after 24 hours. These times run from the last job update. Cleanup runs on startup and every minute while the service runs. File errors are retried. Active jobs, including pauses and pen changes, require completion or cancellation.
+
+Expiration also removes words, captions and identifying metadata from the job record. Operational timing and counts remain. Expired jobs cannot be resumed. Keep storage private and check for cleanup failures in the logs.

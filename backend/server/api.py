@@ -159,8 +159,9 @@ def public(row):
     response = {**detail, "id": key, "state": row["state"], "style": payload["style"],
                 "style_title": service.styles[payload["style"]].title, "paper_size": payload["paper_size"],
                 "orientation": payload["orientation"], "subjects": payload["subjects"],
-                "demo": payload["generation"] == "demo", "updated": row["updated"],
-                "photo_url": base + "/assets/capture.jpg"}
+                "demo": payload["generation"] == "demo", "updated": row["updated"]}
+    if not detail.get("expired") and (folder / "capture.jpg").is_file():  # deleted once the artwork is saved
+        response["photo_url"] = base + "/assets/capture.jpg"
     started = payload.get("experience_started_ms")
     completed = row["updated"] if row["state"] == "complete" else None
     captured = payload.get("photo_captured_at_ms")
@@ -184,9 +185,9 @@ def public(row):
         "svg_estimate_seconds": detail.get("svg_estimate_seconds"),
         "plot_seconds": detail.get("actual_seconds") if completed else None,
     }
-    if detail.get("estimate_seconds") is not None:
+    if detail.get("estimate_seconds") is not None and not detail.get("expired"):
         response.update(preview_url=base + "/assets/preview.png", svg_url=base + "/assets/portrait.svg")
-    if (folder / 'gemini.png').is_file():
+    if not detail.get('expired') and (folder / 'gemini.png').is_file():
         response['artwork_url'] = base + '/assets/gemini.png'
     if row["state"] == "drawing" and detail.get("driver_result"):
         checkpoint = (folder / detail["driver_result"]).with_suffix(".progress.json")
@@ -399,11 +400,15 @@ def job_action(key: UUID, action: Action):
                 break
         else:
             raise HTTPException(409, "This job changed. Check its current status.")
+    if new == "cancelled":
+        service.sweep(only=str(key))  # purge now unless the worker is still inside this job
     service.wake.set()
     return public(result_for(key))
 
 
 def plot_action(name, state, detail):
+    if detail.get("expired") and name in ("resume", "restart", "next_pen", "retry"):
+        raise HTTPException(409, "This portrait expired and its files were deleted. Start a new portrait.")
     if state == "drawing" and name in ("pause", "stop", "retake"):
         pending = detail.get("control")
         if not pending or pending == "pause" or pending == name:
@@ -429,10 +434,11 @@ def plot_action(name, state, detail):
 
 @app.get(API + "/jobs/{key}/assets/{name}")
 def asset(key: UUID, name: str):
-    result_for(key)
+    if result_for(key)["detail"].get("expired"):
+        raise HTTPException(404, "Asset expired.")
     if name not in ("capture.jpg", "gemini.png", "preview.png", "portrait.svg"):
         raise HTTPException(404, "Asset not found.")
     path = service.folder(str(key)) / name
-    if not path.is_file():
+    if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
         raise HTTPException(404, "Asset not ready.")
     return FileResponse(path, headers={"Cache-Control": "private, no-store"})

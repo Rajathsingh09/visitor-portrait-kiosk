@@ -124,7 +124,8 @@ class DitherTests(unittest.TestCase):
             driver.distance_total = 0.1
             with patch.object(portrait_core, "estimate_svg", return_value={"seconds": 20, "pen_lifts": 3}), \
                     patch.object(portrait_core, "nextdraw_job", return_value=driver):
-                result = portrait_core.draw_svg(path, drawing_style="floyd_steinberg")
+                with patch("backend.svg.portrait.notify_completion"):
+                    result = portrait_core.draw_svg(path, drawing_style="floyd_steinberg")
             driver.plot_run.assert_called_once_with(True)
             measured = json.loads(path.with_suffix(".drawing.json").read_text())
             self.assertEqual(measured["actual_seconds"], result)

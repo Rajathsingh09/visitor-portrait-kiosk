@@ -31,7 +31,7 @@ The `orientation` field controls how the portrait faces on the sheet. Load all s
 
 Use `approximate.level` for gallery grouping. `continuous`, `hatching`, `words`, and `contour` are Simple. All other style IDs are Complex. The grouping is independent of the duration estimate.
 
-Job responses expose the original capture as `photo_url`, the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
+Job responses include `photo_url` only while the source file is available. They expose the unchanged generated image as `artwork_url` when available, and the converted pen drawing as `preview_url` plus `svg_url` when prepared. These are distinct artifacts. `generation.json`, credentials and prompt JSON files are excluded from visitor asset downloads.
 
 `estimate_seconds` is predicted drawing duration. The `timing` object distinguishes `gemini_seconds`, `svg_prepare_seconds`, time spent calculating the estimate (`svg_estimate_seconds`), actual plot time (`plot_seconds`) and elapsed visitor experience. Before generation, gallery ranges are approximate; afterwards use the actual job's SVG estimate.
 

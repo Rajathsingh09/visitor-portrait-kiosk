@@ -120,7 +120,8 @@ class TextPortraitTests(unittest.TestCase):
                 for style in ('line_art','floyd_steinberg'):
                     with self.assertRaisesRegex(ValueError,'time budget'): portrait_core.draw_svg(svg,style)
                 driver.plot_run.assert_not_called()
-                portrait_core.draw_svg(svg,'word_portrait')
+                with patch("backend.svg.portrait.notify_completion"):
+                    portrait_core.draw_svg(svg,'word_portrait')
                 driver.plot_run.assert_called_once_with(True)
 
 

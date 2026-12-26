@@ -530,8 +530,10 @@ input{display:none}
   <div class="msg" id="msg"></div>
 </div>
 <p class="note">${network === "internet"
-  ? "Your photo goes through this kiosk's secure upload link to this kiosk only, to draw your portrait. The upload link keeps it only until the kiosk takes it, and never longer than this code lasts."
-  : "Your photo goes only to this kiosk to draw your portrait and is deleted afterwards."}</p>
+  ? "This link transfers your photo to the kiosk through an online relay."
+  : "This link transfers your photo to the kiosk over local Wi-Fi."}
+The upload link expires. For AI portraits, the kiosk sends your photo to Google Gemini. It removes the local photo once the artwork is saved.
+Completed artwork is kept for 30 minutes. Failed or interrupted jobs can keep files for 24 hours. Only upload with everyone's permission.</p>
 ${closed ? "" : `<script nonce="${nonce}">
 const file=document.getElementById("file"),send=document.getElementById("send"),frame=document.getElementById("frame"),msg=document.getElementById("msg");
 let data=null;
@@ -542,7 +544,7 @@ file.onchange=()=>{const f=file.files[0];if(!f)return;msg.textContent="";msg.cla
   frame.textContent="";frame.style.backgroundImage="url("+data+")";send.disabled=false;URL.revokeObjectURL(img.src)};
  img.onerror=()=>{msg.textContent="That file isn't a photo we can read. Try another.";msg.className="msg err"};
  img.src=URL.createObjectURL(f)};
-send.onclick=async()=>{if(!data)return;send.disabled=true;send.textContent="Sending…";
+send.onclick=async()=>{if(!data)return;send.disabled=true;send.textContent="Sendingâ€¦";
  try{const r=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({photo:data}),cache:"no-store"});
   const j=await r.json().catch(()=>({}));
   if(r.ok){msg.textContent="Sent! Look at the kiosk screen.";msg.className="msg ok";send.textContent="Sent";document.querySelector("label.btn").style.display="none"}

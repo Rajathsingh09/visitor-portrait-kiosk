@@ -735,7 +735,7 @@ export default function Kiosk() {
         Upload photo</button>}
       {screen === "setup" && <p className="privacy">
         {demo ? "The photo check runs locally. The software preview uses saved artwork."
-          : "The kiosk checks your photo locally. Confirming your sketch sends the accepted photo for illustration."}
+          : "Confirming sends your photo to Google Gemini. The kiosk removes the photo once the art is saved. Finished art stays 30 min. Failed or interrupted jobs keep files for up to 24 h."}
       </p>}
 
       {/* ---------- clipboard ---------- */}

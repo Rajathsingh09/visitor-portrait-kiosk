@@ -21,10 +21,13 @@ from backend.config.environment import project_path
 from backend.plotter.connection import PLOTTER_REQUIRED, connected_port
 from .network import GeminiConnection, NetworkUnavailable
 from .photo_screening import PhotoScreeningUnavailable, screen_photo
-from .store import Store
+from .store import TRACKED, Store
 from backend.plotter.notifications import notify_completion
 
 LOG = logging.getLogger(__name__)
+COMPLETE_RETENTION = 30 * 60  # seconds a finished portrait stays viewable
+RECOVERY_RETENTION = 24 * 60 * 60  # seconds a failed or interrupted job stays recoverable
+SWEEP_INTERVAL = 60
 
 
 class PlotterUnavailable(ValueError):
@@ -74,6 +77,8 @@ class Workflow:
         self.wifi_switching = False
         self.stop = threading.Event()
         self.wake = threading.Event()
+        self.active = None  # job the queue thread is working on; its files are never purged
+        self.untrusted = set()  # job folders cleanup refused to touch, reported once each
 
     def folder(self, key):
         return self.root / str(uuid.UUID(key))
@@ -85,15 +90,112 @@ class Workflow:
             self.analytics.start()
             self.analytics.record("service_start")
             self.recover()
+            self.sweep()
             thread = threading.Thread(target=self.loop, name="portrait-queue", daemon=True)
             thread.start()
+            cleanup = threading.Thread(target=self.sweep_loop, name="portrait-cleanup", daemon=True)
+            cleanup.start()
             try:
                 yield
             finally:
                 self.stop.set()
                 self.wake.set()
                 thread.join(timeout=2)
+                cleanup.join(timeout=2)
                 self.analytics.close()
+
+    def sweep_loop(self):
+        while not self.stop.wait(SWEEP_INTERVAL):
+            self.sweep()
+
+    def trusted_folder(self, key):
+        """A job's own folder, only when it is a plain folder directly inside the kiosk data."""
+        try:
+            folder = self.folder(key)
+        except ValueError:
+            return None
+        expected = os.path.join(os.path.realpath(self.root), folder.name)
+        if (os.path.islink(folder) or not os.path.isdir(folder)
+                or os.path.normcase(os.path.realpath(folder)) != os.path.normcase(expected)):
+            return None
+        return folder
+
+    def discard_capture(self, row, *, artwork):
+        """Delete the visitor's photo as soon as nothing can need it again."""
+        folder = self.trusted_folder(row["id"]) if row.get("retention") == TRACKED else None
+        if folder is None:
+            return
+        try:
+            if artwork:
+                # Restart and retry render from gemini.png, so it must be safely on disk first.
+                for name in ("generation.json", "gemini.png"):
+                    saved = folder / name
+                    if os.path.islink(saved) or not saved.is_file() or not saved.stat().st_size:
+                        return
+                    with saved.open("rb+") as stream:
+                        os.fsync(stream.fileno())
+                if os.name != "nt":
+                    handle = os.open(folder, os.O_RDONLY)
+                    try:
+                        os.fsync(handle)
+                    finally:
+                        os.close(handle)
+            for name in ("capture.jpg", "capture.jpg.part"):
+                photo = folder / name
+                if photo.is_file() and not os.path.islink(photo):
+                    photo.unlink()
+        except OSError:
+            LOG.warning("Job %s photo could not be deleted yet; it goes with the job's other files", row["id"])
+
+    def remove_files(self, key):
+        """Delete the files a job wrote. False leaves the purge pending for the next sweep."""
+        try:
+            path = self.folder(key)
+        except ValueError:
+            return True  # only UUID jobs have a folder
+        if not os.path.lexists(path):
+            return True
+        folder = self.trusted_folder(key)
+        if folder is None:
+            if key not in self.untrusted:
+                self.untrusted.add(key)
+                LOG.warning("Job %s folder is not a plain folder inside the kiosk data; left untouched", key)
+            return False
+        emptied = True
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                # Jobs write plain files only. Links and folders are not ours to remove.
+                if entry.is_symlink() or not entry.is_file(follow_symlinks=False):
+                    emptied = False
+                    continue
+                try:
+                    os.unlink(entry.path)
+                except OSError:
+                    emptied = False
+        if emptied:
+            try:
+                os.rmdir(folder)
+            except OSError:
+                return False
+        return emptied
+
+    def sweep(self, now=None, *, only=None):
+        """Purge jobs whose retention ended. Jobs created before cleanup existed are never selected."""
+        try:
+            now = time.time() if now is None else now
+            for row in self.store.due(now - COMPLETE_RETENTION, now - RECOVERY_RETENTION):
+                key = row["id"]
+                if (only and key != only) or key == self.active:
+                    continue
+                if row["retention"] == TRACKED:
+                    # Serialized with visitor actions, so a retry or resume either wins or sees the job expired.
+                    with self.submission_lock:
+                        if key == self.active or not self.store.expire(key, row["state"], row["updated"]):
+                            continue
+                if self.remove_files(key):
+                    self.store.purged(key)
+        except Exception:
+            LOG.exception("Automatic cleanup failed; it will be retried")
 
     def recover(self):
         for row in self.store.list("creating", "preparing", "drawing"):
@@ -144,10 +246,11 @@ class Workflow:
         while not self.stop.is_set():
             try:
                 held = self.store.list("needs_pen", "interrupted", "paused")
-                if not any(self.current_mode(row) for row in held):
+                if not any(self.current_mode(row) and not row["detail"].get("expired") for row in held):
                     rows = [row for row in self.store.list("ready", "queued") if self.current_mode(row)]
                     if rows:
                         row = rows[0]
+                        self.active = row["id"]
                         try:
                             if row["state"] == "queued":
                                 self.make_art(row)
@@ -166,6 +269,9 @@ class Workflow:
                             self.store.change(key, ("queued", "creating", "preparing", "ready"),
                                               "failed", error=message)
                             self.store.change(key, ("drawing",), "interrupted", error=message, control=None)
+                        finally:
+                            self.active = None
+                            self.sweep(only=row["id"])  # a job cancelled mid-work is purged once the worker lets go
                         continue
             except Exception:
                 LOG.exception("Queue processing failed")
@@ -224,6 +330,7 @@ class Workflow:
                 if dispatched and outcome != "success":
                     self.analytics.record("gemini_call", job_id=key, outcome=outcome, error_code=code,
                                           duration_ms=(time.monotonic() - dispatched[0]) * 1000)
+            self.discard_capture(row, artwork=True)
         generation = read_generation(folder)
         gemini_seconds = generation.get("seconds")
         if not demo and dispatched:
@@ -252,6 +359,8 @@ class Workflow:
                           svg_prepare_seconds=round(estimate_started - prepare_started, 2),
                           svg_estimate_seconds=round(time.monotonic() - estimate_started, 2),
                           pen_lifts=sum(e["pen_lifts"] for e in estimates))
+        if demo:
+            self.discard_capture(row, artwork=False)  # the walkthrough never reads the photo
 
     def draw(self, row):
         key, detail = row["id"], row["detail"]
