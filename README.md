@@ -4,7 +4,52 @@
 
 **A visitor takes a photo and leaves with a portrait drawn in ink.** Visitors choose a style on a Raspberry Pi 4B touchscreen and watch a [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) sketch them on a 140 × 90 mm postcard. Gemini illustrates the photo. Python turns the illustration into SVG paths that guide the pen.
 
-[The plotter](#the-machine-behind-the-postcard) · [Style consistency](#how-the-kiosk-keeps-a-style-consistent) · [Gemini request](#inside-a-gemini-request) · [Next.js integration](#how-nextjs-connects-to-the-plotter) · [Local photo checks](#what-the-pi-checks-before-gemini) · [Module guide](docs/KIOSK-MODULES.md) · [Run the demo](#run-the-demo) · [Pi operator guide](docs/POSTCARD-KIOSK.md)
+[Build your first postcard](docs/DEPLOYMENT.md) · [Compare styles](#one-face-four-ways-to-draw-it) · [Trace a request](docs/HLD.md) · [Find a module or error](docs/KIOSK-MODULES.md)
+
+## From a photo to a postcard
+
+Imagine choosing **Crosshatching**. The short lines you see in the gallery are an example. The Pi checks your photo first. Once you confirm, Gemini illustrates **your** features in that style. The Pi then works out where the pen should touch the paper, lift and move to the next line.
+
+```mermaid
+flowchart TD
+  Camera["Webcam"] --> UI["Next.js touchscreen"]
+  Phone["Phone via QR"] --> UI
+  subgraph Local["Raspberry Pi · local photo checks"]
+    Clean["FastAPI and Pillow<br/>Rotate and remove metadata"] --> Face["YuNet finds faces<br/>OpenCV measures light and blur"]
+    Face --> Safety["NotSoSafety Vision Small checks content<br/>PP-OCRv4 reads text for local rules"]
+  end
+  UI --> Clean
+  Safety --> OK{"Photo accepted?"}
+  OK -->|Retake with reason| UI
+  OK -->|Yes| Choose["Choose a style and confirm"]
+  Choose -->|Live generation| AI["Gemini image API<br/>Photo + style recipe"]
+  Choose -->|Demo| Example["Saved illustration"]
+  AI --> Plan["Python on the Pi<br/>Trace SVG, fit to paper and estimate time"]
+  Example --> Plan
+  Plan -->|Simulated| Screen["Preview and simulated progress"]
+  Plan -->|Live| Pen["NextDraw 8511 over USB<br/>Ink on paper"]
+  classDef cloud fill:#fff1df,stroke:#b6641b,color:#432105
+  classDef device fill:#e3f5ee,stroke:#337455,color:#14392c
+  class AI cloud
+  class Clean,Face,Safety,Plan device
+```
+
+**Try it without a camera, API key or plotter.** The [setup guide](docs/DEPLOYMENT.md) starts the kiosk and walks a [sample photo](assets/styles/sample.png) through the same local checks. The demo uses saved art, so you can inspect a preview and the actual SVG before spending anything on generation.
+
+## What the Pi checks before Gemini
+
+**Three model families run locally on the CPU.** The camera and phone upload use the same checks. A retake or a photo check makes zero paid Gemini calls. The kiosk requests artwork only after the visitor confirms a valid job in Gemini mode.
+
+| Visitor question | What runs on the Pi | Why it matters |
+| --- | --- | --- |
+| Can the kiosk see me? | [YuNet through OpenCV](backend/server/photo_quality.py) locates faces. Solo checks the face nearest the centre. Group checks every detected face. | The visitor can reframe before paying. A pass cannot confirm that every group member was detected. |
+| Is my face clear enough? | OpenCV measures brightness and edge sharpness in 96 × 96 patches. | A dark or blurred face gets a specific retake message. This uses pixel measurements. |
+| Is the picture suitable? | [NotSoSafety Vision Small](backend/server/photo_screening.py) runs locally with ONNX Runtime. | It flags possible explicit, violent or graphic imagery for a retake. |
+| Is there private text in the background? | [PP-OCRv4](backend/server/photo_text.py) detects and reads text with two ONNX models from RapidOCR. Local rules flag likely credentials, IDs, card numbers and instruction-like text. | A visitor can hide a badge or screen. OCR can miss small or unfamiliar text. |
+
+Pillow corrects orientation and strips EXIF metadata. The Pi preloads the content and OCR models in the background. If a required model cannot run, the kiosk stops the new request and asks for operator help. **Local screening and online illustration are separate.** Demo uses saved art. Gemini generation sends the accepted image to Google even if pen movement is simulated.
+
+For example, if a face in a group is too dark, the visitor can move into better light and retake the photo. The [local check walkthrough](docs/KIOSK-MODULES.md#local-checks) shows the thresholds, what happens if a model is missing and how to run this step by itself.
 
 ## One face, four ways to draw it
 
@@ -45,31 +90,6 @@ Photo QR art is decorative. The phone upload QR is a separate, functional code. 
 
 </details>
 
-## The machine behind the postcard
-
-| [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | The pen carriage |
-| :---: | :---: |
-| [![NextDraw 8511 with the full arm and pen holder visible](https://bantamtools.com/cdn/shop/files/1_43a09f41-c613-4f3f-acff-4dfd5776e1a2.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | [![Close-up of the NextDraw pen writing on paper](https://bantamtools.com/cdn/shop/files/9_c8bb4442-1b90-498b-a487-c9448cdf7693.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) |
-
-*Product photos by [Bantam Tools](https://bantamtools.com/products/bantam-tools-nextdraw-8511). The portraits above are the kiosk’s own saved examples.*
-
-The Raspberry Pi connects to the plotter over USB. The [Python worker](backend/plotter/worker.py) uses the [NextDraw Python API](https://bantam.tools/nd_py/) to load each SVG with `plot_setup()`. It first runs `plot_run()` in preview mode to calculate time, distance and pen lifts without opening a serial port. For a confirmed live job, the worker opens the selected USB port and runs the same plan on paper. Inkscape is optional.
-
-## What the Pi checks before Gemini
-
-**Three model families run locally on the CPU.** The camera and phone upload use the same checks. A retake or a photo check makes zero paid Gemini calls. The kiosk requests artwork only after the visitor confirms a valid job in Gemini mode.
-
-| Visitor question | What runs on the Pi | Why it matters |
-| --- | --- | --- |
-| Can the kiosk see me? | [YuNet through OpenCV](backend/server/photo_quality.py) locates faces. Solo checks the face nearest the centre. Group checks every detected face. | The visitor can reframe before paying. A pass cannot confirm that every group member was detected. |
-| Is my face clear enough? | OpenCV measures brightness and edge sharpness in 96 × 96 patches. | A dark or blurred face gets a specific retake message. This uses pixel measurements. |
-| Is the picture suitable? | [NotSoSafety Vision Small](backend/server/photo_screening.py) runs locally with ONNX Runtime. | It flags possible explicit, violent or graphic imagery for a retake. |
-| Is there private text in the background? | [PP-OCRv4](backend/server/photo_text.py) detects and reads text with two ONNX models from RapidOCR. Local rules flag likely credentials, IDs, card numbers and instruction-like text. | A visitor can hide a badge or screen. OCR can miss small or unfamiliar text. |
-
-Pillow corrects orientation and strips EXIF metadata. The Pi preloads the content and OCR models in the background. If a required model cannot run, the kiosk stops the new request and asks for operator help. **Local screening and online illustration are separate.** Demo uses saved art. Gemini generation sends the accepted image to Google even if pen movement is simulated.
-
-[Explore every module and why it exists](docs/KIOSK-MODULES.md) · [Try a local photo check](docs/KIOSK-MODULES.md#local-checks) · [Install the Pi service](docs/KIOSK-MODULES.md#startup-on-a-raspberry-pi) · [Align the card](docs/KIOSK-MODULES.md#paper-registration) · [Look up an error](docs/KIOSK-MODULES.md#error-reference)
-
 ## How the kiosk keeps a style consistent
 
 A visitor chooses a **style ID** such as `hatching`. The server owns the corresponding drawing instructions. The same ID connects the gallery example, the Gemini request and the SVG conversion. Browsing examples makes zero Gemini calls. A confirmed live job requests only the selected artwork.
@@ -86,7 +106,8 @@ A visitor chooses a **style ID** such as `hatching`. The server owns the corresp
 
 **The saved sample shows visitors the style. The uploaded photograph is the image sent to Gemini.** In the live kiosk the sample image stays in the gallery. There is no model fine-tuning step.
 
-### Which controls apply to which styles?
+<details>
+<summary>How the 13 recipes differ and what a seed can reproduce</summary>
 
 | Styles | How the server builds the request |
 | --- | --- |
@@ -94,6 +115,8 @@ A visitor chooses a **style ID** such as `hatching`. The server owns the corresp
 | Word sketching | The [word template](backend/prompts/styles/words.json) inserts 1–20 characters and the detected language through [one literal substitution](backend/prompts/words.py). Group framing is added separately. Seed `1104` stays fixed. The optional caption is drawn locally. |
 | Dithering, ASCII, Photo QR art | Individual recipes specify the marks and density. The [generation service](backend/generation/service.py) adds group instructions when needed. No fixed seed is sent. |
 | Spiral, TSP, Voronoi, Delaunay, Halftone, CMYK | The [direct pattern recipes](backend/prompts/kiosk-patterns.json) combine a shared introduction, solo or group framing and the selected pattern. No fixed seed is sent. The earlier local pattern path remains for legacy jobs. |
+
+</details>
 
 A hash checks the **instructions**. A seed helps the model repeat a **style**. Neither guarantees identical pixels, correct lettering or a perfect likeness. To draw an exact repeat, reuse the saved machine pass with the same profile and paper alignment. To investigate a difference, compare the job records below.
 
@@ -128,53 +151,27 @@ The client encodes the photo at JPEG quality 95. Every style requests a square 1
 
 </details>
 
-### When two portraits look different
+## From illustration to pen strokes
 
-| Compare these private job files | What they tell you |
+Gemini returns an image. To draw it, the kiosk needs coordinates in millimetres. The [tracer](backend/svg/artwork.py) follows the marks in the image. The planner fits those paths onto the chosen sheet, adds the frame and prepares a file for each pen pass.
+
+| Open this file | What to look for |
 | --- | --- |
-| `capture.jpg` and `generation.json` | Did the source photo, style ID, subject mode, model, seed, prompt version or final prompt hash change? The record also includes generation duration and estimated cost. |
-| `gemini.png` and `preview.png` | Was the detail already missing from Gemini’s image, or did it disappear when the image became pen strokes? |
-| `portrait.svg`, `pass-0.svg` and `profile.json` | Did the page composition, machine coordinates or motion settings change? `plan.json` records the passes and driver estimates. |
+| `gemini.png` | The illustration returned by Gemini. Check the likeness and hatching here first. |
+| `preview.png` and `portrait.svg` | The visible marks after tracing and layout. Zoom in on the SVG to inspect the strokes. |
+| `pass-0.svg` and `plan.json` | The first machine pass and the plan with the driver’s time estimates. |
 
-The [prompt regression tests](tests/test_backend_structure.py) compare compiled instructions against [saved hashes](tests/fixtures/prompt-hashes.json) and test the six direct pattern requests separately. The [Style Lab](backend/lab/) lets a developer inspect results outside the visitor flow.
+The [local cleanup policy](docs/DEPLOYMENT.md#local-file-retention) limits how long these job files remain available on the current branch. The saved gallery examples are separate.
 
-## How Next.js connects to the plotter
+## The machine behind the postcard
 
-```mermaid
-flowchart TD
-  Phone["Phone upload"] --> Relay["Node relay · 3100"]
-  Relay -->|Photo| UI["Next.js + React · 8800"]
-  Camera["Webcam"] --> UI
-  UI -->|"/api/kiosk/*"| API["FastAPI + Uvicorn · 8801"]
-  API --> Check{"Local photo checks"}
-  Check -->|Retake reason| UI
-  Check -->|Accepted and confirmed| Queue[("SQLite job queue")]
-  Queue --> Recipe["Style recipe + photo"]
-  Recipe --> Gemini["Gemini image API"]
-  Gemini -->|Illustration| SVG["OpenCV tracing + SVG layout"]
-  SVG --> Driver["NextDraw Python library"]
-  Driver -->|USB| Paper["Pen on paper"]
-  API -->|Status, preview and time estimate| UI
-```
+| [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | The pen carriage |
+| :---: | :---: |
+| [![NextDraw 8511 with the full arm and pen holder visible](https://bantamtools.com/cdn/shop/files/1_43a09f41-c613-4f3f-acff-4dfd5776e1a2.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | [![Close-up of the NextDraw pen writing on paper](https://bantamtools.com/cdn/shop/files/9_c8bb4442-1b90-498b-a487-c9448cdf7693.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) |
 
-| Layer | Library and configuration | Job in the kiosk |
-| --- | --- | --- |
-| Touchscreen | [Next.js 16.5.1, React and React DOM 19.2.7](frontend/package.json) | The [App Router page](frontend/app/page.js) runs as a client component. React manages capture, swiping, selection, confirmation and progress. The [camera effect](frontend/app/kiosk/pencil.js) runs locally. |
-| Browser requests | [Native `fetch` adapter](frontend/app/kiosk/api.js) and [Next.js rewrites](frontend/next.config.mjs) | The browser calls relative URLs. Next.js forwards them to local services. The frontend has no Gemini key or USB connection. |
-| Phone input | [`qrcode-generator` 1.4.4](frontend/app/kiosk/UploadDialog.js) and a [Node relay](frontend/upload-server/) | The kiosk displays a session QR and polls for the upload. In local mode the phone needs access to the same network. [Hosted HTTPS](docs/PHONE-UPLOAD-RELAY.md) is optional. |
-| Backend | [FastAPI, Pydantic and Uvicorn](backend/server/api.py) with [SQLite](backend/server/store.py) | Checks input, rejects poor photos locally, saves jobs and handles retries. An identical resubmission with the same job ID returns the existing job. |
-| Drawing | [OpenCV and the NextDraw Python API](backend/requirements.txt) | [SVG preparation](backend/svg/) converts the image into paths. The driver reports distance, pen lifts and elapsed time. |
+*Product photos by [Bantam Tools](https://bantamtools.com/products/bantam-tools-nextdraw-8511). The portraits above are the kiosk’s own saved examples.*
 
-### One browser address, two local services
-
-The [launcher](backend/server/run.py) starts Next.js, Uvicorn and the upload relay. It passes the Gemini key only to Python. The kiosk opens at **[127.0.0.1:8800](http://127.0.0.1:8800/)**. These are the default mappings in [`next.config.mjs`](frontend/next.config.mjs).
-
-| Browser request | Forwarded destination | Build setting |
-| --- | --- | --- |
-| `/api/kiosk/styles` | `http://127.0.0.1:8801/api/kiosk/styles` | `KIOSK_API_ORIGIN` |
-| `/api/upload/…` | `http://127.0.0.1:3100/…` | `KIOSK_UPLOAD_ORIGIN` |
-
-The frontend reads `GET /styles`, checks the capture with `POST /photo-check`, and submits `POST /jobs` after confirmation. It polls `GET /jobs/{id}` every 750 ms. These routes share the `/api/kiosk` prefix. The [API contract](docs/API-CONTRACT.md) covers the response fields and operator actions.
+The Raspberry Pi connects to the plotter over USB. The [Python worker](backend/plotter/worker.py) uses the [NextDraw Python API](https://bantam.tools/nd_py/) to load each SVG with `plot_setup()`. It first runs `plot_run()` in preview mode to calculate time, distance and pen lifts without opening a serial port. For a confirmed live job, the worker opens the selected USB port and runs the same plan on paper. Inkscape is optional.
 
 ## What the pen does
 
@@ -192,25 +189,53 @@ A saved drawing can be restarted on fresh paper. Resume only when the job has us
 
 ## Run the demo
 
-Start with Python 3.11+, a compatible Node.js installation and an active Python virtual environment. These commands run on the Pi or another POSIX shell from the repository root. The first setup downloads the screening models. Demo mode uses saved samples and simulates the pen.
-
-```sh
-python -m pip install -r requirements.txt
-python -m backend.server.setup_screening
-npm --prefix frontend ci
-export KIOSK_GENERATION=demo KIOSK_PLOTTING=simulate KIOSK_WIFI_MODE=simulation
-export NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1
-python -m backend.server.run
-```
-
-Open [the local kiosk](http://127.0.0.1:8800/?kiosk). Try both orientations, swipe between cards and choose a style. For a production build, run `npm --prefix frontend run build -- --webpack` with the same frontend settings, then `python -m backend.server.run --production`.
+Start with the [step-by-step installation](docs/DEPLOYMENT.md). After the build, open [the local kiosk](http://127.0.0.1:8800/?kiosk). You can use the camera or [run the sample from a terminal](docs/DEPLOYMENT.md#verify-a-sample-portrait). Both paths exercise the backend.
 
 | Build | Visitor options |
 | --- | --- |
 | `NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1` | Four Simple styles, fixed 140 × 90 mm paper, Single or Group, Portrait or Landscape |
 | Flag omitted | All 13 styles through the pace selector, A6 by default with A5 and A4 available |
 
-For live use, follow the [deployment guide](docs/DEPLOYMENT.md). Keep `GEMINI_API_KEY` in the private root `.env`. Set `KIOSK_GENERATION=gemini` for paid generation and `KIOSK_PLOTTING=live` for physical drawing. They are independent settings. Confirm that the pen, paper and warm-up area are ready before a live job.
+**Three ways to test.** Start with saved art and simulated motion. Then try Gemini with simulated motion to judge the illustration. Finally, connect the NextDraw for a supervised print. [Compare modes and costs](docs/KIOSK-MODULES.md#choose-a-test-mode).
+
+## How Next.js connects to the plotter
+
+The [launcher](backend/server/run.py) starts Next.js, Uvicorn and the upload relay. It passes the Gemini key only to Python. The kiosk opens at **[127.0.0.1:8800](http://127.0.0.1:8800/)**. These are the default mappings in [`next.config.mjs`](frontend/next.config.mjs).
+
+| Browser request | Forwarded destination | Build setting |
+| --- | --- | --- |
+| `/api/kiosk/styles` | `http://127.0.0.1:8801/api/kiosk/styles` | `KIOSK_API_ORIGIN` |
+| `/api/upload/…` | `http://127.0.0.1:3100/…` | `KIOSK_UPLOAD_ORIGIN` |
+
+The frontend reads `GET /styles`, checks the capture with `POST /photo-check`, and submits `POST /jobs` after confirmation. It polls `GET /jobs/{id}` every 750 ms. These routes share the `/api/kiosk` prefix. The [API contract](docs/API-CONTRACT.md) covers the response fields and operator actions.
+
+[Follow the live request and response diagram](docs/HLD.md) · [Explore every component](docs/KIOSK-MODULES.md) · [See the visitor screens and all 13 styles](docs/POSTCARD-KIOSK.md)
+
+<details>
+<summary>Libraries and their responsibilities</summary>
+
+| Layer | Library and configuration | Job in the kiosk |
+| --- | --- | --- |
+| Touchscreen | [Next.js 16.5.1, React and React DOM 19.2.7](frontend/package.json) | The [App Router page](frontend/app/page.js) runs as a client component. React manages capture, swiping, selection, confirmation and progress. The [camera effect](frontend/app/kiosk/pencil.js) runs locally. |
+| Browser requests | [Native `fetch` adapter](frontend/app/kiosk/api.js) and [Next.js rewrites](frontend/next.config.mjs) | The browser calls relative URLs. Next.js forwards them to local services. The frontend has no Gemini key or USB connection. |
+| Phone input | [`qrcode-generator` 1.4.4](frontend/app/kiosk/UploadDialog.js) and a [Node relay](frontend/upload-server/) | The kiosk displays a session QR and polls for the upload. In local mode the phone needs access to the same network. [Hosted HTTPS](docs/PHONE-UPLOAD-RELAY.md) is optional. |
+| Backend | [FastAPI, Pydantic and Uvicorn](backend/server/api.py) with [SQLite](backend/server/store.py) | Checks input, rejects poor photos locally, saves jobs and handles retries. An identical resubmission with the same job ID returns the existing job. |
+| Drawing | [OpenCV and the NextDraw Python API](backend/requirements.txt) | [SVG preparation](backend/svg/) converts the image into paths. The driver reports distance, pen lifts and elapsed time. |
+
+</details>
+
+<details>
+<summary>When two portraits look different</summary>
+
+| Compare these private job files | What they tell you |
+| --- | --- |
+| `generation.json` | Did the source photo, style ID, subject mode, model, seed, prompt version or final prompt hash change? The record also includes generation duration and estimated cost. |
+| `gemini.png` and `preview.png` | Was the detail already missing from Gemini’s image, or did it disappear when the image became pen strokes? |
+| `portrait.svg`, `pass-0.svg` and `profile.json` | Did the page composition, machine coordinates or motion settings change? `plan.json` records the passes and driver estimates. |
+
+The [prompt regression tests](tests/test_backend_structure.py) compare compiled instructions against [saved hashes](tests/fixtures/prompt-hashes.json) and test the six direct pattern requests separately. The [Style Lab](backend/lab/) lets a developer inspect results outside the visitor flow.
+
+</details>
 
 <details>
 <summary><strong>Developer tools, repository map and checks</strong></summary>

@@ -4,37 +4,15 @@
 
 A visitor can retake a photo without paying for an illustration. Confirming a valid draft creates a job. The kiosk estimates the drawing from the finished pen paths before moving the machine. A successful photo check alone never orders a print.
 
+If you are building the kiosk, [install and test the demo first](DEPLOYMENT.md). To understand the code, follow a single photo down this page. Each section links to the module that handles the next decision.
+
 ## What runs where
+
+The Pi runs the browser, Python server and phone upload relay. The browser asks for a portrait by style ID. Python owns the request to Gemini and the commands sent to the pen.
 
 | Component | How it works | Why it is separate |
 | --- | --- | --- |
-| [Touchscreen](../frontend/app/page.js) | Next.js and React keep the current visit, camera preview, five-second countdown, style cards and recovery controls in one interface. [Keyboard](../frontend/app/kiosk/Keyboard.js) and [Wi-Fi](../frontend/app/kiosk/WifiDialog.js) provide touch input. | The same visitor flow works with a webcam or a phone. Browsing saved previews costs no generation calls. |
-| [Browser adapter](../frontend/app/kiosk/api.js) | Native fetch calls relative paths. [Next.js rewrites](../frontend/next.config.mjs) route `/api/kiosk/*` to the API and `/api/upload/*` to the relay. | Browser code does not need a provider key or the USB driver. |
-| [Phone upload](../frontend/app/kiosk/UploadDialog.js) | A QR code opens a short-lived upload grant. The [Node relay](../frontend/upload-server/relay.mjs) keeps one upload in memory. In local mode the phone must reach port 3100 on the kiosk network. | A phone can supply a photo without gaining access to job controls. Clearing the relay copy is separate from job cleanup. |
-| [API](../backend/server/api.py) | Uvicorn runs FastAPI. Pydantic checks field types and limits. The server validates captions, hardware readiness, paper and photos. | The same rules apply even when a client bypasses the screen. The API schema is available locally at `/api/kiosk/docs` on port 8801. |
-| [Connectivity](../backend/server/network.py) | A short HTTPS HEAD request checks Gemini reachability without credentials or photos. A response can establish reachability even if the root returns 404 or 405. The worker refreshes the check before dispatch. | Network access, billing and key validity are different questions. A reachable endpoint can still reject a paid request. |
-| [Network selection](../backend/server/wifi.py) | On the Pi, the backend talks to NetworkManager over the system bus. Local request checks and the job state restrict switching. | The browser can request a network change without running shell commands or interrupting a drawing. |
-| [Store](../backend/server/store.py) and [worker](../backend/server/workflow.py) | SQLite records job state. A duplicate ID with identical input returns the earlier job. Changed input with the same ID conflicts. The queue serializes drawing and handles pause, restart and recovery. | Double taps should not buy a second portrait. The operator can use saved art after an interruption. |
-| [Style gallery](../backend/styles/gallery.py) and [recipes](../backend/prompts/compiler.py) | The gallery supplies examples and timings. The compiler selects solo or group instructions. The [registry](../backend/prompts/registry.py) checks locked prompt hashes. Word sketching inserts the selected text into its own template. | A new visitor changes the subject without changing the approved art direction. See the [four examples](../README.md#one-face-four-ways-to-draw-it). |
-| [Generation](../backend/generation/service.py) | The Python [Gemini client](../backend/generation/gemini.py) sends the accepted image and instructions. The service records model, duration, prompt hash, seed where configured and estimated cost. | A saved illustration can be traced or plotted again without buying a replacement illustration. |
-| [Vector preparation](../backend/svg/artwork.py) | OpenCV and NumPy turn the illustration into paths. The [frame](../backend/svg/branded_frame.py), caption, physical rotation and registration are applied locally. | Gemini draws the subject. The application controls millimetres, lettering and ink placement. |
-| [NextDraw](../backend/plotter/worker.py) | Python loads the SVG, runs a preview estimate and sends the physical pass over USB only in live mode. [Connection checks](../backend/plotter/connection.py) identify the controller. | A simulation can exercise the screens without moving the arm. Live operation needs the driver, without opening Inkscape. |
-| [Analytics](../backend/analytics/events.py) | Allowlisted events track stages, errors and durations. [Reports](../backend/analytics/report.py) aggregate them separately from the job assets. | Operators can compare time spent on generation and motion without opening visitor photos. |
 | [Configuration](../backend/config/environment.py) and [launcher](../backend/server/run.py) | The launcher reads the root `.env`, starts three child processes and keeps provider keys on the Python side. Process settings take precedence. | The same code can run as a demo, a paid preview or a live machine. |
-| [Style Lab](../backend/lab/server.py) and [desktop tools](../backend/desktop/) | Separate entry points support experiments and desktop operation. | The Pi kiosk can start without a developer session or a desktop editing application. |
-
-## Local checks
-
-`POST /api/kiosk/photo-check` runs on the kiosk CPU. It takes a photo data URL and the subject mode. The same checks guard job submission. The worker checks the saved input before a new live generation. A failed check asks for a retake or operator attention before Gemini receives the photo.
-
-| Step | Implementation | What the visitor gets |
-| --- | --- | --- |
-| 1. Decode | [Pillow](../backend/server/api.py) accepts base64 JPEG or PNG with 32–4096 pixels per side. It applies EXIF rotation, converts to RGB, fits within 1800 × 1800 and rewrites JPEG at quality 92 without EXIF. | A correctly oriented image. Visible text in pixels still needs screening. |
-| 2. Find faces | [OpenCV YuNet](../backend/server/photo_quality.py) works on a copy with longest edge up to 640 px and a 0.75 score threshold. Solo tests the most central face. Group tests every detected face. | The check uses face regions for quality. The full normalized photo remains the source. A passing group photo can still be missing a person the detector missed. |
-| 3. Check light and sharpness | Resize each inner face patch to 96 × 96 grayscale. An 85th percentile intensity below 48 indicates darkness. Laplacian variance below 15 indicates blur on a detected face. If no face is detected, a central patch can trigger darkness or blur before the no-face message. | Specific guidance to improve the next shot. Any detected face failing a group check can trigger a retake. |
-| 4. Screen content | [ONNX Runtime](../backend/server/photo_screening.py) runs NotSoSafety Vision Small on a padded 256 × 256 copy and compares scores with the model metadata. | A possible explicit, violent or graphic image triggers a retake. |
-| 5. Read visible text | [PP-OCRv4 detection and recognition](../backend/server/photo_text.py) use models distributed with RapidOCR. Local rules flag common credentials, IDs, email addresses, card-like numbers and instructions asking a model to ignore or reveal its rules. | The visitor can hide a badge or screen. Small type, other scripts and unusual wording can escape detection. |
-| 6. Reuse an approval | A memory cache holds up to 32 successful entries keyed by a photo digest and subject mode, with the detected face count. A lock serializes screening. | The same approved photo can move from review to submission without repeating all inference. A changed image or subject mode requires a separate check. |
 
 ### Choose a test mode
 
@@ -47,21 +25,97 @@ A visitor can retake a photo without paying for an illustration. Confirming a va
 
 Set `KIOSK_GENERATION` and `KIOSK_PLOTTING` independently. For an isolated demo set `KIOSK_WIFI_MODE=simulation` too. Wireless simulation controls only the network dialog. None of these modes bypass screening.
 
+## Capture a photo
+
+The webcam supplies pixels directly to the visitor screen. For phone upload, the screen first collects a photo from the relay. Both paths reach the same endpoint.
+
+| Component | How it works | Why it is separate |
+| --- | --- | --- |
+| [Touchscreen](../frontend/app/page.js) | Next.js and React keep the current visit, camera preview, five-second countdown, style cards and recovery controls in one interface. [Keyboard](../frontend/app/kiosk/Keyboard.js) and [Wi-Fi](../frontend/app/kiosk/WifiDialog.js) provide touch input. | The same visitor flow works with a webcam or a phone. Browsing saved previews costs no generation calls. |
+| [Phone upload](../frontend/app/kiosk/UploadDialog.js) | A QR code opens a short-lived upload grant. The [Node relay](../frontend/upload-server/relay.mjs) keeps one upload in memory. In local mode the phone must reach port 3100 on the kiosk network. | A phone can supply a photo without gaining access to job controls. Clearing the relay copy is separate from job cleanup. |
+| [Browser adapter](../frontend/app/kiosk/api.js) | Native fetch calls relative paths. [Next.js rewrites](../frontend/next.config.mjs) route `/api/kiosk/*` to the API and `/api/upload/*` to the relay. | Browser code does not need a provider key or the USB driver. |
+| [API](../backend/server/api.py) | Uvicorn runs FastAPI. Pydantic checks field types and limits. The server validates captions, hardware readiness, paper and photos. | The same rules apply even when a client bypasses the screen. The API schema is available locally at `/api/kiosk/docs` on port 8801. |
+
+## Local checks
+
+`POST /api/kiosk/photo-check` runs on the kiosk CPU. It takes a photo data URL and the subject mode. The same checks guard job submission. The worker checks the saved input before a new live generation. A failed check asks for a retake or operator attention before Gemini receives the photo.
+
+```mermaid
+flowchart TD
+  In["Webcam or phone photo"] --> Norm["Pillow normalizes the image and drops EXIF"]
+  Norm --> Cache{"Same approved photo and subject mode in memory?"}
+  Cache -->|Yes| Pass["Return approval and detected face count"]
+  Cache -->|No| Face["YuNet locates face regions"]
+  Face --> Quality{"OpenCV<br/>Visible, bright and sharp enough?"}
+  Quality -->|No| Retake["Give a reason and ask for a retake"]
+  Quality -->|Yes| Content{"NotSoSafety Vision Small<br/>Content flagged?"}
+  Content -->|Yes| Retake
+  Content -->|No| OCR{"PP-OCRv4 and text rules<br/>Sensitive text or instructions?"}
+  OCR -->|Yes| Retake
+  OCR -->|No| Pass
+  Pass --> Review["Show styles and wait for confirmation"]
+```
+
+A visitor can fix a dark photo by changing the lighting. A missing model needs an operator. If screening is unavailable, the API returns `503` and holds back the request to Gemini.
+
+| Step | Implementation | What the visitor gets |
+| --- | --- | --- |
+| 1. Decode | [Pillow](../backend/server/api.py) accepts base64 JPEG or PNG with 32–4096 pixels per side. It applies EXIF rotation, converts to RGB, fits within 1800 × 1800 and rewrites JPEG at quality 92 without EXIF. | A correctly oriented image. Visible text in pixels still needs screening. |
+| 2. Find faces | [OpenCV YuNet](../backend/server/photo_quality.py) works on a copy with longest edge up to 640 px and a 0.75 score threshold. Solo tests the most central face. Group tests every detected face. | The check uses face regions for quality. The full normalized photo remains the source. A passing group photo can still be missing a person the detector missed. |
+| 3. Check light and sharpness | Resize each inner face patch to 96 × 96 grayscale. An 85th percentile intensity below 48 indicates darkness. Laplacian variance below 15 indicates blur on a detected face. If no face is detected, a central patch can trigger darkness or blur before the no-face message. | Specific guidance to improve the next shot. Any detected face failing a group check can trigger a retake. |
+| 4. Screen content | [ONNX Runtime](../backend/server/photo_screening.py) runs NotSoSafety Vision Small on a padded 256 × 256 copy and compares scores with the model metadata. | A possible explicit, violent or graphic image triggers a retake. |
+| 5. Read visible text | [PP-OCRv4 detection and recognition](../backend/server/photo_text.py) use models distributed with RapidOCR. Local rules flag common credentials, IDs, email addresses, card-like numbers and instructions asking a model to ignore or reveal its rules. | The visitor can hide a badge or screen. Small type, other scripts and unusual wording can escape detection. |
+| 6. Reuse an approval | A memory cache holds up to 32 successful entries keyed by a photo digest and subject mode, with the detected face count. A lock serializes screening. | The same approved photo can move from review to submission without repeating all inference. A changed image or subject mode requires a separate check. |
+
 From the project root run `python -m backend.server.setup_screening` once with internet access. The [setup script](../backend/server/setup_screening.py) downloads content and OCR assets. YuNet is bundled separately. The API preloads content and OCR sessions in the background. A missing model that prevents a new check returns HTTP 503. Local approval never guarantees an exact likeness, valid billing or an available plotter.
 
-To check a JPEG without creating a job, run this in a second terminal on the kiosk. Replace the filename with a test image you have permission to use.
+### Run a photo check by itself
+
+With the demo running, use the project’s Python environment in a second terminal at the root. This checks the bundled PNG without creating a drawing job. Expect a successful response with one detected face. To test group mode, supply a group PNG and change `single` to `group`.
 
 ```python
 from base64 import b64encode
 from pathlib import Path
 import requests
 
-photo = b64encode(Path("test.jpg").read_bytes()).decode("ascii")
+photo = b64encode(Path("assets/styles/sample.png").read_bytes()).decode("ascii")
 r = requests.post("http://127.0.0.1:8801/api/kiosk/photo-check",
-                  json={"photo": "data:image/jpeg;base64," + photo, "subjects": "single"},
+                  json={"photo": "data:image/png;base64," + photo, "subjects": "single"},
                   timeout=60)
 print(r.status_code, r.json())
 ```
+
+## Choose a style and confirm
+
+For Crosshatching, the browser sends `hatching` with the approved photo and layout. The server decides which instructions belong to that ID. The job ID lets the browser retry the same submission after a lost response.
+
+| Component | How it works | Why it is separate |
+| --- | --- | --- |
+| [Style gallery](../backend/styles/gallery.py) and [recipes](../backend/prompts/compiler.py) | The gallery supplies examples and timings. The compiler selects solo or group instructions. The [registry](../backend/prompts/registry.py) checks locked prompt hashes. Word sketching inserts the selected text into its own template. | A new visitor changes the subject without changing the approved art direction. See the [four examples](../README.md#one-face-four-ways-to-draw-it). |
+| [Store](../backend/server/store.py) and [worker](../backend/server/workflow.py) | SQLite records job state. A duplicate ID with identical input returns the earlier job. Changed input with the same ID conflicts. The queue serializes drawing and handles pause, restart and recovery. | Double taps should not buy a second portrait. The operator can use saved art after an interruption. |
+| [Connectivity](../backend/server/network.py) | A short HTTPS HEAD request checks Gemini reachability without credentials or photos. A response can establish reachability even if the root returns 404 or 405. The worker refreshes the check before dispatch. | Network access, billing and key validity are different questions. A reachable endpoint can still reject a paid request. |
+| [Generation](../backend/generation/service.py) | The Python [Gemini client](../backend/generation/gemini.py) sends the accepted image and instructions. The service records model, duration, prompt hash, seed where configured and estimated cost. | A saved illustration can be traced or plotted again without buying a replacement illustration. |
+
+## Convert the illustration into a drawing
+
+A preview answers two different questions. The image shows the composition. The driver calculates how long its paths should take. Actual time is available only after a real drawing.
+
+| Component | How it works | Why it is separate |
+| --- | --- | --- |
+| [Vector preparation](../backend/svg/artwork.py) | OpenCV and NumPy turn the illustration into paths. The [frame](../backend/svg/branded_frame.py), caption, physical rotation and registration are applied locally. | Gemini draws the subject. The application controls millimetres, lettering and ink placement. |
+| [NextDraw](../backend/plotter/worker.py) | Python loads the SVG, runs a preview estimate and sends the physical pass over USB only in live mode. [Connection checks](../backend/plotter/connection.py) identify the controller. | A simulation can exercise the screens without moving the arm. Live operation needs the driver, without opening Inkscape. |
+| [Analytics](../backend/analytics/events.py) | Allowlisted events track stages, errors and durations. [Reports](../backend/analytics/report.py) aggregate them separately from the job assets. | Operators can compare time spent on generation and motion without opening visitor photos. |
+
+For a request-by-request view, see [the live job sequence](HLD.md) and [the job files and states](POSTCARD-KIOSK.md#trace-a-job-or-recover-it). The [retention rules](DEPLOYMENT.md#local-file-retention) explain when the files disappear.
+
+## Maintain the kiosk
+
+These controls sit outside the normal capture and print sequence.
+
+| Component | How it works | Why it is separate |
+| --- | --- | --- |
+| [Network selection](../backend/server/wifi.py) | On the Pi, the backend talks to NetworkManager over the system bus. Local request checks and the job state restrict switching. | The browser can request a network change without running shell commands or interrupting a drawing. |
+| [Style Lab](../backend/lab/server.py) and [desktop tools](../backend/desktop/) | Separate entry points support experiments and desktop operation. | The Pi kiosk can start without a developer session or a desktop editing application. |
 
 ## Startup on a Raspberry Pi
 

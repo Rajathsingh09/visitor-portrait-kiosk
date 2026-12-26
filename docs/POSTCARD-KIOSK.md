@@ -19,8 +19,10 @@ flowchart TD
   Start["Start on the Pi touchscreen"] --> Setup["Single or Group · Portrait or Landscape"]
   Setup --> Cam["Five-second webcam countdown"]
   Setup --> QR["Scan QR and upload a photo"]
-  Cam --> Check{"Local photo check"}
-  QR --> Check
+  Cam --> Local["YuNet and OpenCV check faces, light and blur"]
+  QR --> Local
+  Local --> Screen["NotSoSafety Vision Small screens content<br/>PP-OCRv4 reads visible text"]
+  Screen --> Check{"Photo accepted?"}
   Check -->|Retake with reason| Setup
   Check -->|Accepted| Styles["Swipe left to browse, tap to select"]
   Styles --> Text["Add words if required and an optional caption"]
@@ -42,22 +44,25 @@ flowchart TD
 
 ## Components and connections
 
+The Pi runs three services. Next.js is the visitor’s entry point, the relay accepts the phone upload and FastAPI controls jobs. Trace a request in [time order](HLD.md) or [test just the local models](KIOSK-MODULES.md#local-checks).
+
 ```mermaid
-flowchart LR
+flowchart TD
   Phone["Visitor phone"] --> Relay["Node upload relay · 3100"]
-  UI["Chromium · Next.js · 8800"] -->|"/api/upload"| Relay
-  UI -->|"/api/kiosk"| API["FastAPI · 8801"]
-  API --> Checks["Local photo checks"]
-  API --> Wifi["NetworkManager on the Pi"]
-  API --> Store[("jobs.sqlite3 and job folders")]
-  API --> Stats[("analytics.sqlite3")]
+  Relay -->|Photo via /api/upload| UI["Chromium and Next.js · 8800"]
+  UI -->|/api/kiosk| API["FastAPI · 8801"]
+  API --> Wifi["NetworkManager"]
+  API --> Checks["Local screening<br/>YuNet, OpenCV, NotSoSafety and PP-OCRv4"]
+  Checks -->|Retake| UI
+  Checks -->|Approved and confirmed| Store[("SQLite jobs and files")]
+  API --> Stats[("Local analytics")]
   Store --> W["Queue worker"]
-  W --> Prompts["Versioned recipes and subject rules"]
+  W --> Prompts["Style recipe and subject rules"]
   Prompts --> Gemini["Gemini image API"]
-  Gemini --> Paths["SVG tracing, fitting and pass planning"]
-  Paths --> Driver["NextDraw Python worker"]
+  Gemini --> Paths["Trace, fit and plan SVG"]
+  Paths --> Driver["NextDraw Python driver"]
   Driver --> USB["USB plotter"]
-  W --> Store
+  W -->|Progress| Store
 ```
 
 | Component | Where to look | What it owns |
