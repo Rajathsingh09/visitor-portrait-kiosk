@@ -263,6 +263,10 @@ The last command starts the separate developer Style Lab. The older `python -m k
 
 </details>
 
+## Project links
+
+[Team on GitHub](https://github.com/iria-param) | [How to publish one project to three repositories](docs/THREE-REPOSITORY-PUSH.md)
+
 ## License and credits
 
 Param and the Custom Katte contributors release the original source code, sketch prompts and documentation under the [MIT License](LICENSE). You may use them in personal and commercial projects. Keep the copyright and permission notice with copies or substantial portions of the software.
