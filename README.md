@@ -222,3 +222,9 @@ python -m backend.lab.server --port 8783
 The last command starts the separate developer Style Lab. The older `python -m kiosk.run` entry point still launches the kiosk. [Desktop setup](docs/DEPLOYMENT.txt) covers the Windows, Mac and Pi launchers.
 
 </details>
+
+## License and credits
+
+Param and the Custom Katte contributors release the original source code, sketch prompts and documentation under the [MIT License](LICENSE). You may use them in personal and commercial projects. Keep the copyright and permission notice with copies or substantial portions of the software.
+
+The license covers original project work. Third-party libraries, [fonts](assets/fonts/), the [YuNet model](assets/models/yunet-LICENSE.txt) and external services retain their own terms. The sample photograph, portrait examples, brand marks, design assets and linked Bantam Tools product photography are shown for reference. Check the rights to those materials before reusing them in your own product.
