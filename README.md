@@ -1,64 +1,224 @@
-# Visitor Portrait Kiosk
+# Custom Katte · Visitor Portrait Kiosk
 
-A visitor takes or uploads a photo, chooses a sketch and confirms the paper. Gemini illustrates the selected style. The local Python backend turns the artwork into SVG pen paths and drives a Bantam Tools NextDraw over USB.
+![From photo to paper. A NextDraw pen traces a portrait from the kiosk’s continuous-line gallery.](docs/references/kiosk-cover.svg)
 
-**[Open the complete Pi kiosk guide and illustrated catalogue of all 13 styles](docs/POSTCARD-KIOSK.md)**
+**A visitor takes a photo and leaves with a portrait drawn in ink.** Visitors choose a style on a Raspberry Pi 4B touchscreen and watch a [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) sketch them on a 140 × 90 mm postcard. Gemini illustrates the photo. Python turns the illustration into SVG paths that guide the pen.
 
-| Tested postcard kiosk | Full kiosk build |
+[The plotter](#the-machine-behind-the-postcard) · [Style consistency](#how-the-kiosk-keeps-a-style-consistent) · [Gemini request](#inside-a-gemini-request) · [Next.js integration](#how-nextjs-connects-to-the-plotter) · [Run the demo](#run-the-demo) · [Pi operator guide](docs/POSTCARD-KIOSK.md)
+
+## One face, four ways to draw it
+
+These are the **four Simple styles** on the postcard kiosk. Select a portrait to inspect its SVG. The link below each sample opens the recipe, followed by the seed sent to Gemini.
+
+| [Continuous line](assets/styles/continuous/preview.png) | [Clean contour](assets/styles/contour/preview.png) | [Crosshatching](assets/styles/hatching/preview.png) | [Word sketching](assets/styles/words/preview.png) |
+| :---: | :---: | :---: | :---: |
+| [![Continuous line sample](assets/styles/continuous/preview.png)](assets/styles/continuous/reference.svg) | [![Clean contour sample](assets/styles/contour/preview.png)](assets/styles/contour/reference.svg) | [![Crosshatching sample](assets/styles/hatching/preview.png)](assets/styles/hatching/reference.svg) | [![Word sketching sample](assets/styles/words/preview.png)](assets/styles/words/reference.svg) |
+| One connected portrait path | Separate outlines for each feature | Short, widely spaced shadows | Letters follow the subject’s shape |
+| [`continuous`](backend/prompts/styles/continuous.json) · 1101 | [`contour`](backend/prompts/styles/contour.json) · 1102 | [`hatching`](backend/prompts/styles/hatching.json) · 1103 | [`words`](backend/prompts/styles/words.json) · 1104 |
+
+The saved [Continuous line SVG](assets/styles/continuous/reference.svg) contains **one portrait path**. The [Crosshatching SVG](assets/styles/hatching/reference.svg) contains **1,272 paths**. The first needs a route through the features. The second needs an efficient order for hundreds of short strokes. The counts and drawing time change with each photo.
+
+<details>
+<summary><strong>See the other nine styles in the full gallery</strong></summary>
+
+The full kiosk also offers these Complex styles. Each ID links to the instructions used for new live jobs. The last six share a [pattern recipe file](backend/prompts/kiosk-patterns.json) with a separate entry per ID.
+
+| [Dithering](assets/styles/dithering/preview.png) | [ASCII](assets/styles/ascii/preview.png) | [Photo QR art](assets/styles/photo_qr/preview.png) |
+| :---: | :---: | :---: |
+| [![Dithering sample](assets/styles/dithering/preview.png)](assets/styles/dithering/reference.svg) | [![ASCII sample](assets/styles/ascii/preview.png)](assets/styles/ascii/reference.svg) | [![Photo QR art sample](assets/styles/photo_qr/preview.png)](assets/styles/photo_qr/reference.svg) |
+| Isolated marks leave highlights open. | Character density creates the shadows. | Square cells form a decorative portrait. |
+| [`dithering`](backend/prompts/styles/dithering.json) | [`ascii`](backend/prompts/styles/ascii.json) | [`photo_qr`](backend/prompts/styles/photo_qr.json) |
+
+| [Wave spiral](assets/styles/spiral/preview.png) | [TSP portrait](assets/styles/tsp/preview.png) | [Circle halftone](assets/styles/halftone/preview.png) |
+| :---: | :---: | :---: |
+| [![Wave spiral sample](assets/styles/spiral/preview.png)](assets/styles/spiral/reference.svg) | [![TSP portrait sample](assets/styles/tsp/preview.png)](assets/styles/tsp/reference.svg) | [![Circle halftone sample](assets/styles/halftone/preview.png)](assets/styles/halftone/reference.svg) |
+| Waves vary along a single spiral. | An angular path grows denser in shadow. | Circle size controls the tone. |
+| [`spiral`](backend/prompts/kiosk-patterns.json) | [`tsp`](backend/prompts/kiosk-patterns.json) | [`halftone`](backend/prompts/kiosk-patterns.json) |
+
+| [Voronoi mesh](assets/styles/voronoi/preview.png) | [Delaunay mesh](assets/styles/delaunay/preview.png) | [CMYK crosshatching](assets/styles/cmyk/preview.png) |
+| :---: | :---: | :---: |
+| [![Voronoi mesh sample](assets/styles/voronoi/preview.png)](assets/styles/voronoi/reference.svg) | [![Delaunay mesh sample](assets/styles/delaunay/preview.png)](assets/styles/delaunay/reference.svg) | [![CMYK crosshatching sample](assets/styles/cmyk/preview.png)](assets/styles/cmyk/reference.svg) |
+| Small polygon cells define dark areas. | Triangles get smaller near detail. | Four inks use separate registered passes. |
+| [`voronoi`](backend/prompts/kiosk-patterns.json) | [`delaunay`](backend/prompts/kiosk-patterns.json) | [`cmyk`](backend/prompts/kiosk-patterns.json) |
+
+Photo QR art is decorative. The phone upload QR is a separate, functional code. The saved examples are visual references, and some pattern samples predate the current direct Gemini recipes. See the [illustrated catalogue](docs/POSTCARD-KIOSK.md#all-13-styles) for how each style reaches the pen.
+
+</details>
+
+## The machine behind the postcard
+
+| [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | The pen carriage |
+| :---: | :---: |
+| [![NextDraw 8511 with the full arm and pen holder visible](https://bantamtools.com/cdn/shop/files/1_43a09f41-c613-4f3f-acff-4dfd5776e1a2.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) | [![Close-up of the NextDraw pen writing on paper](https://bantamtools.com/cdn/shop/files/9_c8bb4442-1b90-498b-a487-c9448cdf7693.jpg?v=1750784721&width=1946)](https://bantamtools.com/products/bantam-tools-nextdraw-8511) |
+
+*Product photos by [Bantam Tools](https://bantamtools.com/products/bantam-tools-nextdraw-8511). The portraits above are the kiosk’s own saved examples.*
+
+The Raspberry Pi connects to the plotter over USB. The [Python worker](backend/plotter/worker.py) uses the [NextDraw Python API](https://bantam.tools/nd_py/) to load each SVG with `plot_setup()`. It first runs `plot_run()` in preview mode to calculate time, distance and pen lifts without opening a serial port. For a confirmed live job, the worker opens the selected USB port and runs the same plan on paper. Inkscape is optional.
+
+## How the kiosk keeps a style consistent
+
+A visitor chooses a **style ID** such as `hatching`. The server owns the corresponding drawing instructions. The same ID connects the gallery example, the Gemini request and the SVG conversion. Browsing examples makes zero Gemini calls. A confirmed live job requests only the selected artwork.
+
+### Follow one Crosshatching portrait
+
+| Step | What stays consistent | What changes with the visitor |
+| --- | --- | --- |
+| **1 · Likeness** | The [portrait instructions](backend/prompts/common.json) ask for the visible hairline, beard, expression and facial proportions on white. | The accepted photo supplies the identity. |
+| **2 · Composition** | The [subject rules](backend/prompts/subjects.json) keep solo and group framing separate. | Group mode asks for everyone, including people near the edges, in their original arrangement. |
+| **3 · Marks** | The [Crosshatching recipe](backend/prompts/styles/hatching.json) requests gaps of at least four stroke widths and reserves crossing lines for the deepest shadows. | The subject’s features determine where those shadows belong. |
+| **4 · Verification** | The [registry](backend/prompts/registry.py) compares the assembled text with its approved SHA-256 hash. A mismatch stops the request before generation. | Solo and group have different approved hashes. Both use seed `1103`. |
+| **5 · Paper** | The [SVG planner](backend/svg/artwork.py) fits the drawing, adds the frame and prepares a black pen pass. | The selected orientation, caption and traced strokes determine the final SVG and estimate. |
+
+**The saved sample shows visitors the style. The uploaded photograph is the image sent to Gemini.** In the live kiosk the sample image stays in the gallery. There is no model fine-tuning step.
+
+### Which controls apply to which styles?
+
+| Styles | How the server builds the request |
 | --- | --- |
-| Fixed 140 × 90 mm paper, Single or Group, Portrait or Landscape | A6 by default with A5 and A4 available |
-| Continuous line, Crosshatching, Word sketching and Clean contour | All four Simple styles plus nine Complex styles |
-| Build with `NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1` | Omit the build flag to restore both selectors |
+| Continuous line, Clean contour, Crosshatching | [Approved JSON recipes](backend/prompts/styles/) with a seed and separate solo and group hash checks. [Crosshatching’s approval record](backend/prompts/locks/crosshatching-reference.json) also preserves the chosen light density. |
+| Word sketching | The [word template](backend/prompts/styles/words.json) inserts 1–20 characters and the detected language through [one literal substitution](backend/prompts/words.py). Group framing is added separately. Seed `1104` stays fixed. The optional caption is drawn locally. |
+| Dithering, ASCII, Photo QR art | Individual recipes specify the marks and density. The [generation service](backend/generation/service.py) adds group instructions when needed. No fixed seed is sent. |
+| Spiral, TSP, Voronoi, Delaunay, Halftone, CMYK | The [direct pattern recipes](backend/prompts/kiosk-patterns.json) combine a shared introduction, solo or group framing and the selected pattern. No fixed seed is sent. The earlier local pattern path remains for legacy jobs. |
 
-Swipe left on the style cards to browse and tap to select. Each orientation uses the same physical paper position.
+A hash checks the **instructions**. A seed helps the model repeat a **style**. Neither guarantees identical pixels, correct lettering or a perfect likeness. To draw an exact repeat, reuse the saved machine pass with the same profile and paper alignment. To investigate a difference, compare the job records below.
 
-[Component and style guide](docs/POSTCARD-KIOSK.md) · [API contract](docs/API-CONTRACT.md) · [Deployment](docs/DEPLOYMENT.md) · [Recovery](docs/KIOSK%20PLOT%20RECOVERY.md) · [Analytics](docs/ANALYTICS.md) · [Prompt reference](docs/START_HERE.md)
+## Inside a Gemini request
 
-## Repository map
+The [Python client](backend/generation/gemini.py) uses `requests.post` to call `v1beta/models/gemini-3.1-flash-image:generateContent`. It reads the API key on the backend and sends it in the `x-goog-api-key` header. The browser receives the style metadata and job result.
 
-Open **VisitorPortrait.code-workspace** in VS Code to see the modules together.
+<details>
+<summary><strong>Show the Crosshatching request body</strong> · text and image data abbreviated</summary>
 
-| Folder | Responsibility |
+```json
+{
+  "systemInstruction": {
+    "parts": [{ "text": "<approved solo or group Crosshatching instructions>" }]
+  },
+  "contents": [{
+    "role": "user",
+    "parts": [
+      { "text": "Create the finished artwork from this photograph, following all supplied drawing instructions." },
+      { "inlineData": { "mimeType": "image/jpeg", "data": "<base64 photo>" } }
+    ]
+  }],
+  "generationConfig": {
+    "responseModalities": ["TEXT", "IMAGE"],
+    "imageConfig": { "aspectRatio": "1:1", "imageSize": "1K" },
+    "seed": 1103
+  }
+}
+```
+
+The client encodes the photo at JPEG quality 95. Every style requests a square 1K illustration. Paper orientation is applied later, so portrait and landscape use the same illustration settings. The client sets a 15-second connection timeout and a 180-second read timeout.
+
+</details>
+
+### When two portraits look different
+
+| Compare these private job files | What they tell you |
 | --- | --- |
-| `backend/prompts/` | Backend-only JSON style instructions, solo/group context and visitor text insertion |
-| `backend/generation/` | Gemini client and generation provenance |
-| `backend/svg/` | Image-to-pen conversion, proportional paper fitting and SVG previews |
-| `backend/plotter/` | NextDraw worker, checkpoints and completion reporting |
-| `backend/server/` | FastAPI, persistent queue and SQLite job state |
-| `backend/config/` | Local environment, resource locations and runtime data paths |
-| `backend/styles/` | Public gallery metadata and saved examples |
-| `backend/lab/` | Developer Style Lab server and experiment entry points |
-| `frontend/` | Sajal's integrated visitor kiosk, its phone upload relay, and the separate developer Style Lab |
-| `launchers/` | Desktop Studio and Style Lab shortcuts, device setup and Windows packaging |
-| `assets/` | Fonts, saved style examples, reference SVGs and icons |
-| `tests/` | Software checks using fixtures, mocks and the simulator |
-| `docs/` | Decisions, HLD, LLD, API contract and deployment guide |
-| `tools/` | Developer utilities, source release builder and relocated compatibility scripts |
-| `experiments/` | Historical prompts and mathematical style generators; retained without deleting trials |
-| `data/` | Ignored runtime jobs and generated files, separate from application assets |
+| `capture.jpg` and `generation.json` | Did the source photo, style ID, subject mode, model, seed, prompt version or final prompt hash change? The record also includes generation duration and estimated cost. |
+| `gemini.png` and `preview.png` | Was the detail already missing from Gemini’s image, or did it disappear when the image became pen strokes? |
+| `portrait.svg`, `pass-0.svg` and `profile.json` | Did the page composition, machine coordinates or motion settings change? `plan.json` records the passes and driver estimates. |
 
-Edit the application implementations in `backend/`. The older kiosk command remains available under `kiosk/`.
+The [prompt regression tests](tests/test_backend_structure.py) compare compiled instructions against [saved hashes](tests/fixtures/prompt-hashes.json) and test the six direct pattern requests separately. The [Style Lab](backend/lab/) lets a developer inspect results outside the visitor flow.
 
-## Run locally
+## How Next.js connects to the plotter
 
-Use Python 3.11+ and Node.js compatible with the pinned frontend package. Create a virtual environment and install `requirements.txt`. Run `python -m backend.server.setup_screening` to download the pinned local image screening models once. From `frontend/`, run `npm ci`. Copy `.env.example` to `.env` and enter the Gemini key locally when needed.
+```mermaid
+flowchart TD
+  Phone["Phone upload"] --> Relay["Node relay · 3100"]
+  Relay -->|Photo| UI["Next.js + React · 8800"]
+  Camera["Webcam"] --> UI
+  UI -->|"/api/kiosk/*"| API["FastAPI + Uvicorn · 8801"]
+  API --> Check{"Local photo checks"}
+  Check -->|Retake reason| UI
+  Check -->|Accepted and confirmed| Queue[("SQLite job queue")]
+  Queue --> Recipe["Style recipe + photo"]
+  Recipe --> Gemini["Gemini image API"]
+  Gemini -->|Illustration| SVG["OpenCV tracing + SVG layout"]
+  SVG --> Driver["NextDraw Python library"]
+  Driver -->|USB| Paper["Pen on paper"]
+  API -->|Status, preview and time estimate| UI
+```
 
-Run this command from the project root.
+| Layer | Library and configuration | Job in the kiosk |
+| --- | --- | --- |
+| Touchscreen | [Next.js 16.5.1, React and React DOM 19.2.7](frontend/package.json) | The [App Router page](frontend/app/page.js) runs as a client component. React manages capture, swiping, selection, confirmation and progress. The [camera effect](frontend/app/kiosk/pencil.js) runs locally. |
+| Browser requests | [Native `fetch` adapter](frontend/app/kiosk/api.js) and [Next.js rewrites](frontend/next.config.mjs) | The browser calls relative URLs. Next.js forwards them to local services. The frontend has no Gemini key or USB connection. |
+| Phone input | [`qrcode-generator` 1.4.4](frontend/app/kiosk/UploadDialog.js) and a [Node relay](frontend/upload-server/) | The kiosk displays a session QR and polls for the upload. In local mode the phone needs access to the same network. [Hosted HTTPS](docs/PHONE-UPLOAD-RELAY.md) is optional. |
+| Backend | [FastAPI, Pydantic and Uvicorn](backend/server/api.py) with [SQLite](backend/server/store.py) | Checks input, rejects poor photos locally, saves jobs and handles retries. An identical resubmission with the same job ID returns the existing job. |
+| Drawing | [OpenCV and the NextDraw Python API](backend/requirements.txt) | [SVG preparation](backend/svg/) converts the image into paths. The driver reports distance, pen lifts and elapsed time. |
+
+### One browser address, two local services
+
+The [launcher](backend/server/run.py) starts Next.js, Uvicorn and the upload relay. It passes the Gemini key only to Python. The kiosk opens at **[127.0.0.1:8800](http://127.0.0.1:8800/)**. These are the default mappings in [`next.config.mjs`](frontend/next.config.mjs).
+
+| Browser request | Forwarded destination | Build setting |
+| --- | --- | --- |
+| `/api/kiosk/styles` | `http://127.0.0.1:8801/api/kiosk/styles` | `KIOSK_API_ORIGIN` |
+| `/api/upload/…` | `http://127.0.0.1:3100/…` | `KIOSK_UPLOAD_ORIGIN` |
+
+The frontend reads `GET /styles`, checks the capture with `POST /photo-check`, and submits `POST /jobs` after confirmation. It polls `GET /jobs/{id}` every 750 ms. These routes share the `/api/kiosk` prefix. The [API contract](docs/API-CONTRACT.md) covers the response fields and operator actions.
+
+## What the pen does
+
+**Continuous line** joins disconnected contours with short bridges and follows them as one route. Spiral and TSP also target a single portrait stroke. **Multi-stroke styles** use driver reordering mode `2` to shorten pen-up travel. The warm-up, frame and optional caption are separate from the portrait path.
+
+| Physical decision | Setting |
+| --- | --- |
+| Paper | Postcard stock stays in one position with the 140 mm edge along the plotter base. Software rotates the portrait layout. |
+| Fit | Centre the visible artwork inside 70% of the available width and height after 8 mm margins. Preserve proportions. |
+| Pen | Warm up for about two seconds at the home corner. The black pass includes the Param and Custom Katte frame. |
+| Motion | 100% drawing speed · 95% pen-up speed · 95% XY acceleration |
+| Timing | The gallery starts with reference timings. After three matching runs, it uses their median to update the range. The driver estimates the final SVG. The finished job records actual plot time separately from Gemini and SVG processing. |
+
+A saved drawing can be restarted on fresh paper. Resume only when the job has usable progress and the sheet is still aligned. See [interrupted plots](docs/KIOSK%20PLOT%20RECOVERY.md) and [on-device analytics](docs/ANALYTICS.md).
+
+## Run the demo
+
+Start with Python 3.11+, a compatible Node.js installation and an active Python virtual environment. These commands run on the Pi or another POSIX shell from the repository root. The first setup downloads the screening models. Demo mode uses saved samples and simulates the pen.
 
 ```sh
+python -m pip install -r requirements.txt
+python -m backend.server.setup_screening
+npm --prefix frontend ci
+export KIOSK_GENERATION=demo KIOSK_PLOTTING=simulate KIOSK_WIFI_MODE=simulation
+export NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1
 python -m backend.server.run
 ```
 
-Open <http://127.0.0.1:8800>. Defaults use saved artwork and simulated drawing, with no paid generation or physical movement. The launcher starts the kiosk, the Python API, and the phone upload relay. `python -m kiosk.run` remains available. Set `KIOSK_GENERATION=gemini` only for an intended live generation. Physical plotting is separately controlled by `KIOSK_PLOTTING` and job confirmation.
+Open [the local kiosk](http://127.0.0.1:8800/?kiosk). Try both orientations, swipe between cards and choose a style. For a production build, run `npm --prefix frontend run build -- --webpack` with the same frontend settings, then `python -m backend.server.run --production`.
 
-To launch the separate developer Style Lab, run the following command.
+| Build | Visitor options |
+| --- | --- |
+| `NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1` | Four Simple styles, fixed 140 × 90 mm paper, Single or Group, Portrait or Landscape |
+| Flag omitted | All 13 styles through the pace selector, A6 by default with A5 and A4 available |
+
+For live use, follow the [deployment guide](docs/DEPLOYMENT.md). Keep `GEMINI_API_KEY` in the private root `.env`. Set `KIOSK_GENERATION=gemini` for paid generation and `KIOSK_PLOTTING=live` for physical drawing. They are independent settings. Confirm that the pen, paper and warm-up area are ready before a live job.
+
+<details>
+<summary><strong>Developer tools, repository map and checks</strong></summary>
+
+Open [VisitorPortrait.code-workspace](VisitorPortrait.code-workspace) in VS Code. The [project guide](docs/START_HERE.md) covers prompt history, source locations and the frontend handoff.
+
+| Folder | Contents |
+| --- | --- |
+| [frontend](frontend/) | Visitor screens, keyboard, Wi-Fi dialog, upload relay and developer Style Lab UI |
+| [backend](backend/) | Configuration, API, local checks, generation, SVG conversion, queue, plotter and analytics |
+| [assets](assets/) | Saved gallery examples, vector references, fonts and icons |
+| [deploy/pi](deploy/pi/) | Chromium kiosk startup, desktop integration and operator exit shortcut |
+| [launchers](launchers/) | Desktop Studio, Style Lab and packaging entry points |
+| [tools](tools/) and [experiments](experiments/) | Release utilities, older generators and previous prompt trials |
+| [tests](tests/) and [docs](docs/) | Fixtures, software checks, architecture and operator guides |
+| `data/` | Local job files and databases, excluded from Git. Keep visitor images and generation records private. |
 
 ```sh
+python -m unittest discover -s tests -p 'test_*.py'
+node --test frontend/upload-server/relay.test.mjs
 python -m backend.lab.server --port 8783
 ```
 
-On Windows, open `launchers/Start Portrait Studio.bat` for the desktop app or `launchers/Start Local Portrait Studio.cmd` for the Style Lab. Mac and Pi setup instructions are in [the desktop deployment guide](docs/DEPLOYMENT.txt).
+The last command starts the separate developer Style Lab. The older `python -m kiosk.run` entry point still launches the kiosk. [Desktop setup](docs/DEPLOYMENT.txt) covers the Windows, Mac and Pi launchers.
 
-Run checks with `python -m unittest discover -s tests -p 'test_*.py'`. Build the frontend with `npm run build` in `frontend/`.
-
-The generation image stays unchanged. The SVG preview is a separate conversion. No Rust dependency is introduced.
+</details>
