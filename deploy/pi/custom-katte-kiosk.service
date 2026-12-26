@@ -1,0 +1,18 @@
+# Reference user unit. Copy only on a new installation. Adapt both paths together.
+[Unit]
+Description=Custom Katte portrait API, phone relay and visitor interface
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/visitor-portrait-kiosk
+ExecStart=%h/visitor-portrait-kiosk/.venv/bin/python -m backend.server.run --production
+Environment=PYTHONUNBUFFERED=1 NEXTDRAW_DEPLOYED=1
+UMask=0077
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

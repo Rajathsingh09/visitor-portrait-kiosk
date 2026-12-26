@@ -122,7 +122,7 @@ The artwork is centred by its visible path bounds. The fit box is 70% of the spa
 | Pen down / pen up / XY acceleration | 100% / 95% / 95% |
 | Nominal stroke width | 0.35 mm |
 | Start of each machine pass | Approximately two seconds for a 2.8 mm warm-up disk at the home corner |
-| Registration | `KIOSK_POSTCARD_PAPER_REGISTRATION` accepts X and Y in mm and rotation in degrees, only when measured for this fixture |
+| Registration | `KIOSK_POSTCARD_PAPER_REGISTRATION` takes measured X and Y errors in mm and clockwise degrees, comma-separated. See [calibration](KIOSK-MODULES.md#paper-registration) |
 
 Secure the paper and warm-up tab and clear the arm path before confirming. A6 and postcard offsets are independent. The visitor preview omits the warm-up. The black pass includes the frame.
 
@@ -162,7 +162,7 @@ Open <http://127.0.0.1:8800/?kiosk>. Try Single and Group in both orientations. 
 ### Start and maintain the Pi
 
 1. Keep the backend key in a private local `.env`. Only the backend needs `GEMINI_API_KEY`. Keep job storage outside the source release and back it up separately if needed. Job files can contain photos and text. The anonymous event database has a separate purpose.
-2. On the installed Pi, the enabled `custom-katte-kiosk.service` launches the application. The user service and its deployment paths are device configuration. [The boot installer](../deploy/pi/install-kiosk-boot.sh) assumes this service and desktop auto-login already exist. The desktop session then starts Chromium after the page and API respond.
+2. On the installed Pi, the enabled `custom-katte-kiosk.service` launches the application. For a new installation, review the [application service template](../deploy/pi/custom-katte-kiosk.service) and [path and startup instructions](KIOSK-MODULES.md#startup-on-a-raspberry-pi). Keep existing device-specific paths on working systems. [The boot installer](../deploy/pi/install-kiosk-boot.sh) assumes this service and desktop auto-login already exist. Chromium waits for the page and API, then opens even if the readiness timeout elapses.
 3. When using a named Next.js build directory, keep `KIOSK_NEXT_DIST_DIR` identical at build time and service startup. The tested Pi uses `.next-style-swipe-v4`. Build into a separate directory for the next update and retain the prior one until verified.
 4. The tested display uses HDMI-A-1, a 270° display transform and an identity touch calibration. Adding another rotation to that touch device caused the earlier inversion. Recheck the four corners on different hardware before applying a calibration.
 5. For maintenance, press **Ctrl+Alt+Q** on the physical keyboard to exit Chromium. Check both services with `systemctl --user is-active custom-katte-kiosk custom-katte-kiosk-browser`. Reopen with `systemctl --user start custom-katte-kiosk-browser`.

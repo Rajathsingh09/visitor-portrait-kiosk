@@ -10,6 +10,8 @@ The project is designed to run locally with Python, Node.js, a webcam and the Ne
 6. For a production frontend, run `npm run build` in `frontend`, then `python -m backend.server.run --production` at the project root. The launcher verifies that the build points to the API and phone relay it starts. With custom ports, build with `KIOSK_API_ORIGIN=http://127.0.0.1:<api-port>` and `KIOSK_UPLOAD_ORIGIN=http://127.0.0.1:<upload-port>` set in the build environment. The defaults are 8801 for the API and 3100 for the relay.
 7. In demo mode, check the mounted camera with a sharp solo capture, a group capture, dark and blurred captures, and a photo without a face. Also verify retake messages for the local content and text checks. Record screening time under the event lighting on the target Pi before enabling live generation. Enable hardware plotting for a supervised test with the correct sheet and pen.
 
+See [the Pi startup unit, screening modes and error tables](KIOSK-MODULES.md).
+
 For the postcard kiosk, set NEXT_PUBLIC_KIOSK_POSTCARD_MODE=1 in the frontend build environment. The kiosk opens the four Simple styles directly and uses the 140 × 90 mm postcard for new jobs. Build without the flag to restore the pace and paper-size selectors. The API accepts POSTCARD alongside A4, A5 and A6 in either build. Use KIOSK_POSTCARD_PAPER_REGISTRATION for a measured postcard fixture offset.
 
 After checking the device, set `KIOSK_GENERATION=gemini` and `KIOSK_PLOTTING=live` in the project’s `.env` on that device. Subsequent starts read the same saved key and settings from this file. Gemini requests go over the device’s internet connection, and the visitor-facing browser calls the local kiosk backend.

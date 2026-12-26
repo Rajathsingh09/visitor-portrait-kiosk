@@ -4,7 +4,7 @@
 
 **A visitor takes a photo and leaves with a portrait drawn in ink.** Visitors choose a style on a Raspberry Pi 4B touchscreen and watch a [Bantam Tools NextDraw 8511](https://bantamtools.com/products/bantam-tools-nextdraw-8511) sketch them on a 140 × 90 mm postcard. Gemini illustrates the photo. Python turns the illustration into SVG paths that guide the pen.
 
-[The plotter](#the-machine-behind-the-postcard) · [Style consistency](#how-the-kiosk-keeps-a-style-consistent) · [Gemini request](#inside-a-gemini-request) · [Next.js integration](#how-nextjs-connects-to-the-plotter) · [Run the demo](#run-the-demo) · [Pi operator guide](docs/POSTCARD-KIOSK.md)
+[The plotter](#the-machine-behind-the-postcard) · [Style consistency](#how-the-kiosk-keeps-a-style-consistent) · [Gemini request](#inside-a-gemini-request) · [Next.js integration](#how-nextjs-connects-to-the-plotter) · [Local photo checks](#what-the-pi-checks-before-gemini) · [Module guide](docs/KIOSK-MODULES.md) · [Run the demo](#run-the-demo) · [Pi operator guide](docs/POSTCARD-KIOSK.md)
 
 ## One face, four ways to draw it
 
@@ -54,6 +54,21 @@ Photo QR art is decorative. The phone upload QR is a separate, functional code. 
 *Product photos by [Bantam Tools](https://bantamtools.com/products/bantam-tools-nextdraw-8511). The portraits above are the kiosk’s own saved examples.*
 
 The Raspberry Pi connects to the plotter over USB. The [Python worker](backend/plotter/worker.py) uses the [NextDraw Python API](https://bantam.tools/nd_py/) to load each SVG with `plot_setup()`. It first runs `plot_run()` in preview mode to calculate time, distance and pen lifts without opening a serial port. For a confirmed live job, the worker opens the selected USB port and runs the same plan on paper. Inkscape is optional.
+
+## What the Pi checks before Gemini
+
+**Three model families run locally on the CPU.** The camera and phone upload use the same checks. A retake or a photo check makes zero paid Gemini calls. The kiosk requests artwork only after the visitor confirms a valid job in Gemini mode.
+
+| Visitor question | What runs on the Pi | Why it matters |
+| --- | --- | --- |
+| Can the kiosk see me? | [YuNet through OpenCV](backend/server/photo_quality.py) locates faces. Solo checks the face nearest the centre. Group checks every detected face. | The visitor can reframe before paying. A pass cannot confirm that every group member was detected. |
+| Is my face clear enough? | OpenCV measures brightness and edge sharpness in 96 × 96 patches. | A dark or blurred face gets a specific retake message. This uses pixel measurements. |
+| Is the picture suitable? | [NotSoSafety Vision Small](backend/server/photo_screening.py) runs locally with ONNX Runtime. | It flags possible explicit, violent or graphic imagery for a retake. |
+| Is there private text in the background? | [PP-OCRv4](backend/server/photo_text.py) detects and reads text with two ONNX models from RapidOCR. Local rules flag likely credentials, IDs, card numbers and instruction-like text. | A visitor can hide a badge or screen. OCR can miss small or unfamiliar text. |
+
+Pillow corrects orientation and strips EXIF metadata. The Pi preloads the content and OCR models in the background. If a required model cannot run, the kiosk stops the new request and asks for operator help. **Local screening and online illustration are separate.** Demo uses saved art. Gemini generation sends the accepted image to Google even if pen movement is simulated.
+
+[Explore every module and why it exists](docs/KIOSK-MODULES.md) · [Try a local photo check](docs/KIOSK-MODULES.md#local-checks) · [Install the Pi service](docs/KIOSK-MODULES.md#startup-on-a-raspberry-pi) · [Align the card](docs/KIOSK-MODULES.md#paper-registration) · [Look up an error](docs/KIOSK-MODULES.md#error-reference)
 
 ## How the kiosk keeps a style consistent
 
